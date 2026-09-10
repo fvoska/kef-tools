@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Probe captures — raw JSON dumps from batch_probe; keep the dir, ignore contents.
+docs/api/captures/*.json
+
+# mitmproxy flow files — binary, can contain sensitive headers, regenerate as needed.
+docs/capture/flows/

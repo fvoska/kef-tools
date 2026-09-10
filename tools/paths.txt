@@ -1,0 +1,53 @@
+# Seed list of KEF API paths to probe.
+# One path per line. Lines starting with `#` are comments.
+# Inline comments after `#` are stripped before probing.
+#
+# Status legend (informal; the authoritative status lives in
+# docs/api/endpoints.md once batch_probe.py has run against the speaker):
+#   - no marker = rumored (came from a community source, not yet verified
+#     against this LSX II LT)
+#   - PROMOTE these to docs/api/paths/<name>.md after baseline run
+#
+# Sources:
+#   pkc  = pykefcontrol (https://github.com/N0ciple/pykefcontrol)
+#   kef  = kefctl (https://github.com/kraih/kefctl)
+#   aio  = aiokef (https://github.com/basnijholt/aiokef)
+#   ha   = Home Assistant forum / hass-kef-connector
+#   hs   = HomeSeer LSX II forum thread
+
+# --- player namespace: transport, volume, source ---
+player:volume                                  # source: pkc, ha, hs
+player:mute                                    # source: pkc
+player:source                                  # source: pkc
+player:player/data                             # source: pkc — full player state, big response
+player:player/data/playTime                    # source: ha
+player:player/control                          # source: pkc — used to send transport commands
+
+# --- settings namespace: device identity and capabilities ---
+settings:/deviceName                           # source: pkc
+settings:/kef/host/speakerStatus               # source: ha — firmware/status
+settings:/kef/host/maximumVolume               # source: ha
+settings:/kef/host/standbyTime                 # source: pkc
+settings:/kef/play/physical/source             # source: ha — physical input
+settings:/kef/play/physical/inputSource        # source: pkc — synonym? to verify
+settings:/kef/host/modelName                   # source: pkc
+settings:/kef/host/serialNumber                # source: pkc
+settings:/version                              # source: kef — firmware version (claimed alt)
+settings:/system/memory/availableMemory        # source: kef — diagnostic
+
+# --- kef namespace: vendor structured state ---
+kef:speaker/regulationProfile                  # source: hs — region setting
+kef:dsp/speakerMode                            # source: hs — single vs pair
+kef:dsp/desk/desk                              # source: hs — desk mode toggle
+kef:dsp/desk/deskLevel                         # source: hs — desk attenuation
+kef:dsp/wall/wall                              # source: hs — wall mode toggle
+kef:dsp/wall/wallLevel                         # source: hs
+kef:dsp/treble/treble                          # source: hs — treble trim
+kef:dsp/bass/bass                              # source: hs — bass trim
+kef:dsp/phaseCorrection                        # source: hs
+kef:dsp/lfeMode                                # source: hs
+kef:dsp/hpMode                                 # source: hs — high-pass mode
+kef:dsp/subOutLevel                            # source: hs
+
+# --- network ---
+network:netInterface/macAddress                # source: pkc
