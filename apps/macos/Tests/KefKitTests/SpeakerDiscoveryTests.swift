@@ -99,3 +99,13 @@ final class SpeakerDiscoveryTests: XCTestCase {
         XCTAssertEqual(speaker, DiscoveredSpeaker(host: "192.168.1.30", name: "Kitchen", model: "KEF"))
     }
 }
+
+import Network
+
+final class DottedQuadTests: XCTestCase {
+    func testDottedQuadHasNoInterfaceSuffix() {
+        let address = IPv4Address("192.168.1.22")!
+        XCTAssertEqual(BonjourSpeakerLocator.dottedQuad(address), "192.168.1.22")
+        XCTAssertFalse(BonjourSpeakerLocator.dottedQuad(address).contains("%"))
+    }
+}

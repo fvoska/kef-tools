@@ -119,7 +119,12 @@ public final class BonjourSpeakerLocator: SpeakerLocator {
 
     private static func resolveIPv4(of endpoint: NWEndpoint, on queue: DispatchQueue,
                                     completion: @escaping (String?) -> Void) {
-        let connection = NWConnection(to: endpoint, using: .tcp)
+        // Force IPv4: the speaker also answers on IPv6 link-local, which the HTTP client cannot use.
+        let parameters = NWParameters.tcp
+        if let ip = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
+            ip.version = .v4
+        }
+        let connection = NWConnection(to: endpoint, using: parameters)
         var finished = false
         connection.stateUpdateHandler = { state in
             switch state {
@@ -128,7 +133,7 @@ public final class BonjourSpeakerLocator: SpeakerLocator {
                 finished = true
                 if case .hostPort(let host, _)? = connection.currentPath?.remoteEndpoint,
                    case .ipv4(let address) = host {
-                    completion(address.debugDescription)
+                    completion(dottedQuad(address))
                 } else {
                     completion(nil)
                 }
@@ -142,5 +147,13 @@ public final class BonjourSpeakerLocator: SpeakerLocator {
             }
         }
         connection.start(queue: queue)
+    }
+}
+
+extension BonjourSpeakerLocator {
+    /// "192.168.1.22" from the raw bytes; `IPv4Address.debugDescription` can append
+    /// an interface suffix such as "%en0", which is not a usable HTTP host.
+    public static func dottedQuad(_ address: IPv4Address) -> String {
+        address.rawValue.map(String.init).joined(separator: ".")
     }
 }
