@@ -1,1 +1,0 @@
-print("KEF Now placeholder")

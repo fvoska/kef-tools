@@ -1,0 +1,46 @@
+import Foundation
+import Observation
+import KefKit
+
+@MainActor
+@Observable
+final class AppModel {
+    static let hostKey = "kefHost"
+
+    /// nil until the user picks or enters a speaker (first-run setup screen).
+    var host: String? {
+        didSet {
+            guard host != oldValue else { return }
+            if let host, !host.isEmpty {
+                UserDefaults.standard.set(host, forKey: Self.hostKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Self.hostKey)
+            }
+            restart()
+        }
+    }
+
+    /// nil while no host is configured.
+    private(set) var store: SpeakerStore?
+
+    init() {
+        let saved = UserDefaults.standard.string(forKey: Self.hostKey)?.trimmingCharacters(in: .whitespaces)
+        host = (saved?.isEmpty == false) ? saved : nil
+        restart()
+    }
+
+    func connect(to host: String) {
+        self.host = host
+    }
+
+    func restart() {
+        store?.stop()
+        guard let host, !host.isEmpty else {
+            store = nil
+            return
+        }
+        let newStore = SpeakerStore(api: KefClient(host: host))
+        newStore.start()
+        store = newStore
+    }
+}
