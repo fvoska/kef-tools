@@ -185,7 +185,13 @@ public final class SpeakerStore {
         if !ok { isMuted = !target }
     }
 
-    public func playPause() async { _ = await write(path: KefPath.playerControl, roles: "activate", value: .control("pause")) }
+    /// Sources that list their controls (Google Cast) accept `pause`. AirPlay lists none and
+    /// rejects `pause` with "Control is not supported" (observed, firmware 2.1.86); the KEF app's
+    /// pause on AirPlay ends the stream, which is `stop` here. Resume happens at the source.
+    public func playPause() async {
+        let command = nowPlaying.controls == nil ? "stop" : "pause"
+        _ = await write(path: KefPath.playerControl, roles: "activate", value: .control(command))
+    }
     public func next() async { _ = await write(path: KefPath.playerControl, roles: "activate", value: .control("next")) }
     public func previous() async { _ = await write(path: KefPath.playerControl, roles: "activate", value: .control("previous")) }
 

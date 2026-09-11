@@ -220,9 +220,20 @@ final class SpeakerStoreTests: XCTestCase {
         XCTAssertFalse(store.isStandby)
     }
 
+    func testPlayPauseSendsStopWhenSourceListsNoControls() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        store.apply(PollItem(path: KefPath.playerData, itemType: "update", value: try JSONValue.parse(fixture("player-data-airplay"))[0]))
+        await store.playPause()
+        XCTAssertEqual(api.setCalls.last?.path, KefPath.playerControl)
+        XCTAssertEqual(api.setCalls.last?.roles, "activate")
+        XCTAssertEqual(api.setCalls.last?.value, .control("stop"))
+    }
+
     func testTransportCommandsUseActivateRole() async throws {
         let api = try makeAPI()
         let store = SpeakerStore(api: api)
+        store.apply(PollItem(path: KefPath.playerData, itemType: "update", value: try JSONValue.parse(fixture("player-data-googlecast"))[0]))
         await store.playPause()
         await store.next()
         await store.previous()
