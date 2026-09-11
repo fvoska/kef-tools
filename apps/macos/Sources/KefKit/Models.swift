@@ -114,3 +114,37 @@ public struct NowPlaying: Equatable, Sendable {
         title ?? serviceNameOverride ?? serviceName ?? source.displayName
     }
 }
+
+/// Which transport buttons the widget may offer. Mirrors the KEF Connect app:
+/// over AirPlay only pause works, and once paused the stream has to be resumed
+/// at its source (Roon or the Apple device), not at the speaker.
+public struct TransportAvailability: Equatable, Sendable {
+    public var previous: Bool
+    public var next: Bool
+    public var playPause: Bool
+    /// Shown under the transport row when playback must be resumed elsewhere.
+    public var hint: String?
+
+    public init(previous: Bool, next: Bool, playPause: Bool, hint: String? = nil) {
+        self.previous = previous
+        self.next = next
+        self.playPause = playPause
+        self.hint = hint
+    }
+
+    public static let none = TransportAvailability(previous: false, next: false, playPause: false)
+}
+
+extension NowPlaying {
+    public var transport: TransportAvailability {
+        if let controls {
+            return TransportAvailability(previous: controls.previous, next: controls.next, playPause: controls.pause)
+        }
+        if serviceID == "airplay" {
+            let playing = state == .playing
+            return TransportAvailability(previous: false, next: false, playPause: playing,
+                                         hint: playing ? nil : "Paused. Resume from the AirPlay source.")
+        }
+        return .none
+    }
+}

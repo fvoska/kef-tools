@@ -1,0 +1,170 @@
+import XCTest
+@testable import KefKit
+
+@MainActor
+final class SpeakerStoreTests: XCTestCase {
+    private func makeAPI() throws -> FakeAPI {
+        let api = FakeAPI()
+        api.getResponses = [
+            KefPath.volume: try JSONValue.parse(fixture("volume")),
+            KefPath.mute: try JSONValue.parse(fixture("mute")),
+            KefPath.maximumVolume: .array([.i32(100)]),
+            KefPath.physicalSource: .array([.object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string("wifi")])]),
+            KefPath.speakerStatus: .array([.object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("powerOn")])]),
+            KefPath.deviceName: .array([.object(["type": .string("string_"), "string_": .string("KEF LSX II LT")])]),
+            KefPath.playerData: try JSONValue.parse(fixture("player-data-airplay")),
+            KefPath.playTime: .array([.object(["type": .string("i64_"), "i64_": .number(5000)])]),
+        ]
+        return api
+    }
+
+    func testStartConnectsAndLoadsInitialState() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        store.start()
+        defer { store.stop() }
+        let ok = await waitUntil { store.connection == .connected && store.nowPlaying.title == "Dr. Music" }
+        XCTAssertTrue(ok)
+        XCTAssertEqual(store.volume, 30)
+        XCTAssertFalse(store.isMuted)
+        XCTAssertEqual(store.maxVolume, 100)
+        XCTAssertEqual(store.source, PhysicalSource(raw: "wifi"))
+        XCTAssertEqual(store.status, .powerOn)
+        XCTAssertEqual(store.deviceName, "KEF LSX II LT")
+        XCTAssertEqual(store.playTimeMs, 5000)
+        XCTAssertEqual(store.headline, "Dr. Music")
+        XCTAssertEqual(store.sourceLine, "AirPlay · Wi-Fi")
+    }
+
+    func testEventsUpdateState() async throws {
+        let api = try makeAPI()
+        api.pollResults = [.success([
+            PollItem(path: KefPath.volume, itemType: "update", value: .i32(55)),
+            PollItem(path: KefPath.mute, itemType: "update", value: .boolEnvelope(true)),
+            PollItem(path: KefPath.playTime, itemType: "update", value: .object(["type": .string("i64_"), "i64_": .number(60172)])),
+            PollItem(path: KefPath.speakerStatus, itemType: "update",
+                     value: .object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("standby")])),
+            PollItem(path: KefPath.playerData, itemType: "update", value: try JSONValue.parse(fixture("player-data-googlecast"))[0]),
+        ])]
+        let store = SpeakerStore(api: api)
+        store.start()
+        defer { store.stop() }
+        let ok = await waitUntil { store.volume == 55 }
+        XCTAssertTrue(ok)
+        XCTAssertTrue(store.isMuted)
+        XCTAssertEqual(store.playTimeMs, 60172)
+        XCTAssertTrue(store.isStandby)
+        XCTAssertEqual(store.headline, "Casting Roon")
+    }
+
+    func testDisconnectedMarksReconnectingAndKeepsState() async throws {
+        let api = try makeAPI()
+        api.subscribeResults = [.success("{q1}"), .success("{q2}")]
+        api.pollResults = [.failure(.transport("cable pulled"))]
+        let store = SpeakerStore(api: api)
+        store.start()
+        defer { store.stop() }
+        let sawReconnecting = await waitUntil(timeout: 4) {
+            if case .reconnecting = store.connection { return true }
+            return false
+        }
+        XCTAssertTrue(sawReconnecting)
+        XCTAssertEqual(store.volume, 30)
+        let recovered = await waitUntil(timeout: 4) { store.connection == .connected && api.subscribeCount == 2 }
+        XCTAssertTrue(recovered)
+    }
+
+    func testSetVolumeIsOptimisticClampedAndCoalesced() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api, coalesceInterval: .milliseconds(50))
+
+        // A synchronous burst: the writer task only runs once we suspend, so one write with the last value.
+        for v in [31, 32, 33, 34, 35, 140] {
+            store.setVolume(v)
+        }
+        XCTAssertEqual(store.volume, 100) // clamped to maxVolume immediately
+        _ = await waitUntil { api.setCalls.count == 1 }
+        XCTAssertEqual(api.setCalls.last?.value, .i32(100))
+
+        // A value written immediately, then two more during the 50 ms coalescing sleep: only the last is written.
+        store.setVolume(50)
+        _ = await waitUntil { api.setCalls.count == 2 }
+        store.setVolume(51)
+        store.setVolume(52)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(api.setCalls.map(\.value), [.i32(100), .i32(50), .i32(52)])
+        XCTAssertEqual(api.setCalls.last?.path, KefPath.volume)
+        XCTAssertEqual(api.setCalls.last?.roles, "value")
+    }
+
+    func testEchoOfOwnWriteIsIgnoredButOtherValuesApply() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api, coalesceInterval: .milliseconds(10))
+        store.setVolume(40)
+        _ = await waitUntil { api.setCalls.count == 1 }
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(40))) // echo
+        XCTAssertEqual(store.volume, 40)
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(41))) // remote
+        XCTAssertEqual(store.volume, 41)
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(40))) // echo already consumed → real
+        XCTAssertEqual(store.volume, 40)
+    }
+
+    func testExpiredEchoIsApplied() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api, coalesceInterval: .milliseconds(10), echoTTL: 0.05)
+        store.setVolume(40)
+        _ = await waitUntil { api.setCalls.count == 1 }
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(20))) // remote changed meanwhile
+        XCTAssertEqual(store.volume, 20)
+        try await Task.sleep(for: .milliseconds(100))
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(40))) // late echo, expired → applied
+        XCTAssertEqual(store.volume, 40)
+    }
+
+    func testFailedVolumeWriteRevertsFromSpeaker() async throws {
+        let api = try makeAPI()
+        api.setError = .http(status: 500, body: "nope")
+        let store = SpeakerStore(api: api, coalesceInterval: .milliseconds(10))
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(30)))
+        store.setVolume(70)
+        XCTAssertEqual(store.volume, 70)
+        let reverted = await waitUntil { store.volume == 30 && store.lastError != nil }
+        XCTAssertTrue(reverted)
+    }
+
+    func testToggleMuteWritesBoolEnvelopeAndRevertsOnFailure() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        await store.toggleMute()
+        XCTAssertTrue(store.isMuted)
+        XCTAssertEqual(api.setCalls.last?.path, KefPath.mute)
+        XCTAssertEqual(api.setCalls.last?.value, .boolEnvelope(true))
+
+        api.setError = .transport("down")
+        await store.toggleMute()
+        XCTAssertTrue(store.isMuted) // reverted back to true after failed write of false
+        XCTAssertNotNil(store.lastError)
+    }
+
+    func testTransportCommandsUseActivateRole() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        await store.playPause()
+        await store.next()
+        await store.previous()
+        XCTAssertEqual(api.setCalls.map(\.path), [KefPath.playerControl, KefPath.playerControl, KefPath.playerControl])
+        XCTAssertEqual(api.setCalls.map(\.roles), ["activate", "activate", "activate"])
+        XCTAssertEqual(api.setCalls.map(\.value), [.control("pause"), .control("next"), .control("previous")])
+    }
+
+    func testInvalidPathDuringRefreshDoesNotBreakOthers() async throws {
+        let api = try makeAPI()
+        api.getErrors[KefPath.playTime] = .invalidPath(KefPath.playTime)
+        let store = SpeakerStore(api: api)
+        await store.refreshAll()
+        XCTAssertEqual(store.volume, 30)
+        XCTAssertEqual(store.deviceName, "KEF LSX II LT")
+        XCTAssertEqual(store.playTimeMs, 0)
+    }
+}
