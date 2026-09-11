@@ -14,13 +14,15 @@
 
 - Deployment target macOS 14 (`platforms: [.macOS(.v14)]`); `swift-tools-version: 5.10` so the package stays in Swift 5 language mode.
 - No third-party dependencies.
-- Speaker API over plain `http://<host>:80`. Default host `192.168.1.22`, stored in `UserDefaults` key `kefHost`.
+- Speaker API over plain `http://<host>:80`. Host stored in `UserDefaults` key `kefHost`; absent means first run and the setup screen is shown. No default address.
+- Discovery: Bonjour `_airplay._tcp` with TXT records, keep `manufacturer=KEF`, resolve to IPv4, confirm over HTTP (`settings:/deviceName`, `settings:/kef/host/modelName`). Manual IP entry is always available. `Info.plist` carries `NSBonjourServices` = `_airplay._tcp`.
+- Transport rule: explicit `controls` win; AirPlay without controls → pause only while playing, everything disabled when paused with hint "Paused. Resume from the AirPlay source."; no controls otherwise → all disabled.
 - Every JSON field from the speaker is optional; parsing never throws on missing fields.
 - Volume writes: clamp to `0...maxVolume`, coalesce to at most one write per 100 ms (last value wins).
 - Echo suppression entries expire after 2 s.
 - Reconnect backoff: 1, 2, 4, 8, then 15 s, reset on success.
 - Names: product/app "KEF Now", executable target `KefNow`, library `KefKit`, test target `KefKitTests`, bundle id `com.fvoska.kefnow`.
-- Two writes are still unverified on the speaker and must be tried with the user present (Task 8): mute (`settings:/mediaPlayer/mute`) and transport (`player:player/control`, role `activate`).
+- Two writes are still unverified on the speaker and must be tried with the user present (Task 9): mute (`settings:/mediaPlayer/mute`) and transport (`player:player/control`, role `activate`).
 - Commit after every task with the messages given. Run all commands from `apps/macos/` unless stated otherwise.
 
 ---
@@ -1200,11 +1202,14 @@ git commit -m "feat(macos): add long-poll EventLoop with reconnect backoff"
 ### Task 5: `SpeakerStore` — state, writes, coalescing, echo suppression
 
 **Files:**
+- Modify: `apps/macos/Sources/KefKit/Models.swift` (append `TransportAvailability` and the `NowPlaying.transport` rule)
 - Create: `apps/macos/Sources/KefKit/SpeakerStore.swift`
+- Test: `apps/macos/Tests/KefKitTests/TransportAvailabilityTests.swift`
 - Test: `apps/macos/Tests/KefKitTests/SpeakerStoreTests.swift`
 
 **Interfaces:**
 - Consumes: `SpeakerAPI`, `EventLoop`, `EventLoopEvent`, `PollItem`, models, `KefPath`, `NowPlayingParser`.
+- Produces `public struct TransportAvailability: Equatable, Sendable { public var previous: Bool; public var next: Bool; public var playPause: Bool; public var hint: String?; public init(previous:next:playPause:hint:); public static let none }` and `extension NowPlaying { public var transport: TransportAvailability }` implementing the transport rule: explicit `controls` win; AirPlay without controls → pause only while playing, hint `"Paused. Resume from the AirPlay source."` when not playing; anything else without controls → `.none`.
 - Produces `@MainActor @Observable public final class SpeakerStore`:
   - `public enum Connection: Equatable { case connecting, connected, reconnecting(String) }`
   - read-only state: `volume: Int`, `maxVolume: Int`, `isMuted: Bool`, `source: PhysicalSource`, `status: SpeakerStatus`, `nowPlaying: NowPlaying`, `playTimeMs: Int`, `deviceName: String`, `connection: Connection`, `lastError: String?`, `isStandby: Bool`, `headline: String`, `sourceLine: String`.
@@ -1212,6 +1217,90 @@ git commit -m "feat(macos): add long-poll EventLoop with reconnect backoff"
   - `public func start()`, `public func stop()`, `public func refreshAll() async`, `public func apply(_ item: PollItem)`
   - `public func setVolume(_ value: Int)`, `public func toggleMute() async`, `public func playPause() async`, `public func next() async`, `public func previous() async`
   - `public let api: SpeakerAPI` (the settings "Test" button uses it).
+
+- [ ] **Step 0a: Write the failing transport-availability tests**
+
+`Tests/KefKitTests/TransportAvailabilityTests.swift`:
+
+```swift
+import XCTest
+@testable import KefKit
+
+final class TransportAvailabilityTests: XCTestCase {
+    func testExplicitControlsWin() throws {
+        let np = NowPlayingParser.parse(try JSONValue.parse(fixture("player-data-googlecast")))
+        XCTAssertEqual(np.transport, TransportAvailability(previous: true, next: true, playPause: true, hint: nil))
+    }
+
+    func testAirPlayPlayingAllowsPauseOnly() throws {
+        let np = NowPlayingParser.parse(try JSONValue.parse(fixture("player-data-airplay")))
+        XCTAssertEqual(np.transport, TransportAvailability(previous: false, next: false, playPause: true, hint: nil))
+    }
+
+    func testAirPlayPausedDisablesEverythingAndHints() throws {
+        var np = NowPlayingParser.parse(try JSONValue.parse(fixture("player-data-airplay")))
+        np.state = .paused
+        XCTAssertEqual(np.transport,
+                       TransportAvailability(previous: false, next: false, playPause: false,
+                                             hint: "Paused. Resume from the AirPlay source."))
+    }
+
+    func testAirPlayWithExplicitControlsUsesThem() {
+        let np = NowPlaying(state: .paused, serviceID: "airplay", controls: Controls(pause: true, next: false, previous: false))
+        XCTAssertEqual(np.transport, TransportAvailability(previous: false, next: false, playPause: true, hint: nil))
+    }
+
+    func testUnknownServiceWithoutControlsIsDisabled() {
+        XCTAssertEqual(NowPlaying(state: .playing, serviceID: nil).transport, .none)
+        XCTAssertEqual(NowPlaying(state: .playing, serviceID: "spotify").transport, .none)
+        XCTAssertEqual(NowPlaying.empty.transport, .none)
+    }
+}
+```
+
+Run: `cd apps/macos && swift test 2>&1 | tail -20` — expected: compile error, `cannot find 'TransportAvailability' in scope`.
+
+- [ ] **Step 0b: Implement the transport rule**
+
+Append to `Sources/KefKit/Models.swift`:
+
+```swift
+/// Which transport buttons the widget may offer. Mirrors the KEF Connect app:
+/// over AirPlay only pause works, and once paused the stream has to be resumed
+/// at its source (Roon or the Apple device), not at the speaker.
+public struct TransportAvailability: Equatable, Sendable {
+    public var previous: Bool
+    public var next: Bool
+    public var playPause: Bool
+    /// Shown under the transport row when playback must be resumed elsewhere.
+    public var hint: String?
+
+    public init(previous: Bool, next: Bool, playPause: Bool, hint: String? = nil) {
+        self.previous = previous
+        self.next = next
+        self.playPause = playPause
+        self.hint = hint
+    }
+
+    public static let none = TransportAvailability(previous: false, next: false, playPause: false)
+}
+
+extension NowPlaying {
+    public var transport: TransportAvailability {
+        if let controls {
+            return TransportAvailability(previous: controls.previous, next: controls.next, playPause: controls.pause)
+        }
+        if serviceID == "airplay" {
+            let playing = state == .playing
+            return TransportAvailability(previous: false, next: false, playPause: playing,
+                                         hint: playing ? nil : "Paused. Resume from the AirPlay source.")
+        }
+        return .none
+    }
+}
+```
+
+Run: `cd apps/macos && swift test 2>&1 | tail -20` — expected: `Executed 30 tests, with 0 failures`.
 
 - [ ] **Step 1: Write the failing store tests**
 
@@ -1603,13 +1692,13 @@ public final class SpeakerStore {
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `cd apps/macos && swift test 2>&1 | tail -30`
-Expected: `Executed 35 tests, with 0 failures`. If `testSetVolumeIsOptimisticClampedAndCoalesced` fails on the write list, check that `setVolume` only spawns a writer when none is running and that the writer re-reads `pendingVolume` after each sleep.
+Expected: `Executed 40 tests, with 0 failures`. If `testSetVolumeIsOptimisticClampedAndCoalesced` fails on the write list, check that `setVolume` only spawns a writer when none is running and that the writer re-reads `pendingVolume` after each sleep.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add apps/macos
-git commit -m "feat(macos): add SpeakerStore with coalesced writes and echo suppression"
+git commit -m "feat(macos): add SpeakerStore with coalesced writes, echo suppression, and transport rule"
 ```
 
 ---
@@ -1623,13 +1712,14 @@ git commit -m "feat(macos): add SpeakerStore with coalesced writes and echo supp
 - Create: `apps/macos/Sources/KefNow/RootView.swift`
 - Create: `apps/macos/Sources/KefNow/HeaderView.swift`
 - Create: `apps/macos/Sources/KefNow/SettingsView.swift`
+- Create: `apps/macos/Sources/KefNow/SetupView.swift`
 - Create: `apps/macos/Support/Info.plist`
 - Create: `apps/macos/scripts/bundle.sh`
 - Create: `apps/macos/README.md`
 
 **Interfaces:**
 - Consumes: `SpeakerStore`, `KefClient`, `KefPath`.
-- Produces: `@MainActor @Observable final class AppModel { var host: String; private(set) var store: SpeakerStore; func restart() }`; views `RootView(model:)`, `HeaderView(store:showSettings:)`, `SettingsView(model:)`. Task 7 adds `NowPlayingView`, `TransportView`, `VolumeView` and wires them into `RootView` where the `// TASK 7` marker is.
+- Produces: `@MainActor @Observable final class AppModel { var host: String?; private(set) var store: SpeakerStore?; func connect(to host: String); func restart() }` (`host == nil` is first run, `store == nil` then); views `RootView(model:)`, `HeaderView(store:showSettings:)`, `SettingsView(model:)`, `SetupView(model:)` (manual entry only; Task 8 adds the discovered-speakers picker at the `// TASK 8` marker). Task 7 adds `NowPlayingView`, `TransportView`, `VolumeView` and wires them into `RootView` where the `// TASK 7` marker is.
 
 - [ ] **Step 1: Replace the placeholder with the app entry point and model**
 
@@ -1665,30 +1755,42 @@ import KefKit
 @Observable
 final class AppModel {
     static let hostKey = "kefHost"
-    static let defaultHost = "192.168.1.22"
 
-    var host: String {
+    /// nil until the user picks or enters a speaker (first-run setup screen).
+    var host: String? {
         didSet {
             guard host != oldValue else { return }
-            UserDefaults.standard.set(host, forKey: Self.hostKey)
+            if let host, !host.isEmpty {
+                UserDefaults.standard.set(host, forKey: Self.hostKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Self.hostKey)
+            }
             restart()
         }
     }
 
-    private(set) var store: SpeakerStore
+    /// nil while no host is configured.
+    private(set) var store: SpeakerStore?
 
     init() {
-        let saved = UserDefaults.standard.string(forKey: Self.hostKey)
-        let initialHost = (saved?.isEmpty == false) ? saved! : Self.defaultHost
-        host = initialHost
-        store = SpeakerStore(api: KefClient(host: initialHost))
-        store.start()
+        let saved = UserDefaults.standard.string(forKey: Self.hostKey)?.trimmingCharacters(in: .whitespaces)
+        host = (saved?.isEmpty == false) ? saved : nil
+        restart()
+    }
+
+    func connect(to host: String) {
+        self.host = host
     }
 
     func restart() {
-        store.stop()
-        store = SpeakerStore(api: KefClient(host: host))
-        store.start()
+        store?.stop()
+        guard let host, !host.isEmpty else {
+            store = nil
+            return
+        }
+        let newStore = SpeakerStore(api: KefClient(host: host))
+        newStore.start()
+        store = newStore
     }
 }
 ```
@@ -1706,7 +1808,19 @@ struct RootView: View {
     @State private var showSettings = false
 
     var body: some View {
-        let store = model.store
+        Group {
+            if let store = model.store {
+                widget(store)
+            } else {
+                SetupView(model: model)
+            }
+        }
+        .padding(14)
+        .frame(width: 320)
+    }
+
+    @ViewBuilder
+    private func widget(_ store: SpeakerStore) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HeaderView(store: store, showSettings: $showSettings)
             if showSettings {
@@ -1721,8 +1835,46 @@ struct RootView: View {
                     .lineLimit(2)
             }
         }
-        .padding(14)
-        .frame(width: 320)
+    }
+}
+```
+
+`Sources/KefNow/SetupView.swift` (first run; Task 8 adds discovery at the marker):
+
+```swift
+import SwiftUI
+import KefKit
+
+struct SetupView: View {
+    @Bindable var model: AppModel
+    @State private var manualHost: String = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Connect to your KEF speaker")
+                .font(.headline)
+            Text("KEF Now controls a KEF LSX II, LS50 Wireless II or LS60 over your local network.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            // TASK 8: discovered speakers
+            Text("Speaker IP address")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                TextField("192.168.1.22", text: $manualHost)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(connect)
+                Button("Connect", action: connect)
+                    .disabled(trimmedHost.isEmpty)
+            }
+        }
+    }
+
+    private var trimmedHost: String { manualHost.trimmingCharacters(in: .whitespaces) }
+
+    private func connect() {
+        guard !trimmedHost.isEmpty else { return }
+        model.connect(to: trimmedHost)
     }
 }
 ```
@@ -1808,7 +1960,7 @@ struct SettingsView: View {
                 Text(testResult).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
         }
-        .onAppear { draftHost = model.host }
+        .onAppear { draftHost = model.host ?? "" }
     }
 
     private func save() {
@@ -1855,6 +2007,10 @@ struct SettingsView: View {
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>KEF Now talks to your KEF speaker on the local network to show what is playing and control volume.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_airplay._tcp</string>
+    </array>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key><true/>
@@ -1903,8 +2059,11 @@ swift test                 # KefKit unit tests
 open "build/KEF Now.app"
 ```
 
-Speaker address: click the gear in the widget. Default `192.168.1.22`,
-stored in `UserDefaults` under `kefHost`.
+First launch shows a setup screen that searches the network for KEF
+speakers and also accepts a manual IP address. Change the speaker later via
+the gear in the widget. The address is stored in `UserDefaults` under
+`kefHost`; `defaults delete com.fvoska.kefnow kefHost` brings the setup
+screen back.
 
 ## Layout
 
@@ -1922,7 +2081,7 @@ Run:
 cd apps/macos && swift test 2>&1 | tail -3 && chmod +x scripts/bundle.sh && ./scripts/bundle.sh && open "build/KEF Now.app"
 ```
 
-Expected: tests still `0 failures`; a speaker icon appears in the menu bar with no Dock icon. Clicking it shows the header with a green dot and "KEF LSX II LT", the gear toggles the address field, "Test" prints `OK: KEF LSX II LT`. Quit with the power button.
+Expected: tests still `0 failures`; a speaker icon appears in the menu bar with no Dock icon. On first launch (no `kefHost` yet) clicking it shows the setup screen with the manual address field; enter `192.168.1.22` and press Connect. The header then shows a green dot and "KEF LSX II LT", the gear toggles the address field, "Test" prints `OK: KEF LSX II LT`. Quit with the power button. Relaunch: the widget opens directly (host persisted).
 
 - [ ] **Step 5: Commit**
 
@@ -2026,15 +2185,23 @@ struct TransportView: View {
     let store: SpeakerStore
 
     var body: some View {
-        HStack(spacing: 24) {
-            Spacer()
-            button("backward.fill", enabled: store.nowPlaying.controls?.previous ?? true) { await store.previous() }
-            button(playPauseIcon, enabled: store.nowPlaying.controls?.pause ?? true) { await store.playPause() }
-                .font(.title)
-            button("forward.fill", enabled: store.nowPlaying.controls?.next ?? true) { await store.next() }
-            Spacer()
+        let transport = store.nowPlaying.transport
+        VStack(spacing: 6) {
+            HStack(spacing: 24) {
+                Spacer()
+                button("backward.fill", enabled: transport.previous) { await store.previous() }
+                button(playPauseIcon, enabled: transport.playPause) { await store.playPause() }
+                    .font(.title)
+                button("forward.fill", enabled: transport.next) { await store.next() }
+                Spacer()
+            }
+            .font(.title2)
+            if let hint = transport.hint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
-        .font(.title2)
     }
 
     private var playPauseIcon: String {
@@ -2116,7 +2283,7 @@ In `Sources/KefNow/RootView.swift`, replace the line `// TASK 7: now playing, tr
 - [ ] **Step 5: Build, bundle, and check visually**
 
 Run: `cd apps/macos && swift build 2>&1 | tail -3 && ./scripts/bundle.sh && open "build/KEF Now.app"`
-Expected: with Roon streaming over AirPlay the widget shows cover art, title, artist, album, "AirPlay · Wi-Fi", a moving progress bar, three enabled transport buttons, and the slider at the speaker's current volume. Do not press transport or mute yet; that is Task 8.
+Expected: with Roon streaming over AirPlay the widget shows cover art, title, artist, album, "AirPlay · Wi-Fi", a moving progress bar, an enabled pause button with previous and next greyed out, and the slider at the speaker's current volume. Do not press transport or mute yet; that is Task 9.
 
 - [ ] **Step 6: Commit**
 
@@ -2127,7 +2294,390 @@ git commit -m "feat(macos): add now playing, transport, and volume views"
 
 ---
 
-### Task 8: Acceptance against the speaker, verify the two unverified writes
+### Task 8: Speaker discovery and first-run setup
+
+**Files:**
+- Modify: `apps/macos/Sources/KefKit/Models.swift` (add `KefPath.modelName`)
+- Create: `apps/macos/Sources/KefKit/SpeakerDiscovery.swift`
+- Create: `apps/macos/Sources/KefNow/SpeakerPickerView.swift`
+- Modify: `apps/macos/Sources/KefNow/SetupView.swift` (replace the `// TASK 8` marker)
+- Modify: `apps/macos/Sources/KefNow/SettingsView.swift` (add the picker above the address field)
+- Test: `apps/macos/Tests/KefKitTests/SpeakerDiscoveryTests.swift`
+
+**Interfaces:**
+- Consumes: `SpeakerAPI`, `KefClient`, `KefPath`, `FakeAPI` and `waitUntil` from the test target, `AppModel.connect(to:)` / `AppModel.host`.
+- Produces: `public struct DiscoveredSpeaker: Identifiable, Equatable, Sendable { host, name, model; id == host }`; `public protocol SpeakerLocator: Sendable { func hosts() -> AsyncStream<String> }`; `public typealias SpeakerConfirmer = @Sendable (String) async -> DiscoveredSpeaker?`; `@MainActor @Observable public final class SpeakerDiscovery { speakers: [DiscoveredSpeaker]; isSearching: Bool; init(locator:confirm:); start(); stop(); static func confirm(host:api:) async -> DiscoveredSpeaker? }`; `public final class BonjourSpeakerLocator: SpeakerLocator`; view `SpeakerPickerView(discovery:currentHost:onPick:)`.
+
+- [ ] **Step 1: Write the failing discovery tests**
+
+`Tests/KefKitTests/SpeakerDiscoveryTests.swift`:
+
+```swift
+import XCTest
+@testable import KefKit
+
+private struct ScriptedLocator: SpeakerLocator {
+    let candidates: [String]
+
+    func hosts() -> AsyncStream<String> {
+        AsyncStream { continuation in
+            for host in candidates { continuation.yield(host) }
+            continuation.finish()
+        }
+    }
+}
+
+private struct NeverEndingLocator: SpeakerLocator {
+    func hosts() -> AsyncStream<String> {
+        AsyncStream { _ in }
+    }
+}
+
+@MainActor
+final class SpeakerDiscoveryTests: XCTestCase {
+    func testConfirmedHostsAreListedOnceAndSortedByName() async {
+        let locator = ScriptedLocator(candidates: ["192.168.1.22", "192.168.1.50", "192.168.1.22", "192.168.1.9"])
+        let discovery = SpeakerDiscovery(locator: locator) { host in
+            switch host {
+            case "192.168.1.22": return DiscoveredSpeaker(host: host, name: "Living room", model: "SP4077")
+            case "192.168.1.9": return DiscoveredSpeaker(host: host, name: "Desk", model: "SP4077")
+            default: return nil
+            }
+        }
+        discovery.start()
+        let finished = await waitUntil { !discovery.isSearching }
+        XCTAssertTrue(finished)
+        XCTAssertEqual(discovery.speakers.map(\.host), ["192.168.1.9", "192.168.1.22"])
+        XCTAssertEqual(discovery.speakers.map(\.name), ["Desk", "Living room"])
+    }
+
+    func testIsSearchingWhileLocatorIsOpenAndStopEndsIt() async {
+        let discovery = SpeakerDiscovery(locator: NeverEndingLocator()) { _ in nil }
+        discovery.start()
+        try? await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(discovery.isSearching)
+        discovery.stop()
+        XCTAssertFalse(discovery.isSearching)
+    }
+
+    func testStartIsIdempotentAndRestartAfterStopWorks() async {
+        let discovery = SpeakerDiscovery(locator: ScriptedLocator(candidates: ["10.0.0.5"])) { host in
+            DiscoveredSpeaker(host: host, name: "Office", model: "SP4077")
+        }
+        discovery.start()
+        discovery.start()
+        _ = await waitUntil { !discovery.isSearching }
+        XCTAssertEqual(discovery.speakers.count, 1)
+        discovery.stop()
+        discovery.start()
+        _ = await waitUntil { !discovery.isSearching }
+        XCTAssertEqual(discovery.speakers.count, 1)
+    }
+
+    func testConfirmReadsNameAndModelOverAPI() async {
+        let api = FakeAPI()
+        api.getResponses = [
+            KefPath.deviceName: .array([.object(["type": .string("string_"), "string_": .string("KEF LSX II LT")])]),
+            KefPath.modelName: .array([.object(["type": .string("string_"), "string_": .string("SP4077")])]),
+        ]
+        let speaker = await SpeakerDiscovery.confirm(host: "192.168.1.22", api: api)
+        XCTAssertEqual(speaker, DiscoveredSpeaker(host: "192.168.1.22", name: "KEF LSX II LT", model: "SP4077"))
+    }
+
+    func testConfirmReturnsNilWhenNameUnreadable() async {
+        let api = FakeAPI()
+        api.getErrors[KefPath.deviceName] = .transport("refused")
+        let speaker = await SpeakerDiscovery.confirm(host: "192.168.1.77", api: api)
+        XCTAssertNil(speaker)
+    }
+
+    func testConfirmFallsBackWhenModelMissing() async {
+        let api = FakeAPI()
+        api.getResponses = [
+            KefPath.deviceName: .array([.object(["type": .string("string_"), "string_": .string("Kitchen")])]),
+        ]
+        api.getErrors[KefPath.modelName] = .invalidPath(KefPath.modelName)
+        let speaker = await SpeakerDiscovery.confirm(host: "192.168.1.30", api: api)
+        XCTAssertEqual(speaker, DiscoveredSpeaker(host: "192.168.1.30", name: "Kitchen", model: "KEF"))
+    }
+}
+```
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `cd apps/macos && swift test 2>&1 | tail -20`
+Expected: compile error, `cannot find 'SpeakerDiscovery' in scope`.
+
+- [ ] **Step 3: Add the model-name path**
+
+In `Sources/KefKit/Models.swift`, inside `public enum KefPath`, add after `deviceName`:
+
+```swift
+    public static let modelName = "settings:/kef/host/modelName"
+```
+
+- [ ] **Step 4: Implement discovery**
+
+`Sources/KefKit/SpeakerDiscovery.swift`:
+
+```swift
+import Foundation
+import Network
+import Observation
+
+public struct DiscoveredSpeaker: Identifiable, Equatable, Sendable {
+    public let host: String
+    public let name: String
+    public let model: String
+
+    public var id: String { host }
+
+    public init(host: String, name: String, model: String) {
+        self.host = host
+        self.name = name
+        self.model = model
+    }
+}
+
+/// Yields candidate IPv4 hosts that might be KEF speakers. Ends when the search ends.
+public protocol SpeakerLocator: Sendable {
+    func hosts() -> AsyncStream<String>
+}
+
+public typealias SpeakerConfirmer = @Sendable (String) async -> DiscoveredSpeaker?
+
+/// Finds KEF speakers on the LAN: candidates from a locator, each confirmed over the HTTP API.
+@MainActor
+@Observable
+public final class SpeakerDiscovery {
+    public private(set) var speakers: [DiscoveredSpeaker] = []
+    public private(set) var isSearching = false
+
+    @ObservationIgnored private let locator: SpeakerLocator
+    @ObservationIgnored private let confirmer: SpeakerConfirmer
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var generation = 0
+
+    public init(locator: SpeakerLocator = BonjourSpeakerLocator(),
+                confirm: @escaping SpeakerConfirmer = { host in
+                    await SpeakerDiscovery.confirm(host: host, api: KefClient(host: host))
+                }) {
+        self.locator = locator
+        self.confirmer = confirm
+    }
+
+    public func start() {
+        guard task == nil else { return }
+        generation += 1
+        let myGeneration = generation
+        isSearching = true
+        task = Task { [weak self] in
+            guard let self else { return }
+            for await host in self.locator.hosts() {
+                if Task.isCancelled { break }
+                if self.speakers.contains(where: { $0.host == host }) { continue }
+                guard let speaker = await self.confirmer(host) else { continue }
+                if self.generation == myGeneration, !self.speakers.contains(where: { $0.host == speaker.host }) {
+                    self.speakers.append(speaker)
+                    self.speakers.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                }
+            }
+            if self.generation == myGeneration {
+                self.isSearching = false
+                self.task = nil
+            }
+        }
+    }
+
+    public func stop() {
+        task?.cancel()
+        task = nil
+        isSearching = false
+    }
+
+    /// Reads name and model over the HTTP API. nil when the host does not answer as a KEF speaker.
+    public static func confirm(host: String, api: SpeakerAPI) async -> DiscoveredSpeaker? {
+        guard let name = (try? await api.getData(path: KefPath.deviceName))?[0]["string_"].stringValue else {
+            return nil
+        }
+        let model = (try? await api.getData(path: KefPath.modelName))?[0]["string_"].stringValue ?? "KEF"
+        return DiscoveredSpeaker(host: host, name: name, model: model)
+    }
+}
+
+/// Browses `_airplay._tcp`, keeps services whose TXT says `manufacturer=KEF`, and
+/// resolves each to the peer's IPv4 address with a short TCP connection.
+public final class BonjourSpeakerLocator: SpeakerLocator {
+    public init() {}
+
+    public func hosts() -> AsyncStream<String> {
+        AsyncStream { continuation in
+            let queue = DispatchQueue(label: "com.fvoska.kefnow.discovery")
+            let parameters = NWParameters.tcp
+            parameters.includePeerToPeer = true
+            let browser = NWBrowser(for: .bonjourWithTXTRecord(type: "_airplay._tcp", domain: nil), using: parameters)
+            var resolving = Set<String>() // service names in flight; touched only on `queue`
+
+            browser.browseResultsChangedHandler = { results, _ in
+                for result in results {
+                    guard case .bonjour(let txt) = result.metadata,
+                          txt.dictionary["manufacturer"]?.caseInsensitiveCompare("KEF") == .orderedSame,
+                          case .service(let name, _, _, _) = result.endpoint,
+                          !resolving.contains(name) else { continue }
+                    resolving.insert(name)
+                    Self.resolveIPv4(of: result.endpoint, on: queue) { host in
+                        if let host { continuation.yield(host) }
+                    }
+                }
+            }
+            browser.stateUpdateHandler = { state in
+                if case .failed = state { continuation.finish() }
+            }
+            browser.start(queue: queue)
+            continuation.onTermination = { _ in browser.cancel() }
+        }
+    }
+
+    private static func resolveIPv4(of endpoint: NWEndpoint, on queue: DispatchQueue,
+                                    completion: @escaping (String?) -> Void) {
+        let connection = NWConnection(to: endpoint, using: .tcp)
+        var finished = false
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                guard !finished else { return }
+                finished = true
+                if case .hostPort(let host, _)? = connection.currentPath?.remoteEndpoint,
+                   case .ipv4(let address) = host {
+                    completion(address.debugDescription)
+                } else {
+                    completion(nil)
+                }
+                connection.cancel()
+            case .failed, .cancelled:
+                guard !finished else { return }
+                finished = true
+                completion(nil)
+            default:
+                break
+            }
+        }
+        connection.start(queue: queue)
+    }
+}
+```
+
+- [ ] **Step 5: Run the tests to verify they pass**
+
+Run: `cd apps/macos && swift test 2>&1 | tail -20`
+Expected: `Executed 46 tests, with 0 failures`.
+
+- [ ] **Step 6: Add the picker view and wire it into setup and settings**
+
+`Sources/KefNow/SpeakerPickerView.swift`:
+
+```swift
+import SwiftUI
+import KefKit
+
+/// Discovered KEF speakers with a "Use" button each. Starts searching when shown.
+struct SpeakerPickerView: View {
+    let discovery: SpeakerDiscovery
+    let currentHost: String?
+    let onPick: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(discovery.speakers) { speaker in
+                HStack(spacing: 8) {
+                    Image(systemName: "hifispeaker.2")
+                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(speaker.name)
+                        Text("\(speaker.model) · \(speaker.host)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if speaker.host == currentHost {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Button("Use") { onPick(speaker.host) }
+                    }
+                }
+            }
+            if discovery.isSearching {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text(discovery.speakers.isEmpty ? "Searching for speakers…" : "Still searching…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else if discovery.speakers.isEmpty {
+                Text("No speakers found. Enter the address below.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { discovery.start() }
+        .onDisappear { discovery.stop() }
+    }
+}
+```
+
+In `Sources/KefNow/SetupView.swift`, add the state property after `@State private var manualHost: String = ""`:
+
+```swift
+    @State private var discovery = SpeakerDiscovery()
+```
+
+and replace the line `// TASK 8: discovered speakers` with:
+
+```swift
+            SpeakerPickerView(discovery: discovery, currentHost: nil) { host in
+                model.connect(to: host)
+            }
+            Divider()
+```
+
+In `Sources/KefNow/SettingsView.swift`, add after `@State private var testResult: String?`:
+
+```swift
+    @State private var discovery = SpeakerDiscovery()
+```
+
+and insert as the first child of the outer `VStack`, before `Text("Speaker address")`:
+
+```swift
+            SpeakerPickerView(discovery: discovery, currentHost: model.host) { host in
+                model.host = host
+                draftHost = host
+                testResult = nil
+            }
+            Divider()
+```
+
+- [ ] **Step 7: Build, bundle, and check the first-run flow**
+
+Run:
+
+```bash
+cd apps/macos && swift test 2>&1 | tail -3 && ./scripts/bundle.sh && defaults delete com.fvoska.kefnow kefHost 2>/dev/null; open "build/KEF Now.app"
+```
+
+Expected: the setup screen shows "Searching for speakers…", then within a few seconds a row "KEF LSX II LT / SP4077 · 192.168.1.22" with a Use button. macOS may ask once to allow local network access; accept. Use connects and the widget appears. Open the gear: the same speaker is listed with a checkmark.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add apps/macos
+git commit -m "feat(macos): discover KEF speakers over Bonjour with first-run setup and picker"
+```
+
+---
+
+### Task 9: Acceptance against the speaker, verify the two unverified writes
 
 This task needs the user present: it pauses music and toggles mute. Say so before starting each check.
 
@@ -2161,7 +2711,9 @@ curl -s "http://192.168.1.22/api/getData?path=settings:/mediaPlayer/mute&roles=@
 
 - [ ] **Step 4: Verify the transport write on AirPlay and Google Cast**
 
-With Roon on AirPlay: click pause (music stops, icon becomes play), play, next, previous. Then switch Roon to Google Cast and repeat. Expected: all four work on both; the widget falls back to "Casting Roon" with placeholder art and no progress bar on Google Cast. If AirPlay ignores a command, that is a source limitation, not a bug; record it. If the speaker rejects the write shape, try the read-only probe of `player:player/control` with `roles=@all` and adjust `write(...)` in `SpeakerStore` accordingly, then re-run `swift test`.
+With Roon on AirPlay: previous and next must be greyed out. Click pause: music stops, the speaker should report a non-playing `state`, the play/pause button greys out, and the caption "Paused. Resume from the AirPlay source." appears. Resume from Roon: the caption disappears and pause is enabled again. Record the exact `state` value the speaker reports while paused (`curl -s "http://192.168.1.22/api/getData?path=player:player/data&roles=value"`); if it is not `paused`, add it to `PlaybackState` and re-run `swift test`.
+
+Then switch Roon to Google Cast: the widget falls back to "Casting Roon" with placeholder art and no progress bar, and all three buttons are enabled. Click pause, play, next, previous. Expected: all four act on Roon. If the speaker rejects the write shape, try the read-only probe of `player:player/control` with `roles=@all` and adjust `write(...)` in `SpeakerStore` accordingly, then re-run `swift test`.
 
 - [ ] **Step 5: Verify reconnect**
 
@@ -2214,7 +2766,7 @@ git commit -m "docs: record KEF Now acceptance session against LSX II LT 2.1.86"
 
 ---
 
-### Task 9: Bring the API knowledgebase and probe client in line with observations
+### Task 10: Bring the API knowledgebase and probe client in line with observations
 
 **Files:**
 - Modify: `docs/api/endpoints.md` (index table)
@@ -2251,7 +2803,7 @@ In `docs/api/endpoints.md`, replace the rows for these paths and add the new one
 | `network:info`                                | R   | Network status object            | verified | pkc        | — |
 ```
 
-Adjust `player:player/control` and `settings:/mediaPlayer/mute` status to whatever Task 8 observed. Add a line under "Cross-referenced sources": `- \`probe\` — found by probing this speaker directly (see docs/capture/findings.md)`.
+Adjust `player:player/control` and `settings:/mediaPlayer/mute` status to whatever Task 9 observed. Add a line under "Cross-referenced sources": `- \`probe\` — found by probing this speaker directly (see docs/capture/findings.md)`.
 
 - [ ] **Step 2: Rewrite the `setData` section of the overview**
 

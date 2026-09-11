@@ -11,9 +11,14 @@ with mute. Volume and mute go through the KEF network API only. The widget
 stays in sync with changes made elsewhere (IR remote, KEF Connect app,
 streaming source) through the speaker's event queue.
 
+First run: with no speaker configured the widget shows a setup screen that
+searches the local network for KEF speakers and lists what it finds, and
+always offers manual IP entry. The same picker sits in Settings, so the
+speaker can be changed later.
+
 Not in scope for v1: OS volume integration (see
 `docs/ideas/os-volume-sync.md`), source switching, standby/power control,
-Bonjour discovery, multiple speakers.
+multiple speakers at once.
 
 ## 2. Observed API facts (LSX II LT, firmware 2.1.86, model SP4077)
 
@@ -62,8 +67,15 @@ Now-playing shapes (`player:player/data`, `roles=value`, array with one object)
   `status.duration` `0`. Has `controls: {pause:true, next_:true, previous:true, playMode:{}}`.
 - Rule: every field is optional. Missing title falls back to
   `serviceNameOverride`, then `mediaRoles.title`, then the physical source
-  name. Missing `controls` means "unknown, keep buttons enabled"; present
-  `controls` disables buttons whose flag is `false` or absent.
+  name.
+- Transport rule (mirrors the KEF Connect app, confirmed by the owner on
+  2026-09-11): when `controls` is present, each button follows its flag.
+  When `controls` is absent and `serviceID` is `airplay`, only pause is
+  available and only while `state` is `playing`; previous and next are
+  disabled, and once paused nothing can be resumed from the speaker side,
+  so play/pause is disabled too and the widget shows "Paused. Resume from
+  the AirPlay source." When `controls` is absent for any other service or a
+  physical input (USB, optical, HDMI), all transport buttons are disabled.
 
 Event queue
 
@@ -80,6 +92,20 @@ Event queue
 - Echo: **to verify** whether our own `setData` writes come back as events.
   The design assumes they do and suppresses them.
 
+Discovery (observed with `dns-sd` on 2026-09-11)
+
+- The speaker advertises `_airplay._tcp` as "KEF LSX II LT" with TXT
+  `manufacturer=KEF`, `model=LSX II LT`, `fv=p20.2.1.86.0xdc74e88`, host
+  `lsxlite-8417150a062b.local.`, port 7000. It also advertises `_raop._tcp`,
+  `_googlecast._tcp`, `_http._tcp` ("KEF LSX II LT") and
+  `_spotify-connect._tcp`.
+- Discovery browses `_airplay._tcp` with TXT records, keeps results whose
+  `manufacturer` is `KEF`, resolves each to an IPv4 address, then confirms it
+  over the HTTP API by reading `settings:/deviceName` and
+  `settings:/kef/host/modelName`. Only confirmed speakers are listed.
+- macOS requires `NSBonjourServices` (`_airplay._tcp`) and
+  `NSLocalNetworkUsageDescription` in `Info.plist` for Bonjour browsing.
+
 ## 3. Architecture
 
 Swift Package at `apps/macos/` with two targets plus tests. Toolchain:
@@ -93,14 +119,18 @@ apps/macos/
 │   ├── Models.swift           # Volume, Mute, PhysicalSource, SpeakerStatus, NowPlaying, PlayerEvent
 │   ├── NowPlayingParser.swift # tolerant decoding of player:player/data
 │   ├── EventLoop.swift        # subscribe → poll → apply, with reconnect
-│   └── SpeakerStore.swift     # @Observable state + write coalescing + echo suppression
+│   ├── SpeakerStore.swift     # @Observable state + write coalescing + echo suppression
+│   └── SpeakerDiscovery.swift # Bonjour browse (_airplay._tcp, manufacturer=KEF) → resolve → HTTP confirm
 ├── Sources/KefNow/            # SwiftUI executable
 │   ├── KefNowApp.swift        # MenuBarExtra(.window)
+│   ├── AppModel.swift         # host (nil = first run) + store lifecycle
+│   ├── SetupView.swift        # first-run: discovered speakers + manual IP
+│   ├── SpeakerPickerView.swift# shared list of discovered speakers with "Use"
 │   ├── NowPlayingView.swift
 │   ├── TransportView.swift
 │   ├── VolumeView.swift
-│   ├── SettingsView.swift     # speaker address
-│   └── Resources/Info.plist   # LSUIElement, ATS local-network exception, NSLocalNetworkUsageDescription
+│   ├── SettingsView.swift     # speaker address + picker
+│   └── (Support/Info.plist)   # LSUIElement, ATS exception, NSLocalNetworkUsageDescription, NSBonjourServices
 ├── Tests/KefKitTests/
 │   ├── Fixtures/              # JSON captured from the speaker (airplay, googlecast, volume, mute, events)
 │   ├── NowPlayingParserTests.swift
@@ -146,6 +176,9 @@ applies events. Writes:
   schedules a coalesced write at most every 100 ms, last value wins, clamped
   to `0...maxVolume`.
 - `toggleMute()`, `playPause()`, `next()`, `previous()`: immediate writes.
+  The views gate the transport buttons with `NowPlaying.transport`
+  (`TransportAvailability { previous, next, playPause, hint }`), computed
+  from the transport rule in section 2.
 - Echo suppression: a small set of "pending expected values" per path.
   An incoming event whose value equals a pending expected value is dropped
   and the entry cleared. Entries expire after 2 s so a lost echo cannot
@@ -163,8 +196,23 @@ slider 0...maxVolume, numeric value). Standby status replaces the
 now-playing block with a "Standby" label. Settings is a sheet with a host
 text field and a "Test" button that calls `getData(settings:/deviceName)`.
 
-**Persistence**. `host` in `UserDefaults` (`kefHost`), default
-`192.168.1.22`.
+**SpeakerDiscovery** (`@MainActor @Observable`). Takes a `SpeakerLocator`
+(yields candidate IPv4 hosts; the default `BonjourSpeakerLocator` browses
+`_airplay._tcp` with `NWBrowser`, filters TXT `manufacturer=KEF`, resolves
+each service with a short `NWConnection` to read the remote IPv4) and a
+confirm function (default: `KefClient` reads `settings:/deviceName` and
+`settings:/kef/host/modelName`). Exposes `speakers: [DiscoveredSpeaker]`
+(deduplicated by host, sorted by name) and `isSearching`. Unit-tested with
+an injected locator and a fake API.
+
+**SetupView / SpeakerPickerView**. Shown instead of the widget when no host
+is configured: a title, the picker (spinner and "Searching for speakers…"
+until something is confirmed, then rows of name, model and IP with a "Use"
+button), and a manual IP field with "Connect". Settings reuses the picker
+above its address field.
+
+**Persistence**. `host` in `UserDefaults` (`kefHost`); absent means first
+run and the setup screen is shown. No default address.
 
 **Bundling**. `scripts/bundle.sh` builds release, creates
 `build/KEF Now.app/Contents/{MacOS,Resources}`, copies the binary and
@@ -187,6 +235,10 @@ IR remote → speaker event player:volume = w → store.volume = w → slider mo
 
 ## 5. Error handling
 
+- No speaker configured: the setup screen; nothing is polled until a host
+  is chosen.
+- Discovery finds nothing (no Bonjour on the network, speaker asleep): the
+  picker keeps its spinner and the manual field is always available.
 - Speaker unreachable at launch: widget shows "Connecting to <host>…" and
   the gear; the loop retries with backoff. No modal dialogs.
 - Poll failure mid-session: `connection = .reconnecting`, small amber dot,
@@ -212,12 +264,19 @@ IR remote → speaker event player:volume = w → store.volume = w → slider mo
   2. Press volume on the IR remote → slider moves within 1 s.
   3. Drag slider → `python tools/watch.py player:volume` follows; the KEF
      Connect app shows the same value.
-  4. Play/pause, next, previous act on Roon over AirPlay and over Google
-     Cast (**verifies** the control write and the AirPlay controls rule).
+  4. Over Google Cast: play/pause, next, previous all act on Roon. Over
+     AirPlay: previous and next are disabled, pause stops playback, then
+     play/pause is disabled and the "Resume from the AirPlay source" caption
+     shows until Roon resumes (**verifies** the control write and the
+     transport rule).
   5. Switch Roon from AirPlay to Google Cast → widget falls back to
      "Casting Roon" with no art and no progress, buttons stay enabled.
   6. Pull the speaker's Ethernet for 20 s → amber dot, then recovery
      without restart.
+  7. `defaults delete com.fvoska.kefnow kefHost`, relaunch → setup screen;
+     "KEF LSX II LT · SP4077 · 192.168.1.22" appears within a few seconds;
+     "Use" connects and the widget appears. Manual entry of the same IP works
+     too.
 
 ## 7. Docs to update alongside
 
