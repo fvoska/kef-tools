@@ -23,12 +23,13 @@ struct HeaderView: View {
             .buttonStyle(.borderless)
             .help("Speaker address")
             Button {
-                NSApplication.shared.terminate(nil)
+                Task { await store.togglePower() }
             } label: {
                 Image(systemName: "power")
+                    .foregroundStyle(store.isStandby ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
             }
             .buttonStyle(.borderless)
-            .help("Quit KEF Now")
+            .help(store.isStandby ? "Turn the speaker on" : "Put the speaker in standby")
         }
     }
 

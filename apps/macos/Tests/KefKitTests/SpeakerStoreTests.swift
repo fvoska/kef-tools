@@ -186,6 +186,28 @@ final class SpeakerStoreTests: XCTestCase {
         XCTAssertEqual(store.volume, 30)
     }
 
+    func testTogglePowerWritesStandbySourceWhenOn() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        store.apply(PollItem(path: KefPath.speakerStatus, itemType: "update",
+                             value: .object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("powerOn")])))
+        await store.togglePower()
+        XCTAssertEqual(api.setCalls.last?.path, KefPath.physicalSource)
+        XCTAssertEqual(api.setCalls.last?.roles, "value")
+        XCTAssertEqual(api.setCalls.last?.value["kefPhysicalSource"].stringValue, "standby")
+    }
+
+    func testTogglePowerWritesPowerOnWhenInStandby() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        store.apply(PollItem(path: KefPath.speakerStatus, itemType: "update",
+                             value: .object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("standby")])))
+        XCTAssertTrue(store.isStandby)
+        await store.togglePower()
+        XCTAssertEqual(api.setCalls.last?.path, KefPath.speakerStatus)
+        XCTAssertEqual(api.setCalls.last?.value["kefSpeakerStatus"].stringValue, "powerOn")
+    }
+
     func testTransportCommandsUseActivateRole() async throws {
         let api = try makeAPI()
         let store = SpeakerStore(api: api)

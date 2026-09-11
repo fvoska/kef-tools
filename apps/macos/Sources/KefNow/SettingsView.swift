@@ -52,6 +52,9 @@ struct SettingsView: View {
                     Text("Forgets the speaker and shows setup again.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Quit") { NSApplication.shared.terminate(nil) }
+                        .keyboardShortcut("q")
                 }
             }
         }

@@ -189,6 +189,19 @@ public final class SpeakerStore {
     public func next() async { _ = await write(path: KefPath.playerControl, roles: "activate", value: .control("next")) }
     public func previous() async { _ = await write(path: KefPath.playerControl, roles: "activate", value: .control("previous")) }
 
+    /// Standby ↔ on, the way the KEF Connect app does it: power on by writing
+    /// `speakerStatus = powerOn`, power off by selecting the `standby` source.
+    /// The new status arrives through the event queue.
+    public func togglePower() async {
+        if isStandby {
+            _ = await write(path: KefPath.speakerStatus, roles: "value",
+                            value: .object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("powerOn")]))
+        } else {
+            _ = await write(path: KefPath.physicalSource, roles: "value",
+                            value: .object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string("standby")]))
+        }
+    }
+
     /// Records the expected echo, performs the write, and reports failure.
     private func write(path: String, roles: String, value: JSONValue) async -> Bool {
         if roles == "value" { expectedEchoes[path, default: []].append((value, Date())) }
