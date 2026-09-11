@@ -31,20 +31,31 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             Divider()
-            HStack {
-                Button("Reset KEF Now…", role: .destructive) { confirmingReset = true }
-                Text("Forgets the speaker and shows setup again.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if confirmingReset {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Forget the speaker and all settings? The setup screen appears again.")
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack {
+                        Button("Cancel") { confirmingReset = false }
+                        Button("Reset", role: .destructive) {
+                            confirmingReset = false
+                            model.reset()
+                        }
+                        .tint(.red)
+                    }
+                }
+            } else {
+                HStack {
+                    Button("Reset KEF Now…") { confirmingReset = true }
+                    Text("Forgets the speaker and shows setup again.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .onAppear { draftHost = model.host ?? "" }
-        .alert("Reset KEF Now?", isPresented: $confirmingReset) {
-            Button("Reset", role: .destructive) { model.reset() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This forgets the speaker address and all settings. The setup screen appears again.")
-        }
     }
 
     private func save() {
