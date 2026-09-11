@@ -208,6 +208,18 @@ final class SpeakerStoreTests: XCTestCase {
         XCTAssertEqual(api.setCalls.last?.value["kefSpeakerStatus"].stringValue, "powerOn")
     }
 
+    func testPowerStatusEventAfterPowerOnIsApplied() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        let standby = JSONValue.object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("standby")])
+        let powerOn = JSONValue.object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("powerOn")])
+        store.apply(PollItem(path: KefPath.speakerStatus, itemType: "update", value: standby))
+        await store.togglePower()
+        store.apply(PollItem(path: KefPath.speakerStatus, itemType: "update", value: powerOn)) // the speaker's status change, not an echo
+        XCTAssertEqual(store.status, .powerOn)
+        XCTAssertFalse(store.isStandby)
+    }
+
     func testTransportCommandsUseActivateRole() async throws {
         let api = try makeAPI()
         let store = SpeakerStore(api: api)

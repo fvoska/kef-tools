@@ -195,16 +195,20 @@ public final class SpeakerStore {
     public func togglePower() async {
         if isStandby {
             _ = await write(path: KefPath.speakerStatus, roles: "value",
-                            value: .object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("powerOn")]))
+                            value: .object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("powerOn")]),
+                            trackEcho: false)
         } else {
             _ = await write(path: KefPath.physicalSource, roles: "value",
-                            value: .object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string("standby")]))
+                            value: .object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string("standby")]),
+                            trackEcho: false)
         }
     }
 
     /// Records the expected echo, performs the write, and reports failure.
-    private func write(path: String, roles: String, value: JSONValue) async -> Bool {
-        if roles == "value" { expectedEchoes[path, default: []].append((value, Date())) }
+    /// `trackEcho` is false for writes that are not applied optimistically (power, source):
+    /// their echo IS the state change the store is waiting for.
+    private func write(path: String, roles: String, value: JSONValue, trackEcho: Bool = true) async -> Bool {
+        if roles == "value", trackEcho { expectedEchoes[path, default: []].append((value, Date())) }
         do {
             try await api.setData(path: path, roles: roles, value: value)
             lastError = nil
