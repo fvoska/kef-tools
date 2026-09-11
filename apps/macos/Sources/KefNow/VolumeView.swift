@@ -5,6 +5,19 @@ struct VolumeView: View {
     let store: SpeakerStore
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            row
+            if let hint = store.muteHint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 10) {
             Button {
                 Task { await store.toggleMute() }
@@ -13,6 +26,7 @@ struct VolumeView: View {
                     .frame(width: 18)
             }
             .buttonStyle(.borderless)
+            .disabled(store.muteHeldBySource)
             .help(store.isMuted ? "Unmute" : "Mute")
 
             Slider(

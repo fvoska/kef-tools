@@ -51,6 +51,15 @@ public final class SpeakerStore {
     /// Connected and the first now-playing record has arrived.
     public var isReady: Bool { connection == .connected && hasLoadedNowPlaying }
 
+    /// Observed 2026-09-11: while an AirPlay stream plays, the sender (Roon, an Apple device)
+    /// owns the mute state and re-asserts it within a second, so unmuting must happen there.
+    /// Muting from the speaker side does propagate to the sender.
+    public var muteHeldBySource: Bool {
+        isMuted && nowPlaying.serviceID == "airplay" && nowPlaying.controls == nil && nowPlaying.state == .playing
+    }
+
+    public var muteHint: String? { muteHeldBySource ? "Unmute from the AirPlay source." : nil }
+
     public var headline: String { nowPlaying.headline(source: source) }
 
     public var sourceLine: String {

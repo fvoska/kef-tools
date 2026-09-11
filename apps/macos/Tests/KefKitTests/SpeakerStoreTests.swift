@@ -230,6 +230,19 @@ final class SpeakerStoreTests: XCTestCase {
         XCTAssertEqual(api.setCalls.last?.value, .control("stop"))
     }
 
+    func testMuteIsHeldBySourceOnlyWhileAirPlayPlaysMuted() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        store.apply(PollItem(path: KefPath.playerData, itemType: "update", value: try JSONValue.parse(fixture("player-data-airplay"))[0]))
+        XCTAssertFalse(store.muteHeldBySource)
+        store.apply(PollItem(path: KefPath.mute, itemType: "update", value: .boolEnvelope(true)))
+        XCTAssertTrue(store.muteHeldBySource)
+        XCTAssertEqual(store.muteHint, "Unmute from the AirPlay source.")
+        store.apply(PollItem(path: KefPath.playerData, itemType: "update", value: try JSONValue.parse(fixture("player-data-googlecast"))[0]))
+        XCTAssertFalse(store.muteHeldBySource)
+        XCTAssertNil(store.muteHint)
+    }
+
     func testTransportCommandsUseActivateRole() async throws {
         let api = try makeAPI()
         let store = SpeakerStore(api: api)
