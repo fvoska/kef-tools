@@ -9,3 +9,6 @@ docs/api/captures/*.json
 
 # mitmproxy flow files — binary, can contain sensitive headers, regenerate as needed.
 docs/capture/flows/
+
+# Subagent-driven-development scratch (ledger, briefs, review packages)
+.superpowers/
