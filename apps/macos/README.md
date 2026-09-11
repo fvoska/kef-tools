@@ -12,7 +12,7 @@ swift test                 # KefKit unit tests
 open "build/KEF Now.app"
 ```
 
-First launch shows a setup screen where you enter the speaker's IP address.
+First launch shows a setup screen that searches the network for KEF speakers and also accepts a manual IP address.
 Change the speaker later via the gear in the widget. The address is stored
 in `UserDefaults` under `kefHost`; `defaults delete com.fvoska.kefnow
 kefHost` brings the setup screen back.

@@ -9,6 +9,7 @@ public enum KefPath {
     public static let physicalSource = "settings:/kef/play/physicalSource"
     public static let speakerStatus = "settings:/kef/host/speakerStatus"
     public static let deviceName = "settings:/deviceName"
+    public static let modelName = "settings:/kef/host/modelName"
     public static let playerData = "player:player/data"
     public static let playTime = "player:player/data/playTime"
     public static let playerControl = "player:player/control"

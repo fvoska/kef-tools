@@ -4,6 +4,7 @@ import KefKit
 struct SetupView: View {
     @Bindable var model: AppModel
     @State private var manualHost: String = ""
+    @State private var discovery = SpeakerDiscovery()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -12,7 +13,10 @@ struct SetupView: View {
             Text("KEF Now controls a KEF LSX II, LS50 Wireless II or LS60 over your local network.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            // TASK 8: discovered speakers
+            SpeakerPickerView(discovery: discovery, currentHost: nil) { host in
+                model.connect(to: host)
+            }
+            Divider()
             Text("Speaker IP address")
                 .font(.caption)
                 .foregroundStyle(.secondary)

@@ -5,9 +5,16 @@ struct SettingsView: View {
     @Bindable var model: AppModel
     @State private var draftHost: String = ""
     @State private var testResult: String?
+    @State private var discovery = SpeakerDiscovery()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            SpeakerPickerView(discovery: discovery, currentHost: model.host) { host in
+                model.host = host
+                draftHost = host
+                testResult = nil
+            }
+            Divider()
             Text("Speaker address").font(.caption).foregroundStyle(.secondary)
             HStack {
                 TextField("192.168.1.22", text: $draftHost)
