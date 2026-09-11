@@ -23,6 +23,9 @@ final class AppModel {
     /// nil while no host is configured.
     private(set) var store: SpeakerStore?
 
+    /// Menu bar thumbnail of the current cover art.
+    let artwork = MenuBarArtwork()
+
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.hostKey)?.trimmingCharacters(in: .whitespaces)
         // Assign the @Observable macro's backing storage directly: going through `host`'s
