@@ -5,11 +5,14 @@ struct NowPlayingView: View {
     let store: SpeakerStore
 
     var body: some View {
-        if store.isReady {
-            loaded
-        } else {
-            placeholder
+        Group {
+            if store.isReady {
+                loaded.transition(.opacity)
+            } else {
+                placeholder.transition(.opacity)
+            }
         }
+        .animation(.easeInOut(duration: 0.25), value: store.isReady)
     }
 
     /// Shown until the first now-playing record arrives.

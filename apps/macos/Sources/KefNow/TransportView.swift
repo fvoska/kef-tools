@@ -23,6 +23,7 @@ struct TransportView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
     }

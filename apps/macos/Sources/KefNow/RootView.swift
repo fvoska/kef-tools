@@ -15,9 +15,24 @@ struct RootView: View {
         }
         .padding(14)
         .frame(width: 320)
+        .animation(.easeInOut(duration: 0.22), value: layoutKey)
         .onChange(of: model.host) { _, newValue in
             if newValue == nil { showSettings = false }
         }
+    }
+
+    /// Everything whose appearance or disappearance should animate.
+    private var layoutKey: [Bool] {
+        let store = model.store
+        return [
+            model.host != nil,
+            showSettings,
+            store?.isStandby ?? false,
+            store?.isReady ?? false,
+            store?.lastError != nil,
+            store?.nowPlaying.transport.hint != nil,
+            store?.muteHint != nil,
+        ]
     }
 
     @ViewBuilder
@@ -25,8 +40,11 @@ struct RootView: View {
         VStack(alignment: .leading, spacing: 12) {
             HeaderView(store: store, showSettings: $showSettings)
             if showSettings {
-                SettingsView(model: model)
-                Divider()
+                VStack(alignment: .leading, spacing: 12) {
+                    SettingsView(model: model)
+                    Divider()
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
             if store.isStandby {
                 HStack {
@@ -35,9 +53,13 @@ struct RootView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
+                .transition(.opacity)
             } else {
-                NowPlayingView(store: store)
-                TransportView(store: store)
+                VStack(alignment: .leading, spacing: 12) {
+                    NowPlayingView(store: store)
+                    TransportView(store: store)
+                }
+                .transition(.opacity)
             }
             Divider()
             VolumeView(store: store)
@@ -49,6 +71,7 @@ struct RootView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
     }
