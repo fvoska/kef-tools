@@ -41,7 +41,7 @@ struct RootView: View {
             }
             Divider()
             VolumeView(store: store)
-                .disabled(store.isStandby)
+                .disabled(store.isStandby || !store.isReady)
             if let error = store.lastError {
                 Text(error)
                     .font(.caption)

@@ -40,8 +40,10 @@ final class NowPlayingParserTests: XCTestCase {
     func testEmptyObjectFallsBackToSource() {
         let np = NowPlayingParser.parse(.object([:]))
         XCTAssertEqual(np, NowPlaying.empty)
-        XCTAssertEqual(np.headline(source: PhysicalSource(raw: "optic")), "Optical")
-        XCTAssertEqual(np.headline(source: PhysicalSource(raw: "someNewInput")), "someNewInput")
+        XCTAssertEqual(np.headline(source: PhysicalSource(raw: "optic")), "Nothing playing")
+        let playing = NowPlaying(state: .playing)
+        XCTAssertEqual(playing.headline(source: PhysicalSource(raw: "optic")), "Optical")
+        XCTAssertEqual(playing.headline(source: PhysicalSource(raw: "someNewInput")), "someNewInput")
     }
 
     func testPartialControlsDefaultMissingFlagsToFalse() throws {

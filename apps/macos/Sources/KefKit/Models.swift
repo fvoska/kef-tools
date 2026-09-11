@@ -111,8 +111,10 @@ public struct NowPlaying: Equatable, Sendable {
     public static let empty = NowPlaying()
 
     /// Title fallback rule from the spec: title → serviceNameOverride → serviceName → source name.
+    /// title → serviceNameOverride → serviceName → the input name while it plays, else "Nothing playing".
     public func headline(source: PhysicalSource) -> String {
-        title ?? serviceNameOverride ?? serviceName ?? source.displayName
+        if let known = title ?? serviceNameOverride ?? serviceName { return known }
+        return state == .playing ? source.displayName : "Nothing playing"
     }
 }
 

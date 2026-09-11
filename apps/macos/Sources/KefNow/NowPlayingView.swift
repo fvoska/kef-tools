@@ -5,6 +5,45 @@ struct NowPlayingView: View {
     let store: SpeakerStore
 
     var body: some View {
+        if store.isReady {
+            loaded
+        } else {
+            placeholder
+        }
+    }
+
+    /// Shown until the first now-playing record arrives.
+    private var placeholder: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.15))
+                ProgressView().controlSize(.small)
+            }
+            .frame(width: 72, height: 72)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Loading what is playing")
+                    .font(.title3.weight(.semibold))
+                    .redacted(reason: .placeholder)
+                Text("Artist name")
+                    .redacted(reason: .placeholder)
+                Text(connectionText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var connectionText: String {
+        switch store.connection {
+        case .connecting: return "Connecting to the speaker…"
+        case .connected: return "Waiting for the speaker…"
+        case .reconnecting: return "Reconnecting…"
+        }
+    }
+
+    private var loaded: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
                 cover

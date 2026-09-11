@@ -20,6 +20,8 @@ public final class SpeakerStore {
     public private(set) var playTimeMs: Int = 0
     public private(set) var deviceName: String = ""
     public private(set) var connection: Connection = .connecting
+    /// True once the first now-playing record arrived; views show a loading placeholder before.
+    public private(set) var hasLoadedNowPlaying = false
     public private(set) var lastError: String?
 
     public let api: SpeakerAPI
@@ -45,6 +47,9 @@ public final class SpeakerStore {
     // MARK: Derived
 
     public var isStandby: Bool { status == .standby }
+
+    /// Connected and the first now-playing record has arrived.
+    public var isReady: Bool { connection == .connected && hasLoadedNowPlaying }
 
     public var headline: String { nowPlaying.headline(source: source) }
 
@@ -130,6 +135,7 @@ public final class SpeakerStore {
             if let n = item.value["string_"].stringValue { deviceName = n }
         case KefPath.playerData:
             nowPlaying = NowPlayingParser.parse(item.value)
+            hasLoadedNowPlaying = true
         case KefPath.playTime:
             if let t = item.value["i64_"].intValue { playTimeMs = t }
         default:
