@@ -25,7 +25,20 @@ struct RootView: View {
                 SettingsView(model: model)
                 Divider()
             }
-            // TASK 7: now playing, transport, volume
+            if store.isStandby {
+                HStack {
+                    Image(systemName: "moon.zzz")
+                    Text("Speaker is in standby").foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+            } else {
+                NowPlayingView(store: store)
+                TransportView(store: store)
+            }
+            Divider()
+            VolumeView(store: store)
+                .disabled(store.isStandby)
             if let error = store.lastError {
                 Text(error)
                     .font(.caption)
