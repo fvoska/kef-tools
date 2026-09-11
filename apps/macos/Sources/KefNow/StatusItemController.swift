@@ -65,11 +65,13 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private func show() {
         guard let button = statusItem.button else { return }
-        // A UI-element app is not active when the icon is clicked; without this the text
-        // fields inside the popover never get keyboard focus.
-        NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         button.highlight(true)
+        // A UI-element app is not active when its icon is clicked, and activation is
+        // asynchronous: activating before `show` left the popover unfocused until the
+        // user clicked inside it. Activate after it is on screen and make its window key.
+        NSApp.activate(ignoringOtherApps: true)
+        popover.contentViewController?.view.window?.makeKey()
     }
 
     func popoverDidClose(_ notification: Notification) {
