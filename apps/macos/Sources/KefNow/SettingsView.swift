@@ -46,7 +46,6 @@ struct SettingsView: View {
                         .tint(.red)
                     }
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
                 HStack {
                     Button("Reset KEF Now…") { confirmingReset = true }
@@ -57,10 +56,8 @@ struct SettingsView: View {
                     Button("Quit") { NSApplication.shared.terminate(nil) }
                         .keyboardShortcut("q")
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: [confirmingReset, testResult != nil])
         .onAppear { draftHost = model.host ?? "" }
     }
 

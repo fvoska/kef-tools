@@ -7,14 +7,12 @@ struct VolumeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             row
-            if let hint = store.muteHint {
-                Text(hint)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            Text(store.muteHint ?? " ")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(store.muteHint == nil ? 0 : 1)
         }
     }
 

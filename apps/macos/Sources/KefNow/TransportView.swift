@@ -16,15 +16,14 @@ struct TransportView: View {
                 Spacer()
             }
             .font(.title2)
-            if let hint = transport.hint {
-                Text(hint)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            // Always reserve the caption line so the buttons do not move when the hint toggles.
+            Text(transport.hint ?? " ")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .opacity(transport.hint == nil ? 0 : 1)
         }
     }
 

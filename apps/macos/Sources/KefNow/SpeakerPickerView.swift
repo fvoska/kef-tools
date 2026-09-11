@@ -43,7 +43,6 @@ struct SpeakerPickerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: discovery.speakers.map(\.host) + [discovery.isSearching ? "searching" : "idle"])
         .onAppear { discovery.start() }
         .onDisappear { discovery.stop() }
     }
