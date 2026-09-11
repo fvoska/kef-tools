@@ -27,7 +27,14 @@ struct HeaderView: View {
             Button {
                 showSettings.toggle()
             } label: {
-                Image(systemName: "gearshape")
+                // Filled + tinted while Settings is open, so it reads as "back to the player".
+                Image(systemName: showSettings ? "gearshape.fill" : "gearshape")
+                    .foregroundStyle(showSettings ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .padding(3)
+                    .background(
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(showSettings ? Color.accentColor.opacity(0.18) : Color.clear)
+                    )
             }
             .buttonStyle(.borderless)
             .hoverHint(showSettings ? "Back to the player" : "Settings", into: $hoverHint)
