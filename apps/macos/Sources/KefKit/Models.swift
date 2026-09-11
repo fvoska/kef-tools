@@ -1,0 +1,116 @@
+import Foundation
+
+/// API paths used by the app. Observed on LSX II LT firmware 2.1.86.
+public enum KefPath {
+    public static let volume = "player:volume"
+    public static let mute = "settings:/mediaPlayer/mute"
+    public static let maximumVolume = "settings:/kef/host/maximumVolume"
+    public static let volumeStep = "settings:/kef/host/volumeStep"
+    public static let physicalSource = "settings:/kef/play/physicalSource"
+    public static let speakerStatus = "settings:/kef/host/speakerStatus"
+    public static let deviceName = "settings:/deviceName"
+    public static let playerData = "player:player/data"
+    public static let playTime = "player:player/data/playTime"
+    public static let playerControl = "player:player/control"
+}
+
+/// Raw string wrapper, never an exhaustive enum: the LT's USB value is unverified.
+public struct PhysicalSource: Equatable, Sendable {
+    public let raw: String
+
+    public init(raw: String) { self.raw = raw }
+
+    public static let unknown = PhysicalSource(raw: "unknown")
+
+    public var displayName: String {
+        switch raw {
+        case "wifi": return "Wi-Fi"
+        case "bluetooth": return "Bluetooth"
+        case "tv": return "HDMI"
+        case "optic": return "Optical"
+        case "coaxial": return "Coaxial"
+        case "analog": return "Aux"
+        case "usb": return "USB"
+        case "standby": return "Standby"
+        default: return raw
+        }
+    }
+}
+
+public enum SpeakerStatus: Equatable, Sendable {
+    case powerOn
+    case standby
+    case unknown(String)
+
+    public init(raw: String?) {
+        switch raw {
+        case "powerOn": self = .powerOn
+        case "standby": self = .standby
+        default: self = .unknown(raw ?? "")
+        }
+    }
+}
+
+public enum PlaybackState: Equatable, Sendable {
+    case playing
+    case paused
+    case stopped
+    case unknown(String)
+
+    public init(raw: String?) {
+        switch raw {
+        case "playing": self = .playing
+        case "paused": self = .paused
+        case "stopped": self = .stopped
+        default: self = .unknown(raw ?? "")
+        }
+    }
+}
+
+public struct Controls: Equatable, Sendable {
+    public var pause: Bool
+    public var next: Bool
+    public var previous: Bool
+
+    public init(pause: Bool, next: Bool, previous: Bool) {
+        self.pause = pause
+        self.next = next
+        self.previous = previous
+    }
+}
+
+public struct NowPlaying: Equatable, Sendable {
+    public var state: PlaybackState
+    public var title: String?
+    public var artist: String?
+    public var album: String?
+    public var coverURL: URL?
+    public var durationMs: Int
+    public var serviceName: String?
+    public var serviceNameOverride: String?
+    public var serviceID: String?
+    public var controls: Controls?
+
+    public init(state: PlaybackState = .unknown(""), title: String? = nil, artist: String? = nil,
+                album: String? = nil, coverURL: URL? = nil, durationMs: Int = 0,
+                serviceName: String? = nil, serviceNameOverride: String? = nil,
+                serviceID: String? = nil, controls: Controls? = nil) {
+        self.state = state
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.coverURL = coverURL
+        self.durationMs = durationMs
+        self.serviceName = serviceName
+        self.serviceNameOverride = serviceNameOverride
+        self.serviceID = serviceID
+        self.controls = controls
+    }
+
+    public static let empty = NowPlaying()
+
+    /// Title fallback rule from the spec: title → serviceNameOverride → serviceName → source name.
+    public func headline(source: PhysicalSource) -> String {
+        title ?? serviceNameOverride ?? serviceName ?? source.displayName
+    }
+}
