@@ -59,6 +59,19 @@ final class SpeakerDiscoveryTests: XCTestCase {
         XCTAssertEqual(discovery.speakers.count, 1)
     }
 
+    func testStopDiscardsAConfirmThatWasAlreadyInFlight() async {
+        let discovery = SpeakerDiscovery(locator: ScriptedLocator(candidates: ["192.168.1.40"])) { host in
+            try? await Task.sleep(for: .milliseconds(150))
+            return DiscoveredSpeaker(host: host, name: "Late", model: "SP4077")
+        }
+        discovery.start()
+        try? await Task.sleep(for: .milliseconds(30))
+        discovery.stop()
+        try? await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(discovery.speakers.isEmpty)
+        XCTAssertFalse(discovery.isSearching)
+    }
+
     func testConfirmReadsNameAndModelOverAPI() async {
         let api = FakeAPI()
         api.getResponses = [

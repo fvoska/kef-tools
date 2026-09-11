@@ -54,7 +54,8 @@ public final class SpeakerDiscovery {
                 if Task.isCancelled { break }
                 if self.speakers.contains(where: { $0.host == host }) { continue }
                 guard let speaker = await self.confirmer(host) else { continue }
-                if self.generation == myGeneration, !self.speakers.contains(where: { $0.host == speaker.host }) {
+                guard !Task.isCancelled, self.generation == myGeneration else { break }
+                if !self.speakers.contains(where: { $0.host == speaker.host }) {
                     self.speakers.append(speaker)
                     self.speakers.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
                 }
@@ -67,6 +68,7 @@ public final class SpeakerDiscovery {
     }
 
     public func stop() {
+        generation += 1
         task?.cancel()
         task = nil
         isSearching = false
