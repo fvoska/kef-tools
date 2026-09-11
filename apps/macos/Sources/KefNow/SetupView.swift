@@ -13,6 +13,8 @@ struct SetupView: View {
             Text("KEF Now controls a KEF LSX II, LS50 Wireless II or LS60 over your local network.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             SpeakerPickerView(discovery: discovery, currentHost: nil) { host in
                 model.connect(to: host)
             }

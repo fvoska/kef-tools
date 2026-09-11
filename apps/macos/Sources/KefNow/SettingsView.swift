@@ -26,6 +26,8 @@ struct SettingsView: View {
             }
             if let testResult {
                 Text(testResult).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .onAppear { draftHost = model.host ?? "" }

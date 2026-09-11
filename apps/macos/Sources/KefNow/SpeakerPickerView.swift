@@ -39,6 +39,8 @@ struct SpeakerPickerView: View {
                 Text("No speakers found. Enter the address below.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .onAppear { discovery.start() }
