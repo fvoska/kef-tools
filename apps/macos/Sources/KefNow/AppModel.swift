@@ -37,6 +37,14 @@ final class AppModel {
         self.host = host
     }
 
+    /// Clears every stored preference and returns to the first-run setup screen.
+    func reset() {
+        let domain = Bundle.main.bundleIdentifier ?? "com.fvoska.kefnow"
+        UserDefaults.standard.removePersistentDomain(forName: domain)
+        UserDefaults.standard.removeObject(forKey: Self.hostKey)
+        host = nil
+    }
+
     func restart() {
         store?.stop()
         guard let host, !host.isEmpty else {

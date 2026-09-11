@@ -15,6 +15,9 @@ struct RootView: View {
         }
         .padding(14)
         .frame(width: 320)
+        .onChange(of: model.host) { _, newValue in
+            if newValue == nil { showSettings = false }
+        }
     }
 
     @ViewBuilder

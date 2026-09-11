@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var draftHost: String = ""
     @State private var testResult: String?
     @State private var discovery = SpeakerDiscovery()
+    @State private var confirmingReset = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -29,8 +30,21 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            Divider()
+            HStack {
+                Button("Reset KEF Now…", role: .destructive) { confirmingReset = true }
+                Text("Forgets the speaker and shows setup again.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .onAppear { draftHost = model.host ?? "" }
+        .alert("Reset KEF Now?", isPresented: $confirmingReset) {
+            Button("Reset", role: .destructive) { model.reset() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This forgets the speaker address and all settings. The setup screen appears again.")
+        }
     }
 
     private func save() {
