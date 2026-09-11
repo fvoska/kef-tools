@@ -12,3 +12,7 @@ docs/capture/flows/
 
 # Subagent-driven-development scratch (ledger, briefs, review packages)
 .superpowers/
+
+# Swift package build output for apps/macos
+apps/macos/.build/
+apps/macos/build/
