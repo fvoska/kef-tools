@@ -221,6 +221,7 @@ public final class SpeakerStore {
     /// their echo IS the state change the store is waiting for.
     private func write(path: String, roles: String, value: JSONValue, trackEcho: Bool = true) async -> Bool {
         if roles == "value", trackEcho { expectedEchoes[path, default: []].append((value, Date())) }
+        log.info("write \(path, privacy: .public) roles=\(roles, privacy: .public) value=\(String(describing: value), privacy: .public)")
         do {
             try await api.setData(path: path, roles: roles, value: value)
             lastError = nil
