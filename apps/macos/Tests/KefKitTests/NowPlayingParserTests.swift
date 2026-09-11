@@ -30,6 +30,18 @@ final class NowPlayingParserTests: XCTestCase {
         XCTAssertEqual(np.headline(source: PhysicalSource(raw: "wifi")), "Casting Roon")
     }
 
+    func testUSBInputIsPhysicalWithNoTransport() throws {
+        let np = NowPlayingParser.parse(try JSONValue.parse(fixture("player-data-usb")))
+        XCTAssertTrue(np.isPhysicalInput)
+        XCTAssertEqual(np.state, .playing)
+        XCTAssertEqual(np.serviceID, "usb")
+        XCTAssertNil(np.artist)
+        XCTAssertEqual(np.controls, Controls(pause: false, next: false, previous: false))
+        XCTAssertEqual(np.transport, .none)
+        XCTAssertEqual(np.headline(source: PhysicalSource(raw: "usb")), "USB input")
+        XCTAssertFalse(NowPlayingParser.parse(try JSONValue.parse(fixture("player-data-airplay"))).isPhysicalInput)
+    }
+
     func testBareObjectFromEventIsAccepted() throws {
         let array = try JSONValue.parse(fixture("player-data-airplay"))
         let fromArray = NowPlayingParser.parse(array)

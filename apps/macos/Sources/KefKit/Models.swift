@@ -90,12 +90,14 @@ public struct NowPlaying: Equatable, Sendable {
     public var serviceName: String?
     public var serviceNameOverride: String?
     public var serviceID: String?
+    /// "kef:/playlogic" for the speaker's own inputs (USB, optical, HDMI…), observed 2026-09-11.
+    public var playLogicPath: String?
     public var controls: Controls?
 
     public init(state: PlaybackState = .unknown(""), title: String? = nil, artist: String? = nil,
                 album: String? = nil, coverURL: URL? = nil, durationMs: Int = 0,
                 serviceName: String? = nil, serviceNameOverride: String? = nil,
-                serviceID: String? = nil, controls: Controls? = nil) {
+                serviceID: String? = nil, playLogicPath: String? = nil, controls: Controls? = nil) {
         self.state = state
         self.title = title
         self.artist = artist
@@ -105,6 +107,7 @@ public struct NowPlaying: Equatable, Sendable {
         self.serviceName = serviceName
         self.serviceNameOverride = serviceNameOverride
         self.serviceID = serviceID
+        self.playLogicPath = playLogicPath
         self.controls = controls
     }
 
@@ -112,7 +115,11 @@ public struct NowPlaying: Equatable, Sendable {
 
     /// Title fallback rule from the spec: title → serviceNameOverride → serviceName → source name.
     /// title → serviceNameOverride → serviceName → the input name while it plays, else "Nothing playing".
+    /// A wired or Bluetooth input of the speaker itself: no track metadata, no transport.
+    public var isPhysicalInput: Bool { playLogicPath == "kef:/playlogic" }
+
     public func headline(source: PhysicalSource) -> String {
+        if isPhysicalInput { return "\(source.displayName) input" }
         if let known = title ?? serviceNameOverride ?? serviceName { return known }
         return state == .playing ? source.displayName : "Nothing playing"
     }

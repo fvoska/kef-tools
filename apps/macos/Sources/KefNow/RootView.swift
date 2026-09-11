@@ -39,7 +39,9 @@ struct RootView: View {
                     .padding(.vertical, 16)
                 } else {
                     NowPlayingView(store: store)
-                    TransportView(store: store)
+                    if !store.nowPlaying.isPhysicalInput {
+                        TransportView(store: store)
+                    }
                 }
                 Divider()
                 VolumeView(store: store)

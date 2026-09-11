@@ -29,6 +29,7 @@ public enum NowPlayingParser {
             serviceName: obj["mediaRoles"]["title"].stringValue,
             serviceNameOverride: trackMeta["serviceNameOverride"].stringValue,
             serviceID: mediaMeta["serviceID"].stringValue,
+            playLogicPath: trackMeta["playLogicPath"].stringValue ?? mediaMeta["playLogicPath"].stringValue,
             controls: controls
         )
     }

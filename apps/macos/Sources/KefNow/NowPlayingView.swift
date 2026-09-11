@@ -84,6 +84,31 @@ struct NowPlayingView: View {
 
     @ViewBuilder
     private var cover: some View {
+        if store.nowPlaying.isPhysicalInput {
+            ZStack {
+                Color.secondary.opacity(0.15)
+                Image(systemName: inputSymbol).font(.title2).foregroundStyle(.secondary)
+            }
+            .frame(width: 72, height: 72)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+        } else {
+            artwork
+        }
+    }
+
+    private var inputSymbol: String {
+        switch store.source.raw {
+        case "usb": return "cable.connector"
+        case "tv": return "tv"
+        case "optic": return "fibrechannel"
+        case "coaxial": return "cable.coaxial"
+        case "analog": return "cable.connector.horizontal"
+        case "bluetooth": return "dot.radiowaves.left.and.right"
+        default: return "hifispeaker.2"
+        }
+    }
+
+    private var artwork: some View {
         AsyncImage(url: store.nowPlaying.coverURL) { phase in
             if let image = phase.image {
                 image.resizable().aspectRatio(contentMode: .fill)

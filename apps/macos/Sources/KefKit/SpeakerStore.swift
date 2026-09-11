@@ -63,7 +63,10 @@ public final class SpeakerStore {
     public var headline: String { nowPlaying.headline(source: source) }
 
     public var sourceLine: String {
-        [nowPlaying.serviceName, source.displayName].compactMap { $0 }.joined(separator: " · ")
+        if nowPlaying.isPhysicalInput {
+            return nowPlaying.state == .playing ? "Receiving audio" : "Idle"
+        }
+        return [nowPlaying.serviceName, source.displayName].compactMap { $0 }.joined(separator: " · ")
     }
 
     // MARK: Lifecycle
