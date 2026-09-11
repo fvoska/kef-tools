@@ -53,3 +53,134 @@ returns 404 or behaves differently against the actual speaker.)*
 
 *(If `docs/verification.md` smoke tests fail in an interesting way, log
 it here so the next person doesn't re-debug it.)*
+
+---
+
+### 2026-09-11 — AirPlay sender owns mute and volume while muted
+
+**Observed:** Once the speaker is muted (from the speaker side, the app,
+or the IR remote) while an AirPlay stream is active, `setData` writes to
+`settings:/mediaPlayer/mute=false` and to `player:volume` are both
+acknowledged (`true`) but the underlying value snaps back within about a
+second — mute stays `true`, volume reverts to its pre-write level. The
+IR remote's own unmute action snaps back the same way. Unmuting from
+inside Roon (the AirPlay sender whose zone showed muted) does release
+it; KEF Connect cannot unmute either. Muting from the speaker side does
+propagate to the sender. With the AirPlay stream stopped, mute and
+volume behave as normal setters again.
+**Where:** `player:volume`, `settings:/mediaPlayer/mute`, AirPlay
+playback from Roon.
+**Mental model said:** `setData` is authoritative on the speaker; a
+write that returns `true` should stick.
+**Possible cause (unverified):** The AirPlay sender continuously
+re-asserts its own mute/volume state to the speaker as part of the
+AirPlay protocol, overriding the local write almost immediately.
+**Clean repro:** Play something over AirPlay from Roon, mute the
+speaker, then `setData settings:/mediaPlayer/mute=false` and re-read
+within ~2 s — it reads back `true` again. Stop the AirPlay stream and
+repeat — the write now sticks.
+**Status:** explained (mechanism unverified, symptom reproduced).
+
+---
+
+### 2026-09-11 — AirPlay transport is stop-only
+
+**Observed:** `player:player/control` with role `activate` and
+`{"control":"pause"}` returns HTTP 500 `"Control is not supported"` on
+an AirPlay stream from Roon. `{"control":"stop"}` is accepted (`null`,
+200) and `player:player/data.state` becomes `stopped`; the stream ends
+and must be resumed from the AirPlay sender, the speaker cannot restart
+it. `play`, `playPause`, `togglePlayPause` return HTTP 500 `"Directory is
+empty. No playable items found."`. The AirPlay now-playing payload
+carries no `controls` key, unlike Google Cast and USB.
+**Where:** `player:player/control`, AirPlay source.
+**Mental model said:** the same command set (pause/play/next/previous)
+would work across all network sources, as it does on Google Cast.
+**Possible cause (unverified):** AirPlay's own protocol owns
+pause/resume at the sender; the speaker's transport endpoint can only
+tear down the AirPlay session (`stop`), not control it in place.
+**Clean repro:** Stream via AirPlay from Roon, POST each `control` value
+above, and diff the responses against the Google Cast case (all four
+commands succeed there).
+**Status:** explained (mechanism unverified, symptom reproduced). This
+matches KEF Connect, where only pause is offered over AirPlay and resume
+happens at the source — see
+`docs/api/paths/player-player-control.md`.
+
+---
+
+### 2026-09-11 — Bonjour resolve defaults to IPv6 link-local
+
+**Observed:** An `NWConnection` to the speaker's advertised AirPlay
+service endpoint connects over IPv6 link-local (`fe80::...%en0`) unless
+IPv4 is explicitly forced. `IPv4Address.debugDescription` can also carry
+a `%en0` zone-id suffix in this setup.
+**Where:** mDNS/Bonjour resolution of `_airplay._tcp` / `_raop._tcp`
+records, macOS `Network` framework.
+**Mental model said:** service resolution would prefer IPv4 (the
+address format used everywhere else in this repo, e.g. `KEF_IP` in
+`.env`).
+**Possible cause (unverified):** macOS's Bonjour resolver prefers the
+link-local IPv6 address advertised alongside the A record when both are
+present and reachable.
+**Clean repro:** Browse `_airplay._tcp` on macOS, resolve the discovered
+name, and inspect the connection's negotiated endpoint without forcing
+an address family.
+**Status:** open. Practical effect: code that consumes a resolved
+endpoint should either force IPv4 or handle a `%<interface>` suffix
+rather than assuming a bare dotted-quad. See `docs/discovery.md`.
+
+---
+
+### 2026-09-11 — own `setData` writes echo back as events
+
+**Observed:** A write made through `setData` by the same client that
+holds an event queue subscription for that path shows up as an
+`itemType: "update"` event on that queue, carrying the new value —
+indistinguishable from a change made elsewhere (IR remote, KEF Connect,
+another sender).
+**Where:** `/api/event/pollQueue`, any subscribed path (`player:volume`
+confirmed).
+**Mental model said:** the event queue would report only external
+changes; a client wouldn't need to distinguish "I just wrote this" from
+"something else changed this".
+**Possible cause (unverified):** the speaker's event system is a plain
+observer on the underlying value store — it does not know or care which
+client issued a write, so every write (including the subscriber's own)
+produces the same notification.
+**Clean repro:** Subscribe to `player:volume`, `setData` a new value
+from the same process, and poll — the event for that write arrives on
+the same queue.
+**Status:** explained (mechanism unverified, symptom reproduced). A
+client that blindly applies every event will re-apply its own write;
+KEF Now suppresses this by matching echoed values against a short-lived
+record of its own in-flight writes. See `docs/api/events.md`.
+
+---
+
+### 2026-09-11 — non-existent paths listed by community libraries
+
+**Observed:** These paths, documented by community libraries, return
+HTTP 500 `CMAbstractWorker::invalidPath` ("Node at path '<p>' does not
+exist") on this firmware: `player:source`, `player:mute`,
+`settings:/kef/play/physical/source`,
+`settings:/kef/play/physical/inputSource`,
+`settings:/kef/host/standbyTime`, `settings:/kef/host/disableAppVolume`,
+`settings:/kef/host/physicalSource`, `kef:play/physicalSource`,
+`kef:physicalSource`, `settings:/mediaPlayer/source`,
+`player:player/data/playId`, `settings:/kef/host/lastSource`.
+**Where:** `GET /api/getData` against each path above, firmware 2.1.86.
+**Mental model said:** paths documented by pykefcontrol, aiokef, kefctl,
+and the Home Assistant/HomeSeer threads would exist across the whole
+LSX/LS50/LS60 family, just possibly under a different response shape.
+**Possible cause (unverified):** these libraries target other
+models/firmware lines (older LSX/LS50 Wireless generations, or a
+different firmware branch) where the node tree differs; the equivalent
+state on this speaker lives at a different path (e.g. active input is
+`settings:/kef/play/physicalSource`, not
+`settings:/kef/play/physical/source`).
+**Clean repro:** `curl` each path above against a firmware-2.1.86 LSX II
+LT and observe the `invalidPath` error.
+**Status:** explained (which paths fail is confirmed; why the libraries
+disagree is unverified). See the `broken` rows in
+`docs/api/endpoints.md`.

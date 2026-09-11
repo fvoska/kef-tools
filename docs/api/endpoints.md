@@ -18,22 +18,37 @@
 
 | Path                                          | RW  | Purpose                          | Status   | Source     | Card |
 | --------------------------------------------- | --- | -------------------------------- | -------- | ---------- | ---- |
-| `player:volume`                               | RW  | Volume 0–100                     | rumored  | pkc, ha    | [link](paths/player-volume.md) |
-| `player:mute`                                 | RW  | Mute toggle                      | rumored  | pkc        | — |
-| `player:source`                               | RW  | Active source                    | rumored  | pkc        | — |
-| `player:player/data`                          | R   | Full player record               | rumored  | pkc        | — |
-| `player:player/data/playTime`                 | R   | Playback position                | rumored  | ha         | — |
-| `player:player/control`                       | W   | Transport commands               | rumored  | pkc        | — |
-| `settings:/deviceName`                        | RW  | Speaker name                     | rumored  | pkc        | — |
-| `settings:/kef/host/speakerStatus`            | R   | Firmware / status                | rumored  | ha         | — |
-| `settings:/kef/host/maximumVolume`            | RW  | Volume cap                       | rumored  | ha         | — |
-| `settings:/kef/host/standbyTime`              | RW  | Auto-standby timer               | rumored  | pkc        | — |
-| `settings:/kef/host/modelName`                | R   | Model identifier                 | rumored  | pkc        | — |
+| `player:volume`                               | RW  | Volume 0–maximumVolume           | verified | pkc, ha    | [link](paths/player-volume.md) |
+| `player:mute`                                 | —   | Does not exist                   | broken   | pkc        | — |
+| `player:source`                               | —   | Does not exist                   | broken   | pkc        | — |
+| `player:player/data`                          | R   | Now playing record               | verified | pkc        | [link](paths/player-player-data.md) |
+| `player:player/data/playTime`                 | R   | Playback position (ms)           | verified | ha         | — |
+| `player:player/control`                       | W   | Transport (role `activate`). AirPlay: only `stop`; see quirks | verified | pkc        | [link](paths/player-player-control.md) |
+| `settings:/mediaPlayer/mute`                  | RW  | Mute (bool envelope)             | verified | pkc        | — |
+| `settings:/mediaPlayer/playMode`              | R   | Player play mode                 | verified | probe      | — |
+| `settings:/deviceName`                        | R   | Speaker name                     | verified | pkc        | — |
+| `settings:/kef/host/speakerStatus`            | R   | powerOn / standby                | verified | ha         | — |
+| `settings:/kef/host/maximumVolume`            | R   | Volume cap                       | verified | ha         | — |
+| `settings:/kef/host/volumeStep`               | R   | Remote step size (i16_)          | verified | pkc        | — |
+| `settings:/kef/host/volumeLimit`              | R   | Volume limit enabled (bool)      | verified | pkc        | — |
+| `settings:/kef/host/wakeUpSource`             | R   | Wake-up source                   | verified | probe      | — |
+| `settings:/kef/host/standbyTime`              | —   | Does not exist                   | broken   | pkc        | — |
+| `settings:/kef/host/disableAppVolume`         | —   | Does not exist                   | broken   | probe      | — |
+| `settings:/kef/host/physicalSource`           | —   | Does not exist                   | broken   | probe      | — |
+| `settings:/kef/host/lastSource`               | —   | Does not exist                   | broken   | probe      | — |
+| `settings:/kef/host/modelName`                | R   | Model identifier (SP4077)        | verified | pkc        | — |
 | `settings:/kef/host/serialNumber`             | R   | Serial number                    | rumored  | pkc        | — |
-| `settings:/kef/play/physical/source`          | R   | Physical input state             | rumored  | ha         | — |
-| `settings:/kef/play/physical/inputSource`     | R?  | Synonym? — verify                | rumored  | pkc        | — |
-| `settings:/version`                           | R   | Firmware version (alt path)      | rumored  | kefctl     | — |
+| `settings:/kef/play/physicalSource`           | RW  | Active input (kefPhysicalSource) | verified | pkc        | — |
+| `settings:/kef/play/physical/source`          | —   | Does not exist                   | broken   | ha         | — |
+| `settings:/kef/play/physical/inputSource`     | —   | Does not exist                   | broken   | pkc        | — |
+| `kef:play/physicalSource`                     | —   | Does not exist                   | broken   | probe      | — |
+| `kef:physicalSource`                          | —   | Does not exist                   | broken   | probe      | — |
+| `settings:/mediaPlayer/source`                | —   | Does not exist                   | broken   | probe      | — |
+| `player:player/data/playId`                   | —   | Does not exist                   | broken   | probe      | — |
+| `settings:/version`                           | R   | Firmware version                 | verified | kefctl     | — |
+| `settings:/releasetext`                       | R   | Firmware release string          | verified | probe      | — |
 | `settings:/system/memory/availableMemory`     | R   | Diagnostic                       | rumored  | kefctl     | — |
+| `kef:speedTest/status`                        | R   | Speed test status                | verified | probe      | — |
 | `kef:speaker/regulationProfile`               | R   | Region                           | rumored  | homeseer   | — |
 | `kef:dsp/speakerMode`                         | RW  | Single / pair                    | rumored  | homeseer   | — |
 | `kef:dsp/desk/desk`                           | RW  | Desk mode toggle                 | rumored  | homeseer   | — |
@@ -46,6 +61,7 @@
 | `kef:dsp/lfeMode`                             | RW  | LFE routing                      | rumored  | homeseer   | — |
 | `kef:dsp/hpMode`                              | RW  | High-pass mode                   | rumored  | homeseer   | — |
 | `kef:dsp/subOutLevel`                         | RW  | Sub output level                 | rumored  | homeseer   | — |
+| `network:info`                                | R   | Network status object            | verified | pkc        | — |
 | `network:netInterface/macAddress`             | R   | MAC                              | rumored  | pkc        | — |
 
 ## Cross-referenced sources
@@ -55,3 +71,4 @@
 - `kef` — [kefctl (Perl)](https://github.com/kraih/kefctl)
 - `ha` — [Home Assistant forum](https://community.home-assistant.io/t/kef-lsx-ii-lt-using-restful-api/955766)
 - `homeseer` — [HomeSeer LSX II thread](https://forums.homeseer.com/forum/hs4-products/hs4-plugins/lighting-primary-technology-plug-ins-aa/mcsmqtt-michael-mcsharry-aa/1693852-kef-lsx-ii-speakers-or-ls50-mk-ii-or-ls60-they-all-use-the-same-protocol)
+- `probe` — found by probing this speaker directly (see docs/capture/findings.md)
