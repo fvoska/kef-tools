@@ -20,7 +20,7 @@ struct HeaderView: View {
             }
             .contentShape(Rectangle())
             .hoverHint(statusText, into: $hoverHint)
-            Text(hoverHint ?? (store.deviceName.isEmpty ? "KEF Now" : store.deviceName))
+            Text(store.deviceName.isEmpty ? "KEF Now" : store.deviceName)
                 .font(.headline)
                 .lineLimit(1)
             Spacer()
