@@ -3,6 +3,7 @@ import KefKit
 
 struct VolumeView: View {
     let store: SpeakerStore
+    @Binding var hoverHint: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -26,7 +27,7 @@ struct VolumeView: View {
             }
             .buttonStyle(.borderless)
             .disabled(store.muteHeldBySource)
-            .help(store.isMuted ? "Unmute" : "Mute")
+            .hoverHint(store.muteHeldBySource ? "Unmute from the AirPlay source" : (store.isMuted ? "Unmute" : "Mute"), into: $hoverHint)
 
             Slider(
                 value: Binding(

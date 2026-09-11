@@ -4,6 +4,7 @@ import KefKit
 struct RootView: View {
     @Bindable var model: AppModel
     @State private var showSettings = false
+    @State private var hoverHint: String?
 
     var body: some View {
         Group {
@@ -24,7 +25,7 @@ struct RootView: View {
     @ViewBuilder
     private func widget(_ store: SpeakerStore) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HeaderView(store: store, showSettings: $showSettings)
+            HeaderView(store: store, showSettings: $showSettings, hoverHint: $hoverHint)
             if showSettings {
                 // Settings replaces the player instead of pushing it down: the popover
                 // window resizes without animation, so fewer height changes look calmer.
@@ -40,11 +41,11 @@ struct RootView: View {
                 } else {
                     NowPlayingView(store: store)
                     if !store.nowPlaying.isPhysicalInput {
-                        TransportView(store: store)
+                        TransportView(store: store, hoverHint: $hoverHint)
                     }
                 }
                 Divider()
-                VolumeView(store: store)
+                VolumeView(store: store, hoverHint: $hoverHint)
                     .disabled(store.isStandby || !store.isReady)
                 if let error = store.lastError {
                     Text(error)

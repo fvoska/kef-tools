@@ -4,7 +4,7 @@ import KefKit
 struct HeaderView: View {
     let store: SpeakerStore
     @Binding var showSettings: Bool
-    @State private var hoveringDot = false
+    @Binding var hoverHint: String?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -19,9 +19,8 @@ struct HeaderView: View {
                     .frame(width: 6, height: 6)
             }
             .contentShape(Rectangle())
-            .onHover { hoveringDot = $0 }   // tooltips are unreliable in the menu bar window
-            .help(statusText)
-            Text(hoveringDot ? statusText : (store.deviceName.isEmpty ? "KEF Now" : store.deviceName))
+            .hoverHint(statusText, into: $hoverHint)
+            Text(hoverHint ?? (store.deviceName.isEmpty ? "KEF Now" : store.deviceName))
                 .font(.headline)
                 .lineLimit(1)
             Spacer()
@@ -31,7 +30,7 @@ struct HeaderView: View {
                 Image(systemName: "gearshape")
             }
             .buttonStyle(.borderless)
-            .help("Speaker address")
+            .hoverHint(showSettings ? "Back to the player" : "Settings", into: $hoverHint)
             Button {
                 Task { await store.togglePower() }
             } label: {
@@ -39,7 +38,7 @@ struct HeaderView: View {
                     .foregroundStyle(store.isStandby ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
             }
             .buttonStyle(.borderless)
-            .help(store.isStandby ? "Turn the speaker on" : "Put the speaker in standby")
+            .hoverHint(store.isStandby ? "Turn the speaker on" : "Put the speaker in standby", into: $hoverHint)
         }
     }
 
