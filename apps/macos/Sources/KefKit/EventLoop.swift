@@ -19,6 +19,9 @@ public final class EventLoop: Sendable {
         KefPath.deviceName,
         KefPath.playerData,
         KefPath.playTime,
+        // Accepted by modifyQueue (observed 2026-09-11); whether the speaker pushes an update
+        // when the cable state changes is unverified. `refreshAll` re-reads it on every reconnect.
+        KefPath.networkInfo,
     ]
 
     private let api: SpeakerAPI

@@ -61,8 +61,8 @@
 | `kef:dsp/lfeMode`                             | RW  | LFE routing                      | rumored  | homeseer   | — |
 | `kef:dsp/hpMode`                              | RW  | High-pass mode                   | rumored  | homeseer   | — |
 | `kef:dsp/subOutLevel`                         | RW  | Sub output level                 | rumored  | homeseer   | — |
-| `network:info`                                | R   | Network status object            | verified | pkc        | — |
-| `network:netInterface/macAddress`             | R   | MAC                              | rumored  | pkc        | — |
+| `network:info`                                | R   | Network status: wired/wireless state, IPs | verified | pkc, probe | [link](paths/network-info.md) |
+| `network:netInterface/macAddress`             | —   | Does not exist (MACs are in `network:info`) | broken | pkc, probe | — |
 
 ## Cross-referenced sources
 

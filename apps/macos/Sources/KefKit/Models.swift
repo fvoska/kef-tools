@@ -13,6 +13,7 @@ public enum KefPath {
     public static let playerData = "player:player/data"
     public static let playTime = "player:player/data/playTime"
     public static let playerControl = "player:player/control"
+    public static let networkInfo = "network:info"
 }
 
 /// Raw string wrapper, never an exhaustive enum: the LT's USB value is unverified.
@@ -25,7 +26,9 @@ public struct PhysicalSource: Equatable, Sendable {
 
     public var displayName: String {
         switch raw {
-        case "wifi": return "Wi-Fi"
+        // `wifi` is the speaker's name for every network input, Ethernet included;
+        // the medium itself comes from `NetworkMedium` (network:info).
+        case "wifi": return "Network"
         case "bluetooth": return "Bluetooth"
         case "tv": return "HDMI"
         case "optic": return "Optical"
@@ -34,6 +37,35 @@ public struct PhysicalSource: Equatable, Sendable {
         case "usb": return "USB"
         case "standby": return "Standby"
         default: return raw
+        }
+    }
+}
+
+/// Which interface carries the speaker's LAN connection, read from `network:info`.
+public enum NetworkMedium: Equatable, Sendable {
+    case ethernet
+    case wifi
+    case unknown
+
+    public var displayName: String {
+        switch self {
+        case .ethernet: return "Ethernet"
+        case .wifi: return "Wi-Fi"
+        case .unknown: return "Network"
+        }
+    }
+
+    /// Observed 2026-09-11 (firmware 2.1.86, cable plugged in): `networkInfo.wired.state`
+    /// is `up` and `networkInfo.wireless.state` is `down`. Both up at once has not been
+    /// observed; wired is assumed to carry the traffic in that case.
+    public init(networkInfo: JSONValue) {
+        let info = networkInfo["networkInfo"]
+        if info["wired"]["state"].stringValue == "up" {
+            self = .ethernet
+        } else if info["wireless"]["state"].stringValue == "up" {
+            self = .wifi
+        } else {
+            self = .unknown
         }
     }
 }

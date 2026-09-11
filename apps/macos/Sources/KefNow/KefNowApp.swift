@@ -3,36 +3,24 @@ import KefKit
 
 @main
 struct KefNowApp: App {
-    @State private var model = AppModel()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra {
-            RootView(model: model)
-        } label: {
-            MenuBarLabel(model: model)
-        }
-        .menuBarExtraStyle(.window)
+        // The menu bar item and popover live in `StatusItemController`; the app has no
+        // windows of its own. An empty Settings scene satisfies the `App` protocol
+        // without opening anything.
+        Settings { EmptyView() }
     }
 }
 
-/// Cover art thumbnail while playing, speaker symbol otherwise.
-struct MenuBarLabel: View {
-    let model: AppModel
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var model: AppModel?
+    private var statusItem: StatusItemController?
 
-    private var coverURL: URL? { model.showsMenuBarArtwork ? model.store?.nowPlaying.coverURL : nil }
-    private var isPlaying: Bool { model.store?.nowPlaying.state == .playing }
-
-    var body: some View {
-        Group {
-            if let image = model.artwork.image {
-                Image(nsImage: image)
-            } else {
-                Image(systemName: "hifispeaker.2")
-            }
-        }
-        .onAppear { model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
-        .onChange(of: coverURL) { _, _ in model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
-        .onChange(of: isPlaying) { _, _ in model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
-        .onChange(of: model.showsMenuBarArtwork) { _, _ in model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let model = AppModel()
+        self.model = model
+        statusItem = StatusItemController(model: model)
     }
 }

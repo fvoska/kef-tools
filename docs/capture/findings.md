@@ -29,6 +29,31 @@
 
 ---
 
+## 2026-09-11 — Network medium for the source line (curl, no mitmproxy)
+
+- Flow file: none (direct API exercise)
+- App version: n/a
+- Firmware: 2.1.86
+
+### Confirmed-as-claimed paths
+
+- `network:info` — R, full status object; `networkInfo.wired.state`
+  `up` + `cableConnected: true` with `networkInfo.wireless.state`
+  `down` on a cabled speaker. Card: `docs/api/paths/network-info.md`.
+  Accepted by `modifyQueue` as a subscription; push-on-change
+  **unverified**.
+- `network:netInterface/macAddress` — does not exist on this firmware
+  (`CMAbstractWorker::invalidPath`). MACs are inside `network:info`
+  instead.
+
+### Surprises / quirks
+
+- `settings:/kef/play/physicalSource` says `wifi` while the speaker is
+  on Ethernet with Wi-Fi down. The value means "network input", not the
+  medium; KEF Now now labels it from `network:info`.
+
+---
+
 ## 2026-09-11 — KEF Now acceptance (curl + app, no mitmproxy)
 
 - Flow file: none (direct API exercise)

@@ -90,7 +90,7 @@ struct HeaderView: View {
 
     private var statusText: String {
         switch store.connection {
-        case .connected: return store.isStandby ? "Speaker in standby (LED amber)" : "Connected · \(store.source.displayName), LED \(ledName)"
+        case .connected: return store.isStandby ? "Speaker in standby (LED amber)" : "Connected · \(store.sourceDisplayName), LED \(ledName)"
         case .connecting: return "Connecting…"
         case .reconnecting(let reason): return "Reconnecting: \(reason)"
         }

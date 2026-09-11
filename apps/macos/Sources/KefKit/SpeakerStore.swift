@@ -15,6 +15,7 @@ public final class SpeakerStore {
     public private(set) var maxVolume: Int = 100
     public private(set) var isMuted: Bool = false
     public private(set) var source: PhysicalSource = .unknown
+    public private(set) var networkMedium: NetworkMedium = .unknown
     public private(set) var status: SpeakerStatus = .unknown("")
     public private(set) var nowPlaying: NowPlaying = .empty
     public private(set) var playTimeMs: Int = 0
@@ -62,11 +63,17 @@ public final class SpeakerStore {
 
     public var headline: String { nowPlaying.headline(source: source) }
 
+    /// The source label. For the network input the speaker only says `wifi`, so the
+    /// actual medium (Ethernet / Wi-Fi, or "Network" when unknown) comes from `network:info`.
+    public var sourceDisplayName: String {
+        source.raw == "wifi" ? networkMedium.displayName : source.displayName
+    }
+
     public var sourceLine: String {
         if nowPlaying.isPhysicalInput {
             return nowPlaying.state == .playing ? "Receiving audio" : "Idle"
         }
-        return [nowPlaying.serviceName, source.displayName].compactMap { $0 }.joined(separator: " · ")
+        return [nowPlaying.serviceName, sourceDisplayName].compactMap { $0 }.joined(separator: " · ")
     }
 
     // MARK: Lifecycle
@@ -150,6 +157,8 @@ public final class SpeakerStore {
             hasLoadedNowPlaying = true
         case KefPath.playTime:
             if let t = item.value["i64_"].intValue { playTimeMs = t }
+        case KefPath.networkInfo:
+            networkMedium = NetworkMedium(networkInfo: item.value)
         default:
             break
         }

@@ -72,7 +72,7 @@ final class NowPlayingParserTests: XCTestCase {
         XCTAssertEqual(SpeakerStatus(raw: nil), .unknown(""))
         XCTAssertEqual(PlaybackState(raw: "stopped"), .stopped)
         XCTAssertEqual(PlaybackState(raw: nil), .unknown(""))
-        XCTAssertEqual(PhysicalSource(raw: "wifi").displayName, "Wi-Fi")
+        XCTAssertEqual(PhysicalSource(raw: "wifi").displayName, "Network")
         XCTAssertEqual(PhysicalSource(raw: "usb").displayName, "USB")
     }
 }

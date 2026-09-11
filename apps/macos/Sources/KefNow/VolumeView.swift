@@ -34,8 +34,9 @@ struct VolumeView: View {
                     get: { Double(store.volume) },
                     set: { store.setVolume(Int($0.rounded())) }
                 ),
-                in: 0...Double(max(store.maxVolume, 1)),
-                step: 1
+                // No `step`: on macOS it draws one tick mark per step, which at 0...100
+                // renders as a grey line under the track. The setter rounds to an integer.
+                in: 0...Double(max(store.maxVolume, 1))
             )
 
             Text("\(store.volume)")

@@ -14,6 +14,7 @@ final class SpeakerStoreTests: XCTestCase {
             KefPath.deviceName: .array([.object(["type": .string("string_"), "string_": .string("KEF LSX II LT")])]),
             KefPath.playerData: try JSONValue.parse(fixture("player-data-airplay")),
             KefPath.playTime: .array([.object(["type": .string("i64_"), "i64_": .number(5000)])]),
+            KefPath.networkInfo: try JSONValue.parse(fixture("network-info-wired")),
         ]
         return api
     }
@@ -33,6 +34,31 @@ final class SpeakerStoreTests: XCTestCase {
         XCTAssertEqual(store.deviceName, "KEF LSX II LT")
         XCTAssertEqual(store.playTimeMs, 5000)
         XCTAssertEqual(store.headline, "Dr. Music")
+        XCTAssertEqual(store.networkMedium, .ethernet)
+        XCTAssertEqual(store.sourceLine, "AirPlay · Ethernet")
+    }
+
+    func testSourceLineFallsBackToNetworkWithoutNetworkInfo() async throws {
+        let api = try makeAPI()
+        api.getResponses[KefPath.networkInfo] = nil
+        let store = SpeakerStore(api: api)
+        store.start()
+        defer { store.stop() }
+        let ok = await waitUntil { store.connection == .connected && store.hasLoadedNowPlaying }
+        XCTAssertTrue(ok)
+        XCTAssertEqual(store.networkMedium, .unknown)
+        XCTAssertEqual(store.sourceLine, "AirPlay · Network")
+    }
+
+    func testNetworkInfoEventSwitchesMedium() async throws {
+        let api = try makeAPI()
+        let wireless = try JSONValue.parse(Data(#"{"type":"networkInfo","networkInfo":{"wired":{"state":"down"},"wireless":{"state":"up"}}}"#.utf8))
+        api.pollResults = [.success([PollItem(path: KefPath.networkInfo, itemType: "update", value: wireless)])]
+        let store = SpeakerStore(api: api)
+        store.start()
+        defer { store.stop() }
+        let ok = await waitUntil { store.networkMedium == .wifi }
+        XCTAssertTrue(ok)
         XCTAssertEqual(store.sourceLine, "AirPlay · Wi-Fi")
     }
 
