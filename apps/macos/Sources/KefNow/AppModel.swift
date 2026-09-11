@@ -25,7 +25,11 @@ final class AppModel {
 
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.hostKey)?.trimmingCharacters(in: .whitespaces)
-        host = (saved?.isEmpty == false) ? saved : nil
+        // Assign the @Observable macro's backing storage directly: going through `host`'s
+        // generated setter would fire `didSet` here (calling `restart()` once), and then the
+        // explicit `restart()` below would run a second time, starting and immediately
+        // replacing a SpeakerStore.
+        _host = (saved?.isEmpty == false) ? saved : nil
         restart()
     }
 
