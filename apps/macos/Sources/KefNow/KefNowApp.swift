@@ -19,7 +19,7 @@ struct KefNowApp: App {
 struct MenuBarLabel: View {
     let model: AppModel
 
-    private var coverURL: URL? { model.store?.nowPlaying.coverURL }
+    private var coverURL: URL? { model.showsMenuBarArtwork ? model.store?.nowPlaying.coverURL : nil }
     private var isPlaying: Bool { model.store?.nowPlaying.state == .playing }
 
     var body: some View {
@@ -33,5 +33,6 @@ struct MenuBarLabel: View {
         .onAppear { model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
         .onChange(of: coverURL) { _, _ in model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
         .onChange(of: isPlaying) { _, _ in model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
+        .onChange(of: model.showsMenuBarArtwork) { _, _ in model.artwork.update(coverURL: coverURL, isPlaying: isPlaying) }
     }
 }

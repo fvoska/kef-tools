@@ -6,6 +6,7 @@ import KefKit
 @Observable
 final class AppModel {
     static let hostKey = "kefHost"
+    static let menuBarArtworkKey = "menuBarArtwork"
 
     /// nil until the user picks or enters a speaker (first-run setup screen).
     var host: String? {
@@ -26,6 +27,11 @@ final class AppModel {
     /// Menu bar thumbnail of the current cover art.
     let artwork = MenuBarArtwork()
 
+    /// Whether the menu bar icon shows the current cover art (default on).
+    var showsMenuBarArtwork: Bool {
+        didSet { UserDefaults.standard.set(showsMenuBarArtwork, forKey: Self.menuBarArtworkKey) }
+    }
+
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.hostKey)?.trimmingCharacters(in: .whitespaces)
         // Assign the @Observable macro's backing storage directly: going through `host`'s
@@ -33,6 +39,7 @@ final class AppModel {
         // explicit `restart()` below would run a second time, starting and immediately
         // replacing a SpeakerStore.
         _host = (saved?.isEmpty == false) ? saved : nil
+        _showsMenuBarArtwork = UserDefaults.standard.object(forKey: Self.menuBarArtworkKey) as? Bool ?? true
         restart()
     }
 
@@ -45,6 +52,7 @@ final class AppModel {
         let domain = Bundle.main.bundleIdentifier ?? "com.fvoska.kefnow"
         UserDefaults.standard.removePersistentDomain(forName: domain)
         UserDefaults.standard.removeObject(forKey: Self.hostKey)
+        showsMenuBarArtwork = true
         host = nil
     }
 

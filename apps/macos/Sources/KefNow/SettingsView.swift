@@ -30,6 +30,8 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            Toggle("Show cover art in the menu bar", isOn: $model.showsMenuBarArtwork)
+                .toggleStyle(.checkbox)
             Divider()
             if confirmingReset {
                 VStack(alignment: .leading, spacing: 6) {
