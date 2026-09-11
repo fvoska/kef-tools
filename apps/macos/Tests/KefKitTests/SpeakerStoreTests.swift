@@ -122,6 +122,31 @@ final class SpeakerStoreTests: XCTestCase {
         XCTAssertEqual(store.volume, 40)
     }
 
+    func testMultipleOutstandingVolumeEchoesAreTrackedIndependently() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api, coalesceInterval: .milliseconds(10))
+        store.setVolume(50)
+        _ = await waitUntil { api.setCalls.count == 1 }
+        store.setVolume(52)
+        _ = await waitUntil { api.setCalls.count == 2 }
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(50))) // echo of the first (superseded) write
+        XCTAssertEqual(store.volume, 52)
+        store.apply(PollItem(path: KefPath.volume, itemType: "update", value: .i32(52))) // echo of the second write
+        XCTAssertEqual(store.volume, 52)
+    }
+
+    func testMultipleOutstandingMuteEchoesAreTrackedIndependently() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        await store.toggleMute() // false -> true
+        await store.toggleMute() // true -> false
+        XCTAssertFalse(store.isMuted)
+        store.apply(PollItem(path: KefPath.mute, itemType: "update", value: .boolEnvelope(true))) // echo of the first write
+        XCTAssertFalse(store.isMuted)
+        store.apply(PollItem(path: KefPath.mute, itemType: "update", value: .boolEnvelope(false))) // echo of the second write
+        XCTAssertFalse(store.isMuted)
+    }
+
     func testFailedVolumeWriteRevertsFromSpeaker() async throws {
         let api = try makeAPI()
         api.setError = .http(status: 500, body: "nope")
@@ -145,6 +170,20 @@ final class SpeakerStoreTests: XCTestCase {
         await store.toggleMute()
         XCTAssertTrue(store.isMuted) // reverted back to true after failed write of false
         XCTAssertNotNil(store.lastError)
+    }
+
+    func testStopInvalidatesInFlightWriterSoNewWritesWin() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api, coalesceInterval: .milliseconds(10))
+        store.setVolume(10)
+        store.stop()
+        store.setVolume(20)
+        store.setVolume(30)
+        try await Task.sleep(for: .milliseconds(200))
+        let values = api.setCalls.map(\.value)
+        XCTAssertEqual(values.last, .i32(30))
+        XCTAssertEqual(values.firstIndex(of: .i32(30)), values.count - 1) // nothing landed after 30
+        XCTAssertEqual(store.volume, 30)
     }
 
     func testTransportCommandsUseActivateRole() async throws {

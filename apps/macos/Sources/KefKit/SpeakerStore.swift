@@ -30,7 +30,8 @@ public final class SpeakerStore {
     @ObservationIgnored private var loopTask: Task<Void, Never>?
     @ObservationIgnored private var pendingVolume: Int?
     @ObservationIgnored private var volumeWriter: Task<Void, Never>?
-    @ObservationIgnored private var expectedEchoes: [String: (value: JSONValue, at: Date)] = [:]
+    @ObservationIgnored private var writerGeneration = 0
+    @ObservationIgnored private var expectedEchoes: [String: [(value: JSONValue, at: Date)]] = [:]
     @ObservationIgnored private var reportedInvalidPaths: Set<String> = []
     @ObservationIgnored private let log = Logger(subsystem: "com.fvoska.kefnow", category: "store")
 
@@ -68,6 +69,7 @@ public final class SpeakerStore {
     public func stop() {
         loopTask?.cancel()
         loopTask = nil
+        writerGeneration += 1
         volumeWriter?.cancel()
         volumeWriter = nil
     }
@@ -135,14 +137,16 @@ public final class SpeakerStore {
         }
     }
 
+    /// Tracks every outstanding self-write per path (not just the last one), so an
+    /// echo of a superseded write doesn't get misread as a genuine remote change.
+    /// Expired entries are pruned on every check.
     private func consumeEcho(path: String, value: JSONValue) -> Bool {
-        guard let expected = expectedEchoes[path] else { return false }
-        if Date().timeIntervalSince(expected.at) > echoTTL {
-            expectedEchoes[path] = nil
-            return false
-        }
-        guard expected.value == value else { return false }
-        expectedEchoes[path] = nil
+        guard var pending = expectedEchoes[path] else { return false }
+        let now = Date()
+        pending.removeAll { now.timeIntervalSince($0.at) > echoTTL }
+        defer { expectedEchoes[path] = pending.isEmpty ? nil : pending }
+        guard let index = pending.firstIndex(where: { $0.value == value }) else { return false }
+        pending.remove(at: index)
         return true
     }
 
@@ -153,15 +157,24 @@ public final class SpeakerStore {
         volume = clamped
         pendingVolume = clamped
         guard volumeWriter == nil else { return }
+        writerGeneration += 1
+        let generation = writerGeneration
         volumeWriter = Task { [weak self] in
             guard let self else { return }
-            while let next = self.pendingVolume, !Task.isCancelled {
+            while !Task.isCancelled, self.writerGeneration == generation, let next = self.pendingVolume {
                 self.pendingVolume = nil
                 let ok = await self.write(path: KefPath.volume, roles: "value", value: .i32(next))
+                guard !Task.isCancelled, self.writerGeneration == generation else { break }
                 if !ok { await self.revertVolume() }
+                guard !Task.isCancelled, self.writerGeneration == generation else { break }
                 try? await Task.sleep(for: self.coalesceInterval)
             }
-            self.volumeWriter = nil
+            // Only the writer that is still current may clear the field: a stale
+            // writer resuming after `stop()` (or after a newer writer replaced it)
+            // must not clobber a live writer's task reference.
+            if self.writerGeneration == generation {
+                self.volumeWriter = nil
+            }
         }
     }
 
@@ -178,17 +191,27 @@ public final class SpeakerStore {
 
     /// Records the expected echo, performs the write, and reports failure.
     private func write(path: String, roles: String, value: JSONValue) async -> Bool {
-        if roles == "value" { expectedEchoes[path] = (value, Date()) }
+        if roles == "value" { expectedEchoes[path, default: []].append((value, Date())) }
         do {
             try await api.setData(path: path, roles: roles, value: value)
             lastError = nil
             return true
         } catch {
-            expectedEchoes[path] = nil
+            if roles == "value" { discardExpectedEcho(path: path, value: value) }
             lastError = "Write to \(path) failed: \(String(describing: error))"
             log.error("\(self.lastError ?? "", privacy: .public)")
             return false
         }
+    }
+
+    /// Removes one outstanding echo entry for a write that failed, so its
+    /// (never-arriving) echo doesn't linger and mask a later, unrelated update.
+    private func discardExpectedEcho(path: String, value: JSONValue) {
+        guard var pending = expectedEchoes[path] else { return }
+        if let index = pending.firstIndex(where: { $0.value == value }) {
+            pending.remove(at: index)
+        }
+        expectedEchoes[path] = pending.isEmpty ? nil : pending
     }
 
     private func revertVolume() async {
