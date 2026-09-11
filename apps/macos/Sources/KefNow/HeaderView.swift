@@ -4,6 +4,7 @@ import KefKit
 struct HeaderView: View {
     let store: SpeakerStore
     @Binding var showSettings: Bool
+    @State private var hoveringDot = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -17,8 +18,10 @@ struct HeaderView: View {
                     .fill(dotColor)
                     .frame(width: 6, height: 6)
             }
+            .contentShape(Rectangle())
+            .onHover { hoveringDot = $0 }   // tooltips are unreliable in the menu bar window
             .help(statusText)
-            Text(store.deviceName.isEmpty ? "KEF Now" : store.deviceName)
+            Text(hoveringDot ? statusText : (store.deviceName.isEmpty ? "KEF Now" : store.deviceName))
                 .font(.headline)
                 .lineLimit(1)
             Spacer()
