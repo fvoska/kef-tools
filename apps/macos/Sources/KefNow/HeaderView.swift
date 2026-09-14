@@ -41,8 +41,12 @@ struct HeaderView: View {
             Button {
                 Task { await store.togglePower() }
             } label: {
+                // Solid badge: a thin green stroke was hard to see on the light material.
                 Image(systemName: "power")
-                    .foregroundStyle(store.isStandby ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 20, height: 20)
+                    .background(Circle().fill(store.isStandby ? Color.gray.opacity(0.6) : Color.green))
             }
             .buttonStyle(.borderless)
             .hoverHint(store.isStandby ? "Turn the speaker on" : "Put the speaker in standby", into: $hoverHint)
