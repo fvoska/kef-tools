@@ -42,6 +42,8 @@ kefHost` brings the setup screen back.
 - `Sources/KefNow` — SwiftUI views in an `NSPopover` hung from an `NSStatusItem` (`StatusItemController`)
 - `Tests/KefKitTests` — unit tests with fixtures captured from the speaker
 - `Support/Info.plist`, `scripts/bundle.sh` — app bundle packaging
+- `Support/AppIcon.svg` → `Support/AppIcon.icns` via `scripts/make-icon.sh`; the menu bar
+  glyph that matches it is drawn in code (`Sources/KefNow/MenuBarGlyph.swift`)
 
 ## Behaviour notes
 

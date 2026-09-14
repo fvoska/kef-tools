@@ -11,10 +11,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let model: AppModel
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
-    private let symbol: NSImage? = {
-        let image = NSImage(systemSymbolName: "hifispeaker.2", accessibilityDescription: "KEF Now")
-        return image?.withSymbolConfiguration(.init(pointSize: 14, weight: .regular))
-    }()
+    private let symbol: NSImage = MenuBarGlyph.image
 
     init(model: AppModel) {
         self.model = model
