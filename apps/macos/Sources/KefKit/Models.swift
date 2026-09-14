@@ -70,6 +70,34 @@ public enum NetworkMedium: Equatable, Sendable {
     }
 }
 
+/// Optional floor and ceiling for slider interaction. Either side may be off (nil).
+/// The slider itself keeps the speaker's full range; only dragging is clamped.
+public struct VolumeLimits: Equatable, Sendable {
+    public var min: Int?
+    public var max: Int?
+
+    public static let none = VolumeLimits(min: nil, max: nil)
+
+    public init(min: Int? = nil, max: Int? = nil) {
+        self.min = min
+        self.max = max
+    }
+
+    public var isActive: Bool { min != nil || max != nil }
+
+    /// The allowed span inside the speaker's `0...hardMax`, with min never above max.
+    public func range(hardMax: Int) -> ClosedRange<Int> {
+        let lower = Swift.max(0, Swift.min(min ?? 0, hardMax))
+        let upper = Swift.max(lower, Swift.min(max ?? hardMax, hardMax))
+        return lower...upper
+    }
+
+    public func clamp(_ value: Int, hardMax: Int) -> Int {
+        let allowed = range(hardMax: hardMax)
+        return Swift.min(Swift.max(value, allowed.lowerBound), allowed.upperBound)
+    }
+}
+
 public enum SpeakerStatus: Equatable, Sendable {
     case powerOn
     case standby

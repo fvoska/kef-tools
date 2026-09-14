@@ -7,6 +7,8 @@ import KefKit
 final class AppModel {
     static let hostKey = "kefHost"
     static let menuBarArtworkKey = "menuBarArtwork"
+    static let volumeMinKey = "volumeMin"
+    static let volumeMaxKey = "volumeMax"
 
     /// nil until the user picks or enters a speaker (first-run setup screen).
     var host: String? {
@@ -32,6 +34,22 @@ final class AppModel {
         didSet { UserDefaults.standard.set(showsMenuBarArtwork, forKey: Self.menuBarArtworkKey) }
     }
 
+    /// Optional floor and ceiling for the volume slider (off by default).
+    var volumeLimits: VolumeLimits {
+        didSet {
+            Self.store(volumeLimits.min, forKey: Self.volumeMinKey)
+            Self.store(volumeLimits.max, forKey: Self.volumeMaxKey)
+        }
+    }
+
+    private static func store(_ value: Int?, forKey key: String) {
+        if let value {
+            UserDefaults.standard.set(value, forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.hostKey)?.trimmingCharacters(in: .whitespaces)
         // Assign the @Observable macro's backing storage directly: going through `host`'s
@@ -40,6 +58,8 @@ final class AppModel {
         // replacing a SpeakerStore.
         _host = (saved?.isEmpty == false) ? saved : nil
         _showsMenuBarArtwork = UserDefaults.standard.object(forKey: Self.menuBarArtworkKey) as? Bool ?? true
+        _volumeLimits = VolumeLimits(min: UserDefaults.standard.object(forKey: Self.volumeMinKey) as? Int,
+                                     max: UserDefaults.standard.object(forKey: Self.volumeMaxKey) as? Int)
         restart()
     }
 
@@ -53,6 +73,7 @@ final class AppModel {
         UserDefaults.standard.removePersistentDomain(forName: domain)
         UserDefaults.standard.removeObject(forKey: Self.hostKey)
         showsMenuBarArtwork = true
+        volumeLimits = .none
         host = nil
     }
 
