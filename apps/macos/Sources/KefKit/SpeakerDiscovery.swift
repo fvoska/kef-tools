@@ -29,6 +29,8 @@ public typealias SpeakerConfirmer = @Sendable (String) async -> DiscoveredSpeake
 public final class SpeakerDiscovery {
     public private(set) var speakers: [DiscoveredSpeaker] = []
     public private(set) var isSearching = false
+    /// False until the first `start()`, so a view can tell "nothing found" from "not searched yet".
+    public private(set) var hasSearched = false
 
     @ObservationIgnored private let locator: SpeakerLocator
     @ObservationIgnored private let confirmer: SpeakerConfirmer
@@ -48,6 +50,7 @@ public final class SpeakerDiscovery {
         generation += 1
         let myGeneration = generation
         isSearching = true
+        hasSearched = true
         task = Task { [weak self] in
             guard let self else { return }
             for await host in self.locator.hosts() {

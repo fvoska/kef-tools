@@ -15,7 +15,7 @@ struct SetupView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            SpeakerPickerView(discovery: discovery, currentHost: nil) { host in
+            SpeakerPickerView(discovery: discovery, currentHost: nil, autoStart: true) { host in
                 model.connect(to: host)
             }
             Divider()

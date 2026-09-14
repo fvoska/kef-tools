@@ -1,10 +1,13 @@
 import SwiftUI
 import KefKit
 
-/// Discovered KEF speakers with a "Use" button each. Starts searching when shown.
+/// Discovered KEF speakers with a "Use" button each, plus a Search / Stop control.
+/// Searches on its own only when `autoStart` is set (first-run setup); Settings, where a
+/// speaker is already connected, waits for the button.
 struct SpeakerPickerView: View {
     let discovery: SpeakerDiscovery
     let currentHost: String?
+    var autoStart = false
     let onPick: (String) -> Void
 
     var body: some View {
@@ -28,22 +31,35 @@ struct SpeakerPickerView: View {
                     }
                 }
             }
-            if discovery.isSearching {
-                HStack(spacing: 6) {
+            HStack(spacing: 6) {
+                if discovery.isSearching {
                     ProgressView().controlSize(.small)
-                    Text(discovery.speakers.isEmpty ? "Searching for speakers…" : "Still searching…")
+                }
+                if let statusText {
+                    Text(statusText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            } else if discovery.speakers.isEmpty {
-                Text("No speakers found. Enter the address below.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer()
+                if discovery.isSearching {
+                    Button("Stop") { discovery.stop() }
+                } else {
+                    Button(discovery.hasSearched ? "Search again" : "Search") { discovery.start() }
+                }
             }
         }
-        .onAppear { discovery.start() }
+        .onAppear { if autoStart { discovery.start() } }
         .onDisappear { discovery.stop() }
+    }
+
+    private var statusText: String? {
+        if discovery.isSearching {
+            return discovery.speakers.isEmpty ? "Searching for speakers…" : "Still searching…"
+        }
+        if !discovery.hasSearched {
+            return "Find speakers on the network."
+        }
+        return discovery.speakers.isEmpty ? "No speakers found. Enter the address below." : nil
     }
 }

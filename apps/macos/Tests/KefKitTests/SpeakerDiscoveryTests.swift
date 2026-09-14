@@ -38,11 +38,14 @@ final class SpeakerDiscoveryTests: XCTestCase {
 
     func testIsSearchingWhileLocatorIsOpenAndStopEndsIt() async {
         let discovery = SpeakerDiscovery(locator: NeverEndingLocator()) { _ in nil }
+        XCTAssertFalse(discovery.hasSearched)
         discovery.start()
         try? await Task.sleep(for: .milliseconds(50))
         XCTAssertTrue(discovery.isSearching)
+        XCTAssertTrue(discovery.hasSearched)
         discovery.stop()
         XCTAssertFalse(discovery.isSearching)
+        XCTAssertTrue(discovery.hasSearched)
     }
 
     func testStartIsIdempotentAndRestartAfterStopWorks() async {
