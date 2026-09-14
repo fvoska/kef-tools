@@ -21,9 +21,15 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
 
-        let host = NSHostingController(rootView: RootView(model: model))
-        // Let the SwiftUI view drive the popover size, so toggling Settings resizes it.
-        host.sizingOptions = [.preferredContentSize]
+        // The popover is sized from the view's rendered size (see `RootView`), not from
+        // `preferredContentSize`: that estimate came out short for wrapped captions in
+        // Settings, so the content overflowed and was clipped at both ends.
+        let host = NSHostingController(rootView: RootView(model: model) { [popover] size in
+            guard size.width > 0, size.height > 0, popover.contentSize != size else { return }
+            popover.contentSize = size
+        })
+        host.sizingOptions = []
+        popover.contentSize = NSSize(width: 320, height: 200)
         popover.contentViewController = host
         popover.behavior = .transient
         popover.animates = true

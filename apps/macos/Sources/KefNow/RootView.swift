@@ -3,6 +3,8 @@ import KefKit
 
 struct RootView: View {
     @Bindable var model: AppModel
+    /// Reports the rendered size so the popover can match it exactly.
+    var onSizeChange: (CGSize) -> Void = { _ in }
     @State private var showSettings = false
     @State private var hoverHint: String?
 
@@ -16,6 +18,12 @@ struct RootView: View {
         }
         .padding(14)
         .frame(width: 320)
+        // Ideal height regardless of what the popover proposes, measured after layout,
+        // and pinned to the top: a popover that is briefly the wrong height then clips
+        // at the bottom instead of shifting the header.
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { onSizeChange($0) }
+        .frame(maxHeight: .infinity, alignment: .top)
         .onChange(of: model.host) { _, newValue in
             if newValue == nil { showSettings = false }
         }
@@ -45,7 +53,7 @@ struct RootView: View {
                     }
                 }
                 Divider()
-                VolumeView(store: store, hoverHint: $hoverHint)
+                VolumeView(store: store, limits: model.volumeLimits, hoverHint: $hoverHint)
                     .disabled(store.isStandby || !store.isReady)
                 if let error = store.lastError {
                     Text(error)
