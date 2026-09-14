@@ -12,6 +12,23 @@ swift test                 # KefKit unit tests
 open "build/KEF Now.app"
 ```
 
+## Install for daily use
+
+```bash
+./scripts/bundle.sh
+pkill -f "KEF Now.app/Contents/MacOS"           # quit a copy running from build/
+ditto "build/KEF Now.app" "/Applications/KEF Now.app"
+open "/Applications/KEF Now.app"
+```
+
+Built locally, so there is no Gatekeeper prompt; macOS only asks for local
+network access on first launch. "Start KEF Now at login" in Settings
+registers the app as a login item (`SMAppService`); it points at the
+bundle's current path, so toggle it again after moving the app. Settings
+live in `UserDefaults` (`com.fvoska.kefnow`) and survive replacing the
+bundle. Run only one copy at a time: two bundles share the identifier and
+would show two menu bar icons.
+
 First launch shows a setup screen that searches the network for KEF speakers and also accepts a manual IP address.
 Change the speaker later via the gear in the widget. The address is stored
 in `UserDefaults` under `kefHost`; `defaults delete com.fvoska.kefnow
@@ -20,7 +37,7 @@ kefHost` brings the setup screen back.
 ## Layout
 
 - `Sources/KefKit` — API client, models, event loop, `SpeakerStore` (no UI)
-- `Sources/KefNow` — SwiftUI `MenuBarExtra` app
+- `Sources/KefNow` — SwiftUI views in an `NSPopover` hung from an `NSStatusItem` (`StatusItemController`)
 - `Tests/KefKitTests` — unit tests with fixtures captured from the speaker
 - `Support/Info.plist`, `scripts/bundle.sh` — app bundle packaging
 

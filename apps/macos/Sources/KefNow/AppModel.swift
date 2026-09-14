@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ServiceManagement
 import KefKit
 
 @MainActor
@@ -42,6 +43,39 @@ final class AppModel {
         }
     }
 
+    // MARK: Start at login
+
+    /// Mirrors `SMAppService.mainApp.status`; re-read with `refreshLaunchAtLogin()` because the
+    /// user can change it in System Settings too.
+    private(set) var launchAtLogin = false
+    /// Set when macOS wants the user to approve the login item in System Settings.
+    private(set) var launchAtLoginNeedsApproval = false
+    private(set) var launchAtLoginError: String?
+
+    func refreshLaunchAtLogin() {
+        let status = SMAppService.mainApp.status
+        launchAtLogin = status == .enabled
+        launchAtLoginNeedsApproval = status == .requiresApproval
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        do {
+            if on {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            launchAtLoginError = nil
+        } catch {
+            launchAtLoginError = error.localizedDescription
+        }
+        refreshLaunchAtLogin()
+    }
+
+    func openLoginItemsSettings() {
+        SMAppService.openSystemSettingsLoginItems()
+    }
+
     private static func store(_ value: Int?, forKey key: String) {
         if let value {
             UserDefaults.standard.set(value, forKey: key)
@@ -74,6 +108,8 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: Self.hostKey)
         showsMenuBarArtwork = true
         volumeLimits = .none
+        try? SMAppService.mainApp.unregister()
+        refreshLaunchAtLogin()
         host = nil
     }
 

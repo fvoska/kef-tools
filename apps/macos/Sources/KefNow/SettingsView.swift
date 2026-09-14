@@ -50,14 +50,36 @@ struct SettingsView: View {
                          range: min((model.volumeLimits.min ?? 0) + 1, hardMax)...hardMax)
             }
 
-            SettingsSection("Menu bar") {
+            SettingsSection("General") {
                 Toggle("Show cover art in the menu bar", isOn: $model.showsMenuBarArtwork)
                     .toggleStyle(.checkbox)
+                Toggle("Start KEF Now at login", isOn: Binding(
+                    get: { model.launchAtLogin || model.launchAtLoginNeedsApproval },
+                    set: { model.setLaunchAtLogin($0) }
+                ))
+                .toggleStyle(.checkbox)
+                if model.launchAtLoginNeedsApproval {
+                    HStack(spacing: 6) {
+                        Text("Waiting for approval in System Settings.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button("Open…") { model.openLoginItemsSettings() }
+                            .controlSize(.small)
+                    }
+                }
+                if let error = model.launchAtLoginError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
 
             footer
         }
         .onAppear {
+            model.refreshLaunchAtLogin()
             draftHost = model.host ?? ""
             lastMin = model.volumeLimits.min ?? 0
             lastMax = model.volumeLimits.max ?? hardMax
