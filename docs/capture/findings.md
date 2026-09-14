@@ -29,6 +29,37 @@
 
 ---
 
+## 2026-09-11 — Cycling every input on the LSX II LT (event queue capture)
+
+- Flow file: none (event-queue listener, `modifyQueue` + `pollQueue`)
+- App version: n/a (inputs switched with the remote / KEF Connect)
+- Firmware: 2.1.86
+
+### Confirmed-as-claimed paths
+
+- `settings:/kef/play/physicalSource` — values captured while cycling:
+  `bluetooth`, `tv`, `optical`, `usb`, `wifi`. **`optical`, not
+  pykefcontrol's `optic`.** Not seen on the LT (no such inputs):
+  `coaxial`, `analog`; `standby` is only known as the value the app
+  writes to power off.
+- `player:player/data` for physical inputs — `mediaRoles.title` and
+  `serviceID` are the input's own name and are **not** the same as the
+  physicalSource value: `bluetooth`/`bluetooth`, `tv`/`TV`,
+  `optical`/`Optical`, `usb`/`usb`. `playLogicPath` is
+  `kef:/playlogic` for all of them. Each switch emits `state:
+  transitioning` (title null) followed within a second by `state:
+  playing`, even with nothing connected to the input. Switching back to
+  `wifi` with no stream emits `state: stopped` with null roles.
+
+### Surprises / quirks
+
+- The first sighting of `optical` was indirect: KEF Now rendered the raw
+  value in its headline ("optical input") because it only knew `optic`.
+  Confirmed by direct capture the same day. The app now normalises
+  spellings in one place (`PhysicalSource.kind`).
+
+---
+
 ## 2026-09-11 — Network medium for the source line (curl, no mitmproxy)
 
 - Flow file: none (direct API exercise)

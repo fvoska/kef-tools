@@ -97,14 +97,14 @@ struct NowPlayingView: View {
     }
 
     private var inputSymbol: String {
-        switch store.source.raw {
-        case "usb": return "cable.connector"
-        case "tv": return "tv"
-        case "optic": return "fibrechannel"
-        case "coaxial": return "cable.coaxial"
-        case "analog": return "cable.connector.horizontal"
-        case "bluetooth": return "dot.radiowaves.left.and.right"
-        default: return "hifispeaker.2"
+        switch store.source.kind {
+        case .usb: return "cable.connector"
+        case .tv: return "tv"
+        case .optical: return "fibrechannel"
+        case .coaxial: return "cable.coaxial"
+        case .aux: return "cable.connector.horizontal"
+        case .bluetooth: return "dot.radiowaves.left.and.right"
+        case .network, .standby, .unknown: return "hifispeaker.2"
         }
     }
 

@@ -61,34 +61,35 @@ struct HeaderView: View {
         }
     }
 
-    /// LED colours from the LSX II manual §5.4 "LED Indications": standby amber, Wi-Fi white,
-    /// Spotify Connect green, Bluetooth blue, TV light blue, Optical purple, USB pink, AUX yellow.
+    /// Mirrors the speaker's LED for the active input; colours in `LEDPalette` come from
+    /// the swatches in the LSX II manual §17.4 "LED Indicators".
     private var ledColor: Color {
-        if store.isStandby { return .orange }
-        if store.nowPlaying.serviceID == "spotify" { return .green }
-        switch store.source.raw {
-        case "wifi": return .white
-        case "bluetooth": return .blue
-        case "tv": return Color(red: 0.45, green: 0.75, blue: 1.0)
-        case "optic": return .purple
-        case "usb": return .pink
-        case "analog": return .yellow
-        case "coaxial": return Color(red: 1.0, green: 0.5, blue: 0.7)
-        default: return .clear
+        if store.isStandby { return LEDPalette.amber }
+        if store.nowPlaying.serviceID == "spotify" { return LEDPalette.green }
+        switch store.source.kind {
+        case .network: return LEDPalette.white
+        case .bluetooth: return LEDPalette.blue
+        case .tv: return LEDPalette.lightBlue
+        case .optical: return LEDPalette.purple
+        case .usb: return LEDPalette.pink
+        case .aux: return LEDPalette.yellow
+        case .coaxial: return LEDPalette.coaxial
+        case .standby, .unknown: return .clear
         }
     }
 
     private var ledName: String {
         if store.isStandby { return "amber" }
         if store.nowPlaying.serviceID == "spotify" { return "green" }
-        switch store.source.raw {
-        case "wifi": return "white"
-        case "bluetooth": return "blue"
-        case "tv": return "light blue"
-        case "optic": return "purple"
-        case "usb": return "pink"
-        case "analog": return "yellow"
-        default: return "off"
+        switch store.source.kind {
+        case .network: return "white"
+        case .bluetooth: return "blue"
+        case .tv: return "light blue"
+        case .optical: return "purple"
+        case .usb: return "pink"
+        case .aux: return "yellow"
+        case .coaxial: return "pink (app colour, no KEF reference)"
+        case .standby, .unknown: return "off"
         }
     }
 

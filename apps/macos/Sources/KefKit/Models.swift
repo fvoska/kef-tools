@@ -16,7 +16,9 @@ public enum KefPath {
     public static let networkInfo = "network:info"
 }
 
-/// Raw string wrapper, never an exhaustive enum: the LT's USB value is unverified.
+/// Raw string wrapper, never an exhaustive enum. Observed on the LSX II LT (2026-09-11, event
+/// queue): `wifi`, `bluetooth`, `tv`, `optical`, `usb`. `standby` is written by the app and
+/// echoed; `optic`, `coaxial`, `analog` come from pykefcontrol for other models.
 public struct PhysicalSource: Equatable, Sendable {
     public let raw: String
 
@@ -24,19 +26,39 @@ public struct PhysicalSource: Equatable, Sendable {
 
     public static let unknown = PhysicalSource(raw: "unknown")
 
-    public var displayName: String {
+    /// Normalised input, the one place that knows the raw spellings.
+    public enum Kind: Equatable, Sendable {
+        case network, bluetooth, tv, optical, coaxial, aux, usb, standby, unknown
+    }
+
+    public var kind: Kind {
         switch raw {
+        case "wifi": return .network
+        case "bluetooth": return .bluetooth
+        case "tv": return .tv
+        // pykefcontrol lists `optic`; the LSX II LT sends `optical` (captured 2026-09-11).
+        case "optic", "optical": return .optical
+        case "coaxial": return .coaxial
+        case "analog", "aux": return .aux
+        case "usb": return .usb
+        case "standby": return .standby
+        default: return .unknown
+        }
+    }
+
+    public var displayName: String {
+        switch kind {
         // `wifi` is the speaker's name for every network input, Ethernet included;
         // the medium itself comes from `NetworkMedium` (network:info).
-        case "wifi": return "Network"
-        case "bluetooth": return "Bluetooth"
-        case "tv": return "HDMI"
-        case "optic": return "Optical"
-        case "coaxial": return "Coaxial"
-        case "analog": return "Aux"
-        case "usb": return "USB"
-        case "standby": return "Standby"
-        default: return raw
+        case .network: return "Network"
+        case .bluetooth: return "Bluetooth"
+        case .tv: return "HDMI"
+        case .optical: return "Optical"
+        case .coaxial: return "Coaxial"
+        case .aux: return "Aux"
+        case .usb: return "USB"
+        case .standby: return "Standby"
+        case .unknown: return raw
         }
     }
 }

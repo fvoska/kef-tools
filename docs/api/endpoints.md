@@ -38,7 +38,7 @@
 | `settings:/kef/host/lastSource`               | —   | Does not exist                   | broken   | probe      | — |
 | `settings:/kef/host/modelName`                | R   | Model identifier (SP4077)        | verified | pkc        | — |
 | `settings:/kef/host/serialNumber`             | R   | Serial number                    | rumored  | pkc        | — |
-| `settings:/kef/play/physicalSource`           | RW  | Active input (kefPhysicalSource) | verified | pkc        | — |
+| `settings:/kef/play/physicalSource`           | RW  | Active input: `wifi`, `bluetooth`, `tv`, `optical`, `usb` seen; `standby` to power off | verified | pkc, probe | — |
 | `settings:/kef/play/physical/source`          | —   | Does not exist                   | broken   | ha         | — |
 | `settings:/kef/play/physical/inputSource`     | —   | Does not exist                   | broken   | pkc        | — |
 | `kef:play/physicalSource`                     | —   | Does not exist                   | broken   | probe      | — |

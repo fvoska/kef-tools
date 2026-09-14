@@ -66,7 +66,7 @@ public final class SpeakerStore {
     /// The source label. For the network input the speaker only says `wifi`, so the
     /// actual medium (Ethernet / Wi-Fi, or "Network" when unknown) comes from `network:info`.
     public var sourceDisplayName: String {
-        source.raw == "wifi" ? networkMedium.displayName : source.displayName
+        source.kind == .network ? networkMedium.displayName : source.displayName
     }
 
     public var sourceLine: String {

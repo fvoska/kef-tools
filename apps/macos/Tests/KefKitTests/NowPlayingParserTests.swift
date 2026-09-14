@@ -74,5 +74,11 @@ final class NowPlayingParserTests: XCTestCase {
         XCTAssertEqual(PlaybackState(raw: nil), .unknown(""))
         XCTAssertEqual(PhysicalSource(raw: "wifi").displayName, "Network")
         XCTAssertEqual(PhysicalSource(raw: "usb").displayName, "USB")
+        // Both spellings: pykefcontrol's `optic` and the LSX II LT's `optical`.
+        XCTAssertEqual(PhysicalSource(raw: "optic").kind, .optical)
+        XCTAssertEqual(PhysicalSource(raw: "optical").kind, .optical)
+        XCTAssertEqual(PhysicalSource(raw: "optical").displayName, "Optical")
+        XCTAssertEqual(PhysicalSource(raw: "weird").kind, .unknown)
+        XCTAssertEqual(PhysicalSource(raw: "weird").displayName, "weird")
     }
 }
