@@ -15,11 +15,13 @@ open "build/KEF Now.app"
 ## Install for daily use
 
 ```bash
-./scripts/bundle.sh
-pkill -f "KEF Now.app/Contents/MacOS"           # quit a copy running from build/
-ditto "build/KEF Now.app" "/Applications/KEF Now.app"
-open "/Applications/KEF Now.app"
+./scripts/local-setup.sh   # build, quit the running copy, install to /Applications, launch
+make install               # the same, from the repo root (also: make build, make test)
 ```
+
+It takes an optional target path (default `/Applications/KEF Now.app`).
+Step by step, it runs `bundle.sh`, `pkill`s the running copy, `ditto`s the
+bundle over the target and `open`s it.
 
 Built locally, so there is no Gatekeeper prompt; macOS only asks for local
 network access on first launch. "Start KEF Now at login" in Settings
