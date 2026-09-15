@@ -10,6 +10,8 @@ struct NowPlayingView: View {
     let model: AppModel
     /// Position under the pointer while the scrubber is dragged.
     @State private var draggingMs: Int?
+    /// Left time label counts down to the end of the track instead of up; toggled by clicking it.
+    @AppStorage("progressCountdown") private var countsDown = false
 
     private var playback: PlaybackSnapshot? { model.playback }
 
@@ -85,7 +87,14 @@ struct NowPlayingView: View {
                              onSeek: { target in Task { await model.seek(toMs: target) } },
                              draggingMs: $draggingMs)
                 HStack {
-                    Text(Self.format(ms: draggingMs ?? elapsed))
+                    let shown = min(draggingMs ?? elapsed, total)
+                    Button {
+                        countsDown.toggle()
+                    } label: {
+                        Text(countsDown ? "-" + Self.format(ms: total - shown) : Self.format(ms: shown))
+                    }
+                    .buttonStyle(.plain)
+                    .help(countsDown ? "Time remaining. Click to show elapsed time." : "Elapsed time. Click to show time remaining.")
                     Spacer()
                     Text(Self.format(ms: total))
                 }
