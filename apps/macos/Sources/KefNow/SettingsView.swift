@@ -1,5 +1,6 @@
 import SwiftUI
 import KefKit
+import RoonKit
 
 struct SettingsView: View {
     @Bindable var model: AppModel
@@ -10,12 +11,19 @@ struct SettingsView: View {
     /// Remembered so turning a limit off and on again restores the previous value.
     @State private var lastMin = 0
     @State private var lastMax = 100
+    @State private var draftCoreAddress: String = ""
+    // Expansion is remembered between openings. Roon starts collapsed: expanding it is
+    // what starts Core discovery, like the manual Search for speakers.
+    @AppStorage("settingsSection.speaker") private var speakerExpanded = true
+    @AppStorage("settingsSection.general") private var generalExpanded = true
+    @AppStorage("settingsSection.volume") private var volumeExpanded = true
+    @AppStorage("settingsSection.roon") private var roonExpanded = false
 
     private var hardMax: Int { model.store?.maxVolume ?? 100 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SettingsSection("Speaker") {
+            SettingsSection("Speaker", summary: model.store?.deviceName, isExpanded: $speakerExpanded) {
                 SpeakerPickerView(discovery: discovery, currentHost: model.host) { host in
                     model.host = host
                     draftHost = host
@@ -37,20 +45,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-
-            SettingsSection("Volume") {
-                Text("Optional limits for the slider. It keeps its full width; the knob just stops here.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                limitRow(title: "Lowest", isOn: minEnabled, value: minValue,
-                         range: 0...max((model.volumeLimits.max ?? hardMax) - 1, 0))
-                limitRow(title: "Highest", isOn: maxEnabled, value: maxValue,
-                         range: min((model.volumeLimits.min ?? 0) + 1, hardMax)...hardMax)
-            }
-
-            SettingsSection("General") {
+            SettingsSection("General", isExpanded: $generalExpanded) {
                 Toggle("Show cover art in the menu bar", isOn: $model.showsMenuBarArtwork)
                     .toggleStyle(.checkbox)
                 Toggle("Start KEF Now at login", isOn: Binding(
@@ -75,15 +70,102 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            SettingsSection("Volume", summary: volumeSummary, isExpanded: $volumeExpanded) {
+                Text("Optional limits for the slider. It keeps its full width; the knob just stops here.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                limitRow(title: "Lowest", isOn: minEnabled, value: minValue,
+                         range: 0...max((model.volumeLimits.max ?? hardMax) - 1, 0))
+                limitRow(title: "Highest", isOn: maxEnabled, value: maxValue,
+                         range: min((model.volumeLimits.min ?? 0) + 1, hardMax)...hardMax)
+            }
+            SettingsSection("Roon", summary: roonSummary, isExpanded: $roonExpanded) {
+                Text("Pick the Roon zone that plays to the speaker. Its track info and play, pause, previous and next then come from Roon; volume, mute, power and inputs stay on the speaker.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Picker("Zone", selection: $model.roonZoneID) {
+                    Text("Off").tag(String?.none)
+                    ForEach(model.roon.zones) { zone in
+                        Text(zone.displayName).tag(Optional(zone.id))
+                    }
+                    if let saved = model.roonZoneID, !model.roon.zones.contains(where: { $0.id == saved }) {
+                        Text("Saved zone (unavailable)").tag(Optional(saved))
+                    }
+                }
+                HStack(spacing: 6) {
+                    roonStatusDot
+                    Text(model.roon.statusText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Text("Core address (optional)").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    TextField("Automatic (SOOD discovery)", text: $draftCoreAddress)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(saveCoreAddress)
+                    Button("Save", action: saveCoreAddress)
+                        .disabled(draftCoreAddress.trimmingCharacters(in: .whitespaces) == (model.roonCoreAddress ?? ""))
+                }
+            }
+
+
 
             footer
         }
+        .onChange(of: roonExpanded, initial: true) { _, expanded in
+            model.isRoonPanelOpen = expanded
+        }
+        .onDisappear { model.isRoonPanelOpen = false }
         .onAppear {
             model.refreshLaunchAtLogin()
             draftHost = model.host ?? ""
+            draftCoreAddress = model.roonCoreAddress ?? ""
             lastMin = model.volumeLimits.min ?? 0
             lastMax = model.volumeLimits.max ?? hardMax
         }
+    }
+
+    // MARK: Section summaries (shown in the header while collapsed)
+
+    private var volumeSummary: String? {
+        let limits = model.volumeLimits
+        guard limits.isActive else { return nil }
+        return [limits.min.map { "min \($0)" }, limits.max.map { "max \($0)" }].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var roonSummary: String? {
+        guard let id = model.roonZoneID else { return "Off" }
+        return model.roon.zones.first { $0.id == id }?.displayName ?? "Zone saved"
+    }
+
+    // MARK: Roon
+
+    private var roonStatusDot: some View {
+        Circle()
+            .fill(roonStatusColor)
+            .frame(width: 6, height: 6)
+    }
+
+    private var roonStatusColor: Color {
+        switch model.roon.connection {
+        case .off: return .gray
+        case .searching, .connecting: return .gray
+        case .awaitingApproval: return .orange
+        case .connected: return .green
+        case .reconnecting: return .orange
+        }
+    }
+
+    private func saveCoreAddress() {
+        let trimmed = draftCoreAddress.trimmingCharacters(in: .whitespaces)
+        model.roonCoreAddress = trimmed.isEmpty ? nil : trimmed
+        draftCoreAddress = trimmed
     }
 
     // MARK: Volume limits
@@ -203,31 +285,58 @@ struct SettingsView: View {
     }
 }
 
-/// A titled, lightly boxed group of settings.
+/// A titled, lightly boxed group of settings. The header toggles the box; while
+/// collapsed it can show a one-line summary of the section's state.
 struct SettingsSection<Content: View>: View {
     let title: String
+    var summary: String?
+    @Binding var isExpanded: Bool
     @ViewBuilder let content: Content
 
-    init(_ title: String, @ViewBuilder content: () -> Content) {
+    init(_ title: String, summary: String? = nil, isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.summary = summary
+        self._isExpanded = isExpanded
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased())
-                .font(.caption2.weight(.semibold))
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: 10)
+                    Text(title.uppercased())
+                        .font(.caption2.weight(.semibold))
+                        .kerning(0.5)
+                    Spacer()
+                    if !isExpanded, let summary, !summary.isEmpty {
+                        Text(summary)
+                            .font(.caption2)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
                 .foregroundStyle(.secondary)
-                .kerning(0.5)
-            VStack(alignment: .leading, spacing: 8) {
-                content
+                .contentShape(Rectangle())
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(.quaternary.opacity(0.5))
-            )
+            .buttonStyle(.plain)
+            .help(isExpanded ? "Collapse \(title)" : "Expand \(title)")
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    content
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(.quaternary.opacity(0.5))
+                )
+            }
         }
     }
 }

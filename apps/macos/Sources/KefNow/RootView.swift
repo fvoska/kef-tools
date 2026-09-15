@@ -47,9 +47,9 @@ struct RootView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
                 } else {
-                    NowPlayingView(store: store)
+                    NowPlayingView(store: store, model: model)
                     if !store.nowPlaying.isPhysicalInput {
-                        TransportView(store: store, hoverHint: $hoverHint)
+                        TransportView(model: model, hoverHint: $hoverHint)
                     }
                 }
                 Divider()
@@ -58,7 +58,7 @@ struct RootView: View {
                 // Also shown in standby: selecting an input wakes the speaker into it.
                 SourcesView(store: store, hoverHint: $hoverHint)
                     .disabled(store.connection != .connected)
-                if let error = store.lastError {
+                if let error = store.lastError ?? model.roon.lastError {
                     Text(error)
                         .font(.caption)
                         .foregroundStyle(.red)

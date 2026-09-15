@@ -1,19 +1,24 @@
 import SwiftUI
 import KefKit
+import RoonKit
 
+/// Play/pause, previous and next for whichever source `model.playback` resolved to:
+/// the Roon zone's transport, or the speaker's.
 struct TransportView: View {
-    let store: SpeakerStore
+    let model: AppModel
     @Binding var hoverHint: String?
 
+    private var nowPlaying: NowPlaying { model.playback?.nowPlaying ?? .empty }
+
     var body: some View {
-        let transport = store.nowPlaying.transport
+        let transport = model.playback?.transport ?? .none
         VStack(spacing: 6) {
             HStack(spacing: 24) {
                 Spacer()
-                button("backward.fill", hint: "Previous track", enabled: transport.previous) { await store.previous() }
-                button(playPauseIcon, hint: playPauseHint, enabled: transport.playPause) { await store.playPause() }
+                button("backward.fill", hint: "Previous track", enabled: transport.previous) { await model.previous() }
+                button(playPauseIcon, hint: playPauseHint, enabled: transport.playPause) { await model.playPause() }
                     .font(.title)
-                button("forward.fill", hint: "Next track", enabled: transport.next) { await store.next() }
+                button("forward.fill", hint: "Next track", enabled: transport.next) { await model.next() }
                 Spacer()
             }
             .font(.title2)
@@ -29,12 +34,12 @@ struct TransportView: View {
     }
 
     private var playPauseIcon: String {
-        store.nowPlaying.state == .playing ? "pause.fill" : "play.fill"
+        nowPlaying.state == .playing ? "pause.fill" : "play.fill"
     }
 
     private var playPauseHint: String {
-        if store.nowPlaying.state != .playing { return "Play" }
-        return store.nowPlaying.controls == nil ? "Stop the stream (resume from the source)" : "Pause"
+        if nowPlaying.state != .playing { return "Play" }
+        return nowPlaying.controls == nil ? "Stop the stream (resume from the source)" : "Pause"
     }
 
     private func button(_ symbol: String, hint: String, enabled: Bool, action: @escaping () async -> Void) -> some View {

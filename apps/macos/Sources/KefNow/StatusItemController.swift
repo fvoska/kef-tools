@@ -46,9 +46,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// speaker symbol) into the status button. Mirrors the old SwiftUI `MenuBarLabel`.
     private func renderIcon() {
         withObservationTracking {
-            let store = model.store
-            let isPlaying = store?.nowPlaying.state == .playing
-            let coverURL = model.showsMenuBarArtwork ? store?.nowPlaying.coverURL : nil
+            let playback = model.playback
+            let isPlaying = playback?.nowPlaying.state == .playing
+            let coverURL = model.showsMenuBarArtwork ? playback?.nowPlaying.coverURL : nil
             model.artwork.update(coverURL: coverURL, isPlaying: isPlaying)
             statusItem.button?.image = model.artwork.image ?? symbol
         } onChange: { [weak self] in

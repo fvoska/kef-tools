@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import ServiceManagement
 import KefKit
+import RoonKit
 
 @MainActor
 @Observable
@@ -10,6 +11,9 @@ final class AppModel {
     static let menuBarArtworkKey = "menuBarArtwork"
     static let volumeMinKey = "volumeMin"
     static let volumeMaxKey = "volumeMax"
+    static let roonZoneKey = "roonZoneID"
+    static let roonCoreAddressKey = "roonCoreAddress"
+    static let roonTokensKey = "roonTokens"
 
     /// nil until the user picks or enters a speaker (first-run setup screen).
     var host: String? {
@@ -29,6 +33,74 @@ final class AppModel {
 
     /// Menu bar thumbnail of the current cover art.
     let artwork = MenuBarArtwork()
+
+    // MARK: Roon
+
+    /// Zone metadata and transport from the Roon Core; runs while a zone is selected or the
+    /// Roon section of Settings is expanded (so the zone dropdown can fill and the pairing
+    /// prompt can show). Discovery therefore only runs on demand, like the speaker search.
+    let roon: RoonStore
+
+    /// The Roon zone that plays to the speaker; nil = Off (KEF metadata only).
+    var roonZoneID: String? {
+        didSet {
+            guard roonZoneID != oldValue else { return }
+            Self.store(roonZoneID, forKey: Self.roonZoneKey)
+            roon.selectedZoneID = roonZoneID
+            updateRoonActivity()
+        }
+    }
+
+    /// `host[:port]` of the Core; nil = SOOD discovery. Callers pass a trimmed, non-empty string or nil.
+    var roonCoreAddress: String? {
+        didSet {
+            guard roonCoreAddress != oldValue else { return }
+            Self.store(roonCoreAddress, forKey: Self.roonCoreAddressKey)
+            if roon.isActive { roon.restart(manualAddress: roonCoreAddress) }
+        }
+    }
+
+    /// True while the Roon section of Settings is expanded; drives the Roon session together with `roonZoneID`.
+    var isRoonPanelOpen = false {
+        didSet { updateRoonActivity() }
+    }
+
+    private func updateRoonActivity() {
+        let wanted = roonZoneID != nil || isRoonPanelOpen
+        if wanted, !roon.isActive {
+            roon.start(manualAddress: roonCoreAddress)
+        } else if !wanted, roon.isActive {
+            roon.stop()
+        }
+    }
+
+    // MARK: Playback (Roon zone or the speaker)
+
+    /// What the now-playing block and transport row show. nil while no speaker is configured.
+    var playback: PlaybackSnapshot? {
+        guard let store else { return nil }
+        let kef = KefPlayback(nowPlaying: store.nowPlaying, elapsedMs: store.playTimeMs,
+                              headline: store.headline, sourceLine: store.sourceLine)
+        return PlaybackResolver.snapshot(kef: kef, roon: roon.selectedZone, core: roon.core)
+    }
+
+    func playPause() async {
+        if playback?.source == .roon { await roon.playPause() } else { await store?.playPause() }
+    }
+
+    func next() async {
+        if playback?.source == .roon { await roon.next() } else { await store?.next() }
+    }
+
+    func previous() async {
+        if playback?.source == .roon { await roon.previous() } else { await store?.previous() }
+    }
+
+    /// Only Roon can seek; the speaker API has no seek path.
+    func seek(toMs ms: Int) async {
+        guard playback?.canSeek == true else { return }
+        await roon.seek(toMs: ms)
+    }
 
     /// Whether the menu bar icon shows the current cover art (default on).
     var showsMenuBarArtwork: Bool {
@@ -76,7 +148,7 @@ final class AppModel {
         SMAppService.openSystemSettingsLoginItems()
     }
 
-    private static func store(_ value: Int?, forKey key: String) {
+    private static func store(_ value: (some Any)?, forKey key: String) {
         if let value {
             UserDefaults.standard.set(value, forKey: key)
         } else {
@@ -94,7 +166,15 @@ final class AppModel {
         _showsMenuBarArtwork = UserDefaults.standard.object(forKey: Self.menuBarArtworkKey) as? Bool ?? true
         _volumeLimits = VolumeLimits(min: UserDefaults.standard.object(forKey: Self.volumeMinKey) as? Int,
                                      max: UserDefaults.standard.object(forKey: Self.volumeMaxKey) as? Int)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        roon = RoonStore(session: RoonSession(extension: .kefNow(version: version),
+                                              tokens: UserDefaultsRoonTokenStore(key: Self.roonTokensKey)))
+        _roonZoneID = UserDefaults.standard.string(forKey: Self.roonZoneKey)
+        let address = UserDefaults.standard.string(forKey: Self.roonCoreAddressKey)?.trimmingCharacters(in: .whitespaces)
+        _roonCoreAddress = address?.isEmpty == false ? address : nil
+        roon.selectedZoneID = roonZoneID
         restart()
+        updateRoonActivity()
     }
 
     func connect(to host: String) {
@@ -108,6 +188,9 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: Self.hostKey)
         showsMenuBarArtwork = true
         volumeLimits = .none
+        roonZoneID = nil
+        roonCoreAddress = nil
+        roon.stop()
         try? SMAppService.mainApp.unregister()
         refreshLaunchAtLogin()
         host = nil

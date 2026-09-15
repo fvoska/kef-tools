@@ -36,11 +36,58 @@ Change the speaker later via the gear in the widget. The address is stored
 in `UserDefaults` under `kefHost`; `defaults delete com.fvoska.kefnow
 kefHost` brings the setup screen back.
 
+## Roon (optional)
+
+Settings sections (Speaker, General, Volume, Roon) collapse and expand from their
+headers; the state is remembered (`settingsSection.*` keys). Roon starts collapsed.
+
+Settings → Roon has a **Zone** dropdown. Pick the Roon zone that plays to the
+speaker and the widget takes title, artist, album, cover art, progress and the
+play/pause, previous and next buttons from that zone instead of the speaker.
+With Roon as the source the progress bar is a scrubber: drag or click it to
+seek (`transport:2/seek`, absolute seconds). The speaker API has no seek, so
+the bar is read-only on the KEF path.
+Volume, mute, power and the input buttons always stay on the KEF API. Design:
+`../../docs/superpowers/specs/2026-09-15-roon-zone-metadata-design.md`.
+
+First use: open Settings. KEF Now finds the Core (SOOD multicast, or the
+optional **Core address** field as `host[:port]`, default port 9330) and asks
+to register; Roon shows "KEF Now" under **Settings → Extensions**. Click
+**Enable** there once. The pairing token is stored per Core, so later launches
+connect silently. The Roon connection runs while a zone is selected or while
+the Roon section is expanded; with "Off" selected it stops when the section
+collapses or Settings closes, so discovery only runs on demand.
+
+Fallback rules (`PlaybackResolver` in `Sources/RoonKit`): the speaker's own
+data is shown when no zone is selected, the Core is unreachable, the zone is
+missing (grouped, Core restarted), the speaker is on a physical input, or the
+Roon zone is paused/stopped while the speaker reports something else playing
+(Spotify Connect, another AirPlay sender). Otherwise Roon wins, including a
+paused Roon zone, which is what lets you resume an AirPlay stream that the
+speaker itself cannot resume.
+
+Verified against Roon Core 2.71 (build 1683) on 2026-09-15: discovery,
+registration, zone subscription, transport controls and the cover art URL
+(`http://<core>:9330/api/image/<key>?scale=fit&width=300&height=300`). Roon
+pings a registered extension every few seconds; KEF Now closes and reconnects
+after 45 s of silence, except while a first-run registration is waiting for
+Enable (no pings arrive before that). Observed once, unexplained: the first
+SOOD query from a freshly built test binary got no reply; every later run
+answered. A live test runs with `ROON_LIVE=1 swift test --filter LiveRoonTests`.
+
+Settings keys: `roonZoneID`, `roonCoreAddress`, `roonTokens` (core id →
+token). Reset clears them.
+
 ## Layout
 
 - `Sources/KefKit` — API client, models, event loop, `SpeakerStore` (no UI)
+- `Sources/RoonKit` — Roon extension client: SOOD discovery, MOO framing over a
+  WebSocket, `RoonSession` (register → subscribe zones, reconnect), `RoonStore`,
+  `PlaybackResolver` (which source the widget shows)
 - `Sources/KefNow` — SwiftUI views in an `NSPopover` hung from an `NSStatusItem` (`StatusItemController`)
 - `Tests/KefKitTests` — unit tests with fixtures captured from the speaker
+- `Tests/RoonKitTests` — protocol and session tests against a scripted Core, with a
+  zone list captured from the real Core
 - `Support/Info.plist`, `scripts/bundle.sh` — app bundle packaging
 - `Support/AppIcon.svg` → `Support/AppIcon.icns` via `scripts/make-icon.sh`; the menu bar
   glyph that matches it is drawn in code (`Sources/KefNow/MenuBarGlyph.swift`)

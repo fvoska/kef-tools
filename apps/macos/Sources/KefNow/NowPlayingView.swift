@@ -1,8 +1,17 @@
 import SwiftUI
 import KefKit
+import RoonKit
 
+/// Title, artist, album, cover and progress from `model.playback` (the Roon zone when it
+/// is selected and available, otherwise the speaker). Loading and the physical-input
+/// artwork still come from the speaker store.
 struct NowPlayingView: View {
     let store: SpeakerStore
+    let model: AppModel
+    /// Position under the pointer while the scrubber is dragged.
+    @State private var draggingMs: Int?
+
+    private var playback: PlaybackSnapshot? { model.playback }
 
     var body: some View {
         Group {
@@ -46,33 +55,37 @@ struct NowPlayingView: View {
         }
     }
 
+    private var nowPlaying: NowPlaying { playback?.nowPlaying ?? store.nowPlaying }
+
     private var loaded: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
                 cover
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(store.headline)
+                    Text(playback?.headline ?? store.headline)
                         .font(.title3.weight(.semibold))
                         .lineLimit(2)
-                    if let artist = store.nowPlaying.artist {
+                    if let artist = nowPlaying.artist {
                         Text(artist).lineLimit(1)
                     }
-                    if let album = store.nowPlaying.album {
+                    if let album = nowPlaying.album {
                         Text(album).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    Text(store.sourceLine)
+                    Text(playback?.sourceLine ?? store.sourceLine)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
-            if store.nowPlaying.durationMs > 0 {
-                let total = store.nowPlaying.durationMs
-                let elapsed = min(store.playTimeMs, total)
-                ProgressView(value: Double(elapsed), total: Double(total))
+            if nowPlaying.durationMs > 0 {
+                let total = nowPlaying.durationMs
+                let elapsed = min(playback?.elapsedMs ?? store.playTimeMs, total)
+                ScrubberView(elapsedMs: elapsed, totalMs: total, enabled: playback?.canSeek == true,
+                             onSeek: { target in Task { await model.seek(toMs: target) } },
+                             draggingMs: $draggingMs)
                 HStack {
-                    Text(Self.format(ms: elapsed))
+                    Text(Self.format(ms: draggingMs ?? elapsed))
                     Spacer()
                     Text(Self.format(ms: total))
                 }
@@ -97,7 +110,7 @@ struct NowPlayingView: View {
     }
 
     private var artwork: some View {
-        AsyncImage(url: store.nowPlaying.coverURL) { phase in
+        AsyncImage(url: nowPlaying.coverURL) { phase in
             if let image = phase.image {
                 image.resizable().aspectRatio(contentMode: .fill)
             } else {
