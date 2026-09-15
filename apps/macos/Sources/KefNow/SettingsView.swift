@@ -82,7 +82,7 @@ struct SettingsView: View {
                          range: min((model.volumeLimits.min ?? 0) + 1, hardMax)...hardMax)
             }
             SettingsSection("Roon", summary: roonSummary, isExpanded: $roonExpanded) {
-                Text("Pick the Roon zone that plays to the speaker. Its track info and play, pause, previous and next then come from Roon; volume, mute, power and inputs stay on the speaker.")
+                Text("Pick the Roon zone that plays to the speaker. Its track info and play, pause, previous and next then come from Roon, and you can drag the progress bar to seek; volume, mute, power and inputs stay on the speaker.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
