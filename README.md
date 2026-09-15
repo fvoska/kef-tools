@@ -51,6 +51,10 @@ python tools/watch.py player:volume
 - **[docs/ideas/os-volume-sync.md](docs/ideas/os-volume-sync.md)** —
   parked idea: make the macOS/Windows volume slider drive the speaker's
   master volume over the network, in sync with the IR remote.
+- **[docs/ideas/macos-widget.md](docs/ideas/macos-widget.md)** — parked
+  idea: a desktop widget for KEF Now. Spike done 2026-09-15; records what
+  was verified (intents run in the app, App Group data path, no refresh
+  throttling) and the packaging it needs.
 
 ## How to add a new endpoint to the knowledgebase
 
