@@ -45,11 +45,16 @@ struct SourcesView: View {
             .contentShape(RoundedRectangle(cornerRadius: 7))
         }
         .buttonStyle(.plain)
+        // The speaker misbehaves when inputs change in quick succession, so the row is
+        // held for a moment after every switch.
+        .disabled(store.isSwitchingSource && !isActive)
+        .opacity(store.isSwitchingSource && !isActive ? 0.5 : 1)
         .hoverHint(hint(for: name, isActive: isActive), into: $hoverHint)
     }
 
     private func hint(for name: String, isActive: Bool) -> String {
         if isActive { return "\(name) is the current input" }
+        if store.isSwitchingSource { return "Switching input, one moment" }
         return store.isStandby ? "Turn the speaker on with \(name)" : "Switch to \(name)"
     }
 }

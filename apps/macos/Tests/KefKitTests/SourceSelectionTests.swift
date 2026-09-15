@@ -67,6 +67,37 @@ final class SourceSelectionTests: XCTestCase {
         XCTAssertTrue(api.setCalls.isEmpty)
     }
 
+    func testSelectSourceStartsACooldownThatBlocksFurtherSwitches() async {
+        let api = FakeAPI()
+        let store = SpeakerStore(api: api, sourceSwitchCooldown: .milliseconds(200))
+        XCTAssertFalse(store.isSwitchingSource)
+        await store.selectSource(PhysicalSource(raw: "optical"))
+        XCTAssertTrue(store.isSwitchingSource)
+        await store.selectSource(PhysicalSource(raw: "tv"))
+        XCTAssertEqual(api.setCalls.count, 1, "second switch inside the cooldown must not write")
+        let cleared = await waitUntil { !store.isSwitchingSource }
+        XCTAssertTrue(cleared)
+        await store.selectSource(PhysicalSource(raw: "tv"))
+        XCTAssertEqual(api.setCalls.count, 2)
+    }
+
+    func testFailedSelectSourceDoesNotStartACooldown() async {
+        let api = FakeAPI()
+        api.setError = .http(status: 500, body: "nope")
+        let store = SpeakerStore(api: api, sourceSwitchCooldown: .seconds(10))
+        await store.selectSource(PhysicalSource(raw: "optical"))
+        XCTAssertFalse(store.isSwitchingSource)
+    }
+
+    func testStopEndsTheCooldown() async {
+        let api = FakeAPI()
+        let store = SpeakerStore(api: api, sourceSwitchCooldown: .seconds(10))
+        await store.selectSource(PhysicalSource(raw: "optical"))
+        XCTAssertTrue(store.isSwitchingSource)
+        store.stop()
+        XCTAssertFalse(store.isSwitchingSource)
+    }
+
     func testFailedSelectSourceReportsAnError() async {
         let api = FakeAPI()
         api.setError = .http(status: 500, body: "nope")

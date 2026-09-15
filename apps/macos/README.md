@@ -71,7 +71,8 @@ these follow.
   `settings:/kef/play/physicalSource`; the speaker echoes the change at
   once. In standby the buttons stay: selecting an input wakes the speaker
   into it, the status flipping to `powerOn` a few seconds later
-  (observed 2026-09-15).
+  (observed 2026-09-15). After a switch the row is held for two seconds:
+  changing inputs in quick succession confuses the speaker.
 - **Menu bar cover art toggle.** A setting lets you disable cover art in
   the menu bar icon, for anyone who prefers a plain icon there.
 - **Reset button.** Clears the stored speaker address (`kefHost`) and

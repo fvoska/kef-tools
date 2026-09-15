@@ -24,12 +24,18 @@ public final class SpeakerStore {
     /// True once the first now-playing record arrived; views show a loading placeholder before.
     public private(set) var hasLoadedNowPlaying = false
     public private(set) var lastError: String?
+    /// True for `sourceSwitchCooldown` after an input switch. Switching inputs in quick
+    /// succession confuses the speaker (reported 2026-09-15), so further switches are refused
+    /// and the buttons show as disabled until this clears.
+    public private(set) var isSwitchingSource = false
 
     public let api: SpeakerAPI
 
     @ObservationIgnored private let loop: EventLoop
     @ObservationIgnored private let coalesceInterval: Duration
     @ObservationIgnored private let echoTTL: TimeInterval
+    @ObservationIgnored private let sourceSwitchCooldown: Duration
+    @ObservationIgnored private var sourceCooldownTask: Task<Void, Never>?
     @ObservationIgnored private var loopTask: Task<Void, Never>?
     @ObservationIgnored private var pendingVolume: Int?
     @ObservationIgnored private var volumeWriter: Task<Void, Never>?
@@ -38,11 +44,13 @@ public final class SpeakerStore {
     @ObservationIgnored private var reportedInvalidPaths: Set<String> = []
     @ObservationIgnored private let log = Logger(subsystem: "com.fvoska.kefnow", category: "store")
 
-    public init(api: SpeakerAPI, coalesceInterval: Duration = .milliseconds(100), echoTTL: TimeInterval = 2) {
+    public init(api: SpeakerAPI, coalesceInterval: Duration = .milliseconds(100), echoTTL: TimeInterval = 2,
+                sourceSwitchCooldown: Duration = .seconds(2)) {
         self.api = api
         self.loop = EventLoop(api: api)
         self.coalesceInterval = coalesceInterval
         self.echoTTL = echoTTL
+        self.sourceSwitchCooldown = sourceSwitchCooldown
     }
 
     // MARK: Derived
@@ -104,6 +112,9 @@ public final class SpeakerStore {
         writerGeneration += 1
         volumeWriter?.cancel()
         volumeWriter = nil
+        sourceCooldownTask?.cancel()
+        sourceCooldownTask = nil
+        isSwitchingSource = false
     }
 
     private func handle(_ event: EventLoopEvent) async {
@@ -249,11 +260,21 @@ public final class SpeakerStore {
     /// echoes at once, and selecting an input while in standby also wakes the speaker, its
     /// status flipping to `powerOn` a few seconds later). Not applied optimistically: the
     /// echo IS the state change, as with power.
+    /// Refused while `isSwitchingSource`; a successful write starts that cooldown.
     public func selectSource(_ target: PhysicalSource) async {
-        guard target != source else { return }
-        _ = await write(path: KefPath.physicalSource, roles: "value",
-                        value: .object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string(target.raw)]),
-                        trackEcho: false)
+        guard target != source, !isSwitchingSource else { return }
+        let ok = await write(path: KefPath.physicalSource, roles: "value",
+                             value: .object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string(target.raw)]),
+                             trackEcho: false)
+        guard ok else { return }
+        isSwitchingSource = true
+        sourceCooldownTask?.cancel()
+        sourceCooldownTask = Task { [weak self] in
+            try? await Task.sleep(for: self?.sourceSwitchCooldown ?? .zero)
+            guard let self, !Task.isCancelled else { return }
+            self.isSwitchingSource = false
+            self.sourceCooldownTask = nil
+        }
     }
 
     /// Records the expected echo, performs the write, and reports failure.
