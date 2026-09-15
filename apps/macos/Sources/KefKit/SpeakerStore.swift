@@ -69,6 +69,14 @@ public final class SpeakerStore {
         source.kind == .network ? networkMedium.displayName : source.displayName
     }
 
+    /// The inputs offered as buttons: the verified list, plus the active input when the
+    /// speaker reports one the list does not know (coaxial or aux on an LS50 Wireless II / LS60).
+    public var availableSources: [PhysicalSource] {
+        var sources = PhysicalSource.selectable
+        if source.isSelectable, !sources.contains(source) { sources.append(source) }
+        return sources
+    }
+
     public var sourceLine: String {
         if nowPlaying.isPhysicalInput {
             return nowPlaying.state == .playing ? "Receiving audio" : "Idle"
@@ -235,6 +243,17 @@ public final class SpeakerStore {
                             value: .object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string("standby")]),
                             trackEcho: false)
         }
+    }
+
+    /// Switches the speaker to `target` (observed 2026-09-15, firmware 2.1.86: the new value
+    /// echoes at once, and selecting an input while in standby also wakes the speaker, its
+    /// status flipping to `powerOn` a few seconds later). Not applied optimistically: the
+    /// echo IS the state change, as with power.
+    public func selectSource(_ target: PhysicalSource) async {
+        guard target != source else { return }
+        _ = await write(path: KefPath.physicalSource, roles: "value",
+                        value: .object(["type": .string("kefPhysicalSource"), "kefPhysicalSource": .string(target.raw)]),
+                        trackEcho: false)
     }
 
     /// Records the expected echo, performs the write, and reports failure.

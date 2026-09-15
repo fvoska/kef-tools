@@ -26,6 +26,15 @@ public struct PhysicalSource: Equatable, Sendable {
 
     public static let unknown = PhysicalSource(raw: "unknown")
 
+    /// The inputs a user can switch to, in the order the widget shows them. These are the
+    /// five values the LSX II LT itself reported (event queue, 2026-09-11); writing each of
+    /// them back was verified on 2026-09-15. `coaxial` and `aux` exist on other models but
+    /// have not been seen from a speaker, so they only appear when a speaker reports one.
+    public static let selectable: [PhysicalSource] = ["wifi", "bluetooth", "tv", "optical", "usb"].map(PhysicalSource.init(raw:))
+
+    /// A real input, as opposed to `standby` or a value the app does not recognise.
+    public var isSelectable: Bool { kind != .standby && kind != .unknown }
+
     /// Normalised input, the one place that knows the raw spellings.
     public enum Kind: Equatable, Sendable {
         case network, bluetooth, tv, optical, coaxial, aux, usb, standby, unknown

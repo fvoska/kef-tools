@@ -1,7 +1,7 @@
 # KEF Now (macOS menu bar app)
 
-Shows what the KEF LSX II LT is playing and controls transport, volume and
-mute through the speaker's local HTTP API. Design:
+Shows what the KEF LSX II LT is playing and controls transport, volume,
+mute and the input source through the speaker's local HTTP API. Design:
 `../../docs/superpowers/specs/2026-09-11-kef-now-menubar-design.md`.
 
 ## Build and run
@@ -64,6 +64,14 @@ these follow.
 - **Physical inputs show no transport.** USB, optical, Bluetooth, and
   other physical sources have nothing for the speaker to control, so the
   widget shows an input icon and name instead of play/pause/next/prev.
+- **Input buttons.** One button per input: Network, Bluetooth, HDMI,
+  Optical and USB, the five values the LSX II LT reports; an input the
+  speaker reports outside that list (coaxial or aux on other models) is
+  added while it is active. Selecting one writes
+  `settings:/kef/play/physicalSource`; the speaker echoes the change at
+  once. In standby the buttons stay: selecting an input wakes the speaker
+  into it, the status flipping to `powerOn` a few seconds later
+  (observed 2026-09-15).
 - **Menu bar cover art toggle.** A setting lets you disable cover art in
   the menu bar icon, for anyone who prefers a plain icon there.
 - **Reset button.** Clears the stored speaker address (`kefHost`) and

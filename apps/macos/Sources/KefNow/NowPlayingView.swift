@@ -87,24 +87,12 @@ struct NowPlayingView: View {
         if store.nowPlaying.isPhysicalInput {
             ZStack {
                 Color.secondary.opacity(0.15)
-                Image(systemName: inputSymbol).font(.title2).foregroundStyle(.secondary)
+                Image(systemName: store.source.kind.symbol).font(.title2).foregroundStyle(.secondary)
             }
             .frame(width: 72, height: 72)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         } else {
             artwork
-        }
-    }
-
-    private var inputSymbol: String {
-        switch store.source.kind {
-        case .usb: return "cable.connector"
-        case .tv: return "tv"
-        case .optical: return "fibrechannel"
-        case .coaxial: return "cable.coaxial"
-        case .aux: return "cable.connector.horizontal"
-        case .bluetooth: return "dot.radiowaves.left.and.right"
-        case .network, .standby, .unknown: return "hifispeaker.2"
         }
     }
 

@@ -55,6 +55,9 @@ struct RootView: View {
                 Divider()
                 VolumeView(store: store, limits: model.volumeLimits, hoverHint: $hoverHint)
                     .disabled(store.isStandby || !store.isReady)
+                // Also shown in standby: selecting an input wakes the speaker into it.
+                SourcesView(store: store, hoverHint: $hoverHint)
+                    .disabled(store.connection != .connected)
                 if let error = store.lastError {
                     Text(error)
                         .font(.caption)

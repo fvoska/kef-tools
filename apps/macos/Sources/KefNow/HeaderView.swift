@@ -66,16 +66,7 @@ struct HeaderView: View {
     private var ledColor: Color {
         if store.isStandby { return LEDPalette.amber }
         if store.nowPlaying.serviceID == "spotify" { return LEDPalette.green }
-        switch store.source.kind {
-        case .network: return LEDPalette.white
-        case .bluetooth: return LEDPalette.blue
-        case .tv: return LEDPalette.lightBlue
-        case .optical: return LEDPalette.purple
-        case .usb: return LEDPalette.pink
-        case .aux: return LEDPalette.yellow
-        case .coaxial: return LEDPalette.coaxial
-        case .standby, .unknown: return .clear
-        }
+        return store.source.kind.ledColor
     }
 
     private var ledName: String {
