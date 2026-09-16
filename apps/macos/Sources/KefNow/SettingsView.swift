@@ -80,6 +80,8 @@ struct SettingsView: View {
                          range: 0...max((model.volumeLimits.max ?? hardMax) - 1, 0))
                 limitRow(title: "Highest", isOn: maxEnabled, value: maxValue,
                          range: min((model.volumeLimits.min ?? 0) + 1, hardMax)...hardMax)
+                Divider()
+                hotkeyRows
             }
             SettingsSection("Roon", summary: roonSummary, isExpanded: $roonExpanded) {
                 Text("Pick the Roon zone that plays to the speaker. Its track info and play, pause, previous and next then come from Roon, and you can drag the progress bar to seek; volume, mute, power and inputs stay on the speaker.")
@@ -135,8 +137,10 @@ struct SettingsView: View {
 
     private var volumeSummary: String? {
         let limits = model.volumeLimits
-        guard limits.isActive else { return nil }
-        return [limits.min.map { "min \($0)" }, limits.max.map { "max \($0)" }].compactMap { $0 }.joined(separator: ", ")
+        var parts = [limits.min.map { "min \($0)" }, limits.max.map { "max \($0)" }].compactMap { $0 }
+        if model.usesVolumeChord { parts.append(VolumeHotkeys.chordDescription) }
+        if model.usesVolumeKeys { parts.append("volume keys") }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
     private var roonSummary: String? {
@@ -190,6 +194,66 @@ struct SettingsView: View {
             .disabled(!isOn.wrappedValue)
             .opacity(isOn.wrappedValue ? 1 : 0.5)
         }
+    }
+
+    // MARK: Volume hotkeys
+
+    @ViewBuilder
+    private var hotkeyRows: some View {
+        Text("Keys that change the speaker's own volume, not the Mac's output level. Use either, both or neither.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        Toggle("Shortcut \(VolumeHotkeys.chordDescription)", isOn: $model.usesVolumeChord)
+            .toggleStyle(.checkbox)
+        if let error = model.hotkeys.chordError {
+            hotkeyError(error)
+        }
+
+        Toggle("Volume keys on the keyboard", isOn: $model.usesVolumeKeys)
+            .toggleStyle(.checkbox)
+        if let error = model.hotkeys.keysError {
+            hotkeyError(error) {
+                Button("Open…") { model.hotkeys.openAccessibilitySettings() }
+                    .controlSize(.small)
+            }
+        }
+
+        HStack {
+            Text("Step")
+            Spacer()
+            HStack(spacing: 4) {
+                TextField("", value: stepValue, format: .number)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .font(.body.monospacedDigit())
+                    .frame(width: 46)
+                Stepper("", value: stepValue, in: VolumeStep.range).labelsHidden()
+            }
+            .disabled(!model.usesVolumeChord && !model.usesVolumeKeys)
+            .opacity(model.usesVolumeChord || model.usesVolumeKeys ? 1 : 0.5)
+        }
+    }
+
+    @ViewBuilder
+    private func hotkeyError(_ message: String, @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
+        HStack(spacing: 6) {
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+            action()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var stepValue: Binding<Int> {
+        Binding(
+            get: { model.volumeStep },
+            set: { model.volumeStep = min(max($0, VolumeStep.range.lowerBound), VolumeStep.range.upperBound) }
+        )
     }
 
     private var minEnabled: Binding<Bool> {

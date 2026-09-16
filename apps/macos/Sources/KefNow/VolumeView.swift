@@ -62,12 +62,12 @@ struct VolumeView: View {
 }
 
 /// Two end marks joined by a thin line under the slider track, spanning the allowed range.
-/// The macOS slider track is inset by roughly half the knob width on each side.
+/// The macOS slider track is inset by roughly half the knob width on each side; the HUD's
+/// own bar has no knob, so it passes `trackInset: 0`.
 struct VolumeRangeMarks: View {
     let range: ClosedRange<Int>
     let hardMax: Int
-
-    private let trackInset: CGFloat = 10
+    var trackInset: CGFloat = 10
 
     var body: some View {
         GeometryReader { geo in

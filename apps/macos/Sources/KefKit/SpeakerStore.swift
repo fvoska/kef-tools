@@ -57,6 +57,10 @@ public final class SpeakerStore {
 
     public var isStandby: Bool { status == .standby }
 
+    /// Whether a volume write would reach the speaker. In standby it has nothing to turn
+    /// down, so the volume hotkeys leave the keys to macOS instead of swallowing them.
+    public var acceptsVolumeWrites: Bool { connection == .connected && !isStandby }
+
     /// Connected and the first now-playing record has arrived.
     public var isReady: Bool { connection == .connected && hasLoadedNowPlaying }
 

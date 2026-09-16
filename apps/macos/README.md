@@ -89,6 +89,75 @@ answered. A live test runs with `ROON_LIVE=1 swift test --filter LiveRoonTests`.
 Settings keys: `roonZoneID`, `roonCoreAddress`, `roonTokens` (core id →
 token). Reset clears them.
 
+## Volume hotkeys (optional)
+
+The macOS output slider and the volume keys change the Mac's own output level
+— over USB that is the speaker's input gain stage, not the master volume the
+remote and KEF Connect change. These hotkeys write `player:volume` instead, so
+they move the same master volume whatever input the speaker is on.
+
+Settings → Volume has two independent switches, both off by default. Either,
+both or neither can run:
+
+- **Shortcut ⌃⌥↑ / ⌃⌥↓** — a Carbon hot key (`RegisterEventHotKey`), which
+  needs no permission. The combination is fixed. Carbon reports no
+  auto-repeat, so holding a key is driven by `KeyRepeater` at the user's own
+  key-repeat delay and interval. There is no chord for mute; use the volume
+  keys or the mute button in the widget.
+- **Volume keys on the keyboard** — a `CGEventTap` that reads the volume up,
+  volume down and mute keys and swallows them, so the Mac's output level stays
+  where it is. This needs Accessibility permission (System Settings → Privacy
+  & Security → Accessibility). Switching it on opens the prompt. Because the
+  app is signed ad hoc, macOS sees each build as a new binary, so permission
+  must be granted again after `make install` — which clears the old record
+  for you, so the prompt comes back (see "Install for daily use").
+
+  The permission is watched, not read once: while the setting is on, a
+  two-second timer starts the tap as soon as permission appears and stops it as
+  soon as permission goes, before a key can be pressed. macOS also disables a
+  tap by itself now and then, and the usual answer is to switch it on again —
+  but never blindly. `MediaKeyTap` checks the permission first and counts the
+  attempts (`ReEnableBudget`, five in ten seconds); past that it gives up and
+  says so in Settings, instead of trading disable/enable with the window server
+  on the path every key event takes. **Unverified:** a build without those
+  guards froze the Mac's input when the permission was taken away from a
+  running app and a volume key was then pressed (reported 2026-09-16). The
+  re-enable loop is the likely cause, but this was not reproduced on purpose.
+
+A press is swallowed only when KEF Now uses it. With no speaker configured,
+while the connection is down, or while the speaker is in standby
+(`SpeakerStore.acceptsVolumeWrites`), the keys fall through to macOS, so the
+Mac is never left without volume control and a sleeping speaker does not
+swallow the keys for whatever else is playing. Mute is left alone while an
+AirPlay sender holds the speaker muted, for the same reason as the widget's
+mute button.
+
+**Step** (1–10, default 2) is how far one press moves the volume. Key repeat
+runs at the rate set in System Settings — as fast as one press every 15 ms —
+so a small step is enough. Holding a key does not flood the speaker:
+`SpeakerStore.setVolume` already coalesces writes to one every 100 ms and
+sends the newest value.
+
+Every press is clamped by the optional slider limits above it. The speaker can
+already sit outside those limits, because the remote does not know about them;
+a press then moves towards the allowed range and never the other way
+(`VolumeStep` in `Sources/KefKit`).
+
+Since the OS volume is bypassed, macOS shows no readout of its own, so KEF Now
+draws one: a non-activating `NSPanel` (`VolumeHUD`), for 1.2 s. It follows the
+system's volume panel — a rounded translucent card under the menu bar at the
+top right of the screen holding the pointer, naming the speaker, with the level
+between a quiet and a loud speaker glyph, and the value on the right.
+`visibleFrame` gives the anchor, so a notch and the menu bar are already
+accounted for. It never takes focus — otherwise every press would pull the user
+out of the app in front.
+
+With volume limits set, the card grows a row of the same `VolumeRangeMarks` the
+slider draws — two end ticks joined by a thin line, no numbers. The bar keeps
+the speaker's full 0…max range, so the marks show where the presses stop.
+
+Settings keys: `volumeChord`, `volumeKeys`, `volumeStep`.
+
 ## Layout
 
 - `Sources/KefKit` — API client, models, event loop, `SpeakerStore` (no UI)

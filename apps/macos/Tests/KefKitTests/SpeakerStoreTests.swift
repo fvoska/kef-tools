@@ -38,6 +38,29 @@ final class SpeakerStoreTests: XCTestCase {
         XCTAssertEqual(store.sourceLine, "AirPlay · Ethernet")
     }
 
+    /// The volume hotkeys ask this before they swallow a key press. A speaker that cannot
+    /// take the write must answer no, so the key goes to macOS instead.
+    func testAcceptsVolumeWritesOnlyWhileConnectedAndAwake() async throws {
+        let api = try makeAPI()
+        let store = SpeakerStore(api: api)
+        XCTAssertFalse(store.acceptsVolumeWrites, "not connected yet")
+
+        store.start()
+        defer { store.stop() }
+        let ok = await waitUntil { store.connection == .connected }
+        XCTAssertTrue(ok)
+        XCTAssertTrue(store.acceptsVolumeWrites)
+
+        let standby = JSONValue.object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("standby")])
+        store.apply(PollItem(path: KefPath.speakerStatus, itemType: "update", value: standby))
+        XCTAssertTrue(store.isStandby)
+        XCTAssertFalse(store.acceptsVolumeWrites, "standby")
+
+        let powerOn = JSONValue.object(["type": .string("kefSpeakerStatus"), "kefSpeakerStatus": .string("powerOn")])
+        store.apply(PollItem(path: KefPath.speakerStatus, itemType: "update", value: powerOn))
+        XCTAssertTrue(store.acceptsVolumeWrites)
+    }
+
     func testSourceLineFallsBackToNetworkWithoutNetworkInfo() async throws {
         let api = try makeAPI()
         api.getResponses[KefPath.networkInfo] = nil
