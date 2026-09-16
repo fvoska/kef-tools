@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleExecutable</key><string>KEF Now</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
-    <key>CFBundleIdentifier</key><string>com.fvoska.kefnow</string>
+    <key>CFBundleIdentifier</key><string>tech.voska.kefnow</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>KEF Now</string>
     <key>CFBundleDisplayName</key><string>KEF Now</string>

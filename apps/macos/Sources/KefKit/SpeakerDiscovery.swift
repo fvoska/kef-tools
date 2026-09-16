@@ -94,7 +94,7 @@ public final class BonjourSpeakerLocator: SpeakerLocator {
 
     public func hosts() -> AsyncStream<String> {
         AsyncStream { continuation in
-            let queue = DispatchQueue(label: "com.fvoska.kefnow.discovery")
+            let queue = DispatchQueue(label: "tech.voska.kefnow.discovery")
             let parameters = NWParameters.tcp
             parameters.includePeerToPeer = true
             let browser = NWBrowser(for: .bonjourWithTXTRecord(type: "_airplay._tcp", domain: nil), using: parameters)

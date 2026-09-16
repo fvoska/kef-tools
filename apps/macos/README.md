@@ -27,13 +27,13 @@ Built locally, so there is no Gatekeeper prompt; macOS only asks for local
 network access on first launch. "Start KEF Now at login" in Settings
 registers the app as a login item (`SMAppService`); it points at the
 bundle's current path, so toggle it again after moving the app. Settings
-live in `UserDefaults` (`com.fvoska.kefnow`) and survive replacing the
+live in `UserDefaults` (`tech.voska.kefnow`) and survive replacing the
 bundle. Run only one copy at a time: two bundles share the identifier and
 would show two menu bar icons.
 
 First launch shows a setup screen that searches the network for KEF speakers and also accepts a manual IP address.
 Change the speaker later via the gear in the widget. The address is stored
-in `UserDefaults` under `kefHost`; `defaults delete com.fvoska.kefnow
+in `UserDefaults` under `kefHost`; `defaults delete tech.voska.kefnow
 kefHost` brings the setup screen back.
 
 ## Roon (optional)
@@ -138,4 +138,4 @@ these follow.
   the menu bar icon, for anyone who prefers a plain icon there.
 - **Reset button.** Clears the stored speaker address (`kefHost`) and
   brings back the first-launch setup screen — the same effect as
-  `defaults delete com.fvoska.kefnow kefHost`.
+  `defaults delete tech.voska.kefnow kefHost`.

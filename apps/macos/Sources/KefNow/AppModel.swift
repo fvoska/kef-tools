@@ -183,7 +183,7 @@ final class AppModel {
 
     /// Clears every stored preference and returns to the first-run setup screen.
     func reset() {
-        let domain = Bundle.main.bundleIdentifier ?? "com.fvoska.kefnow"
+        let domain = Bundle.main.bundleIdentifier ?? "tech.voska.kefnow"
         UserDefaults.standard.removePersistentDomain(forName: domain)
         UserDefaults.standard.removeObject(forKey: Self.hostKey)
         showsMenuBarArtwork = true

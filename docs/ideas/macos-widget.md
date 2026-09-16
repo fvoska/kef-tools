@@ -122,7 +122,7 @@ targets:
     settings:
       base:
         INFOPLIST_FILE: ../Support/Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: com.fvoska.kefnow
+        PRODUCT_BUNDLE_IDENTIFIER: tech.voska.kefnow
         PRODUCT_NAME: KEF Now
         CODE_SIGN_ENTITLEMENTS: App.entitlements
   KefNowWidget:
@@ -132,11 +132,15 @@ targets:
     settings:
       base:
         INFOPLIST_FILE: Widget-Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: com.fvoska.kefnow.widget
+        PRODUCT_BUNDLE_IDENTIFIER: tech.voska.kefnow.widget
         CODE_SIGN_ENTITLEMENTS: Widget.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
 ```
 
+- The bundle id became `tech.voska.kefnow` on 2026-09-16. The spike below
+  ran under the old `com.fvoska.kefnow`, so the App Group string in §5 and
+  the LaunchServices note in §6 are quoted as they were observed; read
+  them with the new id in mind.
 - The package stays the source of truth for `KefKit`, `RoonKit` and the
   tests; the Xcode project only packages. `swift test` keeps working.
 - Widget `Info.plist` needs `NSExtension` →

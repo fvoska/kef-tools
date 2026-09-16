@@ -19,7 +19,7 @@ public struct RoonExtensionInfo: Sendable {
     }
 
     public static func kefNow(version: String) -> RoonExtensionInfo {
-        RoonExtensionInfo(extensionID: "com.fvoska.kefnow", displayName: "KEF Now", displayVersion: version,
+        RoonExtensionInfo(extensionID: "tech.voska.kefnow", displayName: "KEF Now", displayVersion: version,
                           publisher: "Filip Voska", email: "noreply@local")
     }
 
@@ -119,7 +119,7 @@ public actor RoonSession {
     private let watchdog: Duration
     private let sleep: @Sendable (Duration) async -> Void
     private var connection: MooConnection?
-    private let log = Logger(subsystem: "com.fvoska.kefnow", category: "roon")
+    private let log = Logger(subsystem: "tech.voska.kefnow", category: "roon")
 
     public init(extension: RoonExtensionInfo,
                 tokens: RoonTokenStore,

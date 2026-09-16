@@ -130,7 +130,7 @@ final class RoonSessionTests: XCTestCase {
 
         let register = try XCTUnwrap(core.socket.sentRequests.first { $0.name == "com.roonlabs.registry:1/register" })
         XCTAssertEqual(register.jsonBody?["token"].stringValue, ScriptedCore.token)
-        XCTAssertEqual(register.jsonBody?["extension_id"].stringValue, "com.fvoska.kefnow")
+        XCTAssertEqual(register.jsonBody?["extension_id"].stringValue, "tech.voska.kefnow")
         XCTAssertEqual(register.jsonBody?["display_name"].stringValue, "KEF Now")
         XCTAssertEqual(register.jsonBody?["required_services"], .array([.string("com.roonlabs.transport:2")]))
         XCTAssertEqual(register.jsonBody?["provided_services"], .array([.string("com.roonlabs.ping:1")]))

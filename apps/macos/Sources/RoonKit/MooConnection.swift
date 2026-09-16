@@ -16,7 +16,7 @@ public actor MooConnection {
     private var watchdogEnabled = true
     public private(set) var isOpen = false
     public private(set) var closeReason: String?
-    private let log = Logger(subsystem: "com.fvoska.kefnow", category: "moo")
+    private let log = Logger(subsystem: "tech.voska.kefnow", category: "moo")
 
     public init(socket: MooSocket, watchdog: Duration = .seconds(45)) {
         self.socket = socket

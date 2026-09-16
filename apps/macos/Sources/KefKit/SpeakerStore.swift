@@ -42,7 +42,7 @@ public final class SpeakerStore {
     @ObservationIgnored private var writerGeneration = 0
     @ObservationIgnored private var expectedEchoes: [String: [(value: JSONValue, at: Date)]] = [:]
     @ObservationIgnored private var reportedInvalidPaths: Set<String> = []
-    @ObservationIgnored private let log = Logger(subsystem: "com.fvoska.kefnow", category: "store")
+    @ObservationIgnored private let log = Logger(subsystem: "tech.voska.kefnow", category: "store")
 
     public init(api: SpeakerAPI, coalesceInterval: Duration = .milliseconds(100), echoTTL: TimeInterval = 2,
                 sourceSwitchCooldown: Duration = .seconds(2)) {
