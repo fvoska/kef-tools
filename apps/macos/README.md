@@ -84,7 +84,18 @@ token). Reset clears them.
 - `Sources/RoonKit` — Roon extension client: SOOD discovery, MOO framing over a
   WebSocket, `RoonSession` (register → subscribe zones, reconnect), `RoonStore`,
   `PlaybackResolver` (which source the widget shows)
-- `Sources/KefNow` — SwiftUI views in an `NSPopover` hung from an `NSStatusItem` (`StatusItemController`)
+- `Sources/KefNow` — SwiftUI views in an `NSPopover` hung from an `NSStatusItem` (`StatusItemController`).
+  The entry point is `main.swift` (AppKit lifecycle), not a SwiftUI `App`: an `App` needs at
+  least one scene, and macOS opened that scene at launch, which showed a blank "KEF Now
+  Settings" window on every start (observed 2026-09-16). The app's own settings live in the
+  popover, so no scene is wanted.
+
+  `main.swift` sets `NSApplication.shared.delegate` itself. `@main` on the delegate class
+  does not work here: it runs `NSApplicationMain`, which takes the delegate from the main
+  nib, and this bundle has none — so `NSApp.delegate` stayed nil,
+  `applicationDidFinishLaunching` never ran and the app started with no status item at all
+  (observed 2026-09-16). `NSApplication.delegate` is weak, so the delegate is held by a
+  global.
 - `Tests/KefKitTests` — unit tests with fixtures captured from the speaker
 - `Tests/RoonKitTests` — protocol and session tests against a scripted Core, with a
   zone list captured from the real Core
