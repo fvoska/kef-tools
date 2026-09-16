@@ -20,8 +20,19 @@ make install               # the same, from the repo root (also: make build, mak
 ```
 
 It takes an optional target path (default `/Applications/KEF Now.app`).
-Step by step, it runs `bundle.sh`, `pkill`s the running copy, `ditto`s the
-bundle over the target and `open`s it.
+Step by step, it runs `bundle.sh`, `pkill`s the running copy, clears the
+app's Accessibility permission, `ditto`s the bundle over the target and
+`open`s it.
+
+The bundle is ad-hoc signed, so every build has a new code directory hash
+and macOS treats it as a different app: the Accessibility grant given to
+the last build no longer applies to the new one. The record left behind
+keeps the app in the System Settings list while `AXIsProcessTrusted()`
+says no, and can stop the new copy from asking again — so the install
+clears it with `tccutil reset Accessibility tech.voska.kefnow`, and the
+volume keys ask for permission again on the next tick of the box. Signing
+with a stable self-signed certificate instead would end this; nothing
+does that today.
 
 Built locally, so there is no Gatekeeper prompt; macOS only asks for local
 network access on first launch. "Start KEF Now at login" in Settings
