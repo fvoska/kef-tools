@@ -14,7 +14,9 @@ make omarchy-install       # from the repo root
 `scripts/install.sh` links `fvoska.kef-now/` into
 `~/.config/omarchy/plugins/`, links `bin/kef-now` into `~/.local/bin`, and
 enables the plugin. That one step adds the bar widget (right section) and
-starts the service. Because the plugin is linked, the shell picks up a saved
+starts the service. It also offers to hand the volume keys to the speaker (see
+[Volume hotkeys](#volume-hotkeys)). `make omarchy-uninstall` undoes all of it,
+except your settings. Because the plugin is linked, the shell picks up a saved
 change to `Panel.qml` straight away. The service is only rebuilt when the
 plugin is re-enabled, so run `make omarchy-install` again after you change
 `Service.qml` or `Model.js`.
@@ -69,20 +71,40 @@ If no speaker is set, the connection is down, or the speaker is in standby,
 (`omarchy-audio-output-volume`), so you always have volume control. This
 mirrors the macOS app's fall-through.
 
-Bind them in `~/.config/hypr/bindings.lua` (Omarchy's Lua bindings), for
-example the macOS app's ⌃⌥↑/↓:
+### The keyboard's volume keys
+
+`make omarchy-install` asks whether the volume keys should drive the speaker
+(`ARGS=--volume-keys` or `ARGS=--no-volume-keys` answers without asking).
+On yes, it adds one guarded block to the end of `~/.config/hypr/bindings.lua`,
+after backing the file up:
+
+```lua
+-- >>> kef-now (managed by kef-tools apps/omarchy/scripts/install.sh)
+local kef_now_bindings = os.getenv("HOME") .. "/.config/omarchy/plugins/fvoska.kef-now/hypr/bindings.lua"
+if loadfile(kef_now_bindings) then dofile(kef_now_bindings) end
+-- <<< kef-now
+```
+
+The bindings themselves live in the plugin, in
+[`fvoska.kef-now/hypr/bindings.lua`](fvoska.kef-now/hypr/bindings.lua). They
+`o.rebind` the volume up, volume down and mute keys (Omarchy's defaults were
+`{ audio = "raise" / "lower" / "mute-toggle" }`). So a plugin update changes
+the bindings without touching the user's config again, after the next
+`hyprctl reload`. If the plugin is removed, the guard loads nothing and
+Omarchy's default volume keys come back. Re-running the install keeps the
+earlier answer and never adds the block twice. `make omarchy-uninstall` (or
+`install.sh --no-volume-keys`) removes the block and checks the config with
+`hyprctl configerrors`.
+
+Omarchy has no way for a plugin to declare keybindings, and runtime
+`hyprctl` binds don't survive a Hyprland reload. A guarded line in the user's
+own bindings file is what's left.
+
+For a chord instead, as in the macOS app's ⌃⌥↑/↓, add your own bindings:
 
 ```lua
 o.bind("CTRL + ALT + UP", "KEF volume up", "kef-now up", { repeating = true })
 o.bind("CTRL + ALT + DOWN", "KEF volume down", "kef-now down", { repeating = true })
-```
-
-…or take over the keyboard's volume keys outright (`o.rebind` replaces Omarchy's default binding):
-
-```lua
-o.rebind("XF86AudioRaiseVolume", "KEF volume up", "kef-now up", { locked = true, repeating = true })
-o.rebind("XF86AudioLowerVolume", "KEF volume down", "kef-now down", { locked = true, repeating = true })
-o.rebind("XF86AudioMute", "KEF mute", "kef-now mute", { locked = true })
 ```
 
 Holding a key doesn't flood the speaker: volume writes are coalesced to one
@@ -101,6 +123,7 @@ fvoska.kef-now/
 ├── Model.js        pure logic ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing
 ├── i18n/en.json    strings (other languages fall back to English)
 ├── bin/kef-now     hotkey helper
+├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
 └── tests/          node --test, using the macOS app's speaker fixtures
 ```
 
