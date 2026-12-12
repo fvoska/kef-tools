@@ -169,3 +169,60 @@ test("media keys go to the speaker only while it is the player", () => {
   assert.equal(M.mediaKeyOwner(true, true, "wifi", airplay, false), "")
   assert.equal(M.mediaKeyOwner(false, false, "wifi", airplay, false), "")
 })
+
+test("Music Assistant: discovery, URL check, player match", () => {
+  const line = '=;enp39s0;IPv4;503e;_mass._tcp;local;mass.local;192.168.1.84;8095;"server_id=503e" "base_url=http://192.168.1.84:8095" "name=Music Assistant (d5369777-music-assistant)"'
+  assert.deepEqual(M.parseMassAvahi(line + "\n" + line.replace("IPv4", "IPv6")),
+    [{ url: "http://192.168.1.84:8095", name: "Music Assistant (d5369777-music-assistant)" }])
+  assert.equal(M.isMassUrl("http://192.168.1.84:8095"), true)
+  assert.equal(M.isMassUrl("https://mass.local"), true)
+  assert.equal(M.isMassUrl("http://192.168.1.84:8095/api"), false)
+  assert.equal(M.isMassUrl("http://user:pw@host"), false)
+  assert.equal(M.isMassUrl("file:///etc/passwd"), false)
+
+  const kef = (id, type, state, ip = "192.168.1.22") =>
+    ({ player_id: id, type, name: id, available: true, playback_state: state, device_info: { identifiers: { ip_address: ip } } })
+  const players = [kef("ap1", "protocol", "idle"), kef("merged", "player", "idle"), kef("other", "player", "playing", "192.168.1.30")]
+  assert.equal(M.massMatchPlayer(players, "192.168.1.22").id, "merged")
+  players[0].playback_state = "playing"
+  assert.deepEqual(M.massMatchPlayer(players, "192.168.1.22"), { id: "ap1", name: "ap1", state: "playing" })
+  assert.equal(M.massMatchPlayer(players, "192.168.1.99"), null)
+  assert.equal(M.massMatchPlayer("nope", "192.168.1.22"), null)
+})
+
+test("the sender takes AirPlay transport only while it plays or is paused", () => {
+  const airplay = M.parseNowPlaying(fixture("player-data-airplay.json"))
+  const cast = M.parseNowPlaying(fixture("player-data-googlecast.json"))
+  const usb = M.parseNowPlaying(fixture("player-data-usb.json"))
+  assert.equal(M.senderTakesTransport("wifi", airplay, "playing"), true)
+  assert.equal(M.senderTakesTransport("wifi", airplay, "paused"), true)
+  assert.equal(M.senderTakesTransport("wifi", airplay, "idle"), false)
+  // Cast passes the speaker's controls on to the sender itself.
+  assert.equal(M.senderTakesTransport("wifi", cast, "playing"), false)
+  assert.equal(M.senderTakesTransport("usb", usb, "playing"), false)
+})
+
+test("a Home Assistant token pasted for Music Assistant is recognised", () => {
+  const jwt = (claims) => "e30." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".sig"
+  assert.equal(M.isHomeAssistantToken(jwt({ iss: "c19a", iat: 1, exp: 2 })), true)
+  assert.equal(M.isHomeAssistantToken(jwt({ sub: "u", jti: "t", username: "me", role: "admin", iss: "music-assistant", iat: 1, exp: 2 })), false)
+  assert.equal(M.isHomeAssistantToken("not-a-jwt"), false)
+  assert.equal(M.isHomeAssistantToken("a.!!!.c"), false)
+})
+
+test("Music Assistant: player list for Settings, and a picked player", () => {
+  const pl = (id, name, extra = {}) => ({ player_id: id, type: "player", name, available: true, playback_state: "idle",
+    device_info: { identifiers: { ip_address: extra.ip || "192.168.1.50" } }, ...extra })
+  const players = [
+    pl("roam", "Roam"),
+    pl("kef", "KEF LSX II LT", { ip: "192.168.1.22" }),
+    pl("ap_kef", "KEF (AirPlay)", { ip: "192.168.1.22", type: "protocol" }),
+    pl("move", "Move", { hide_in_ui: true }),
+    pl("denon", "Denon", { available: false }),
+  ]
+  assert.deepEqual(M.massPlayerOptions(players, "192.168.1.22").map(o => [o.id, o.matches]), [["kef", true], ["roam", false]])
+  assert.equal(M.massPickPlayer(players, "192.168.1.22", "").id, "kef")       // automatic
+  assert.equal(M.massPickPlayer(players, "192.168.1.22", "roam").id, "roam")  // picked
+  assert.equal(M.massPickPlayer(players, "192.168.1.22", "gone"), null)
+  assert.equal(M.massPickPlayer(players, "192.168.1.22", "denon"), null)      // unavailable
+})

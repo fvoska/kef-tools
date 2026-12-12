@@ -373,6 +373,127 @@ function parseAvahi(text) {
   return found
 }
 
+// ------------------------------------------------------------ Music Assistant
+//
+// The speaker can only `stop` an AirPlay stream, which the sender never hears
+// about. Music Assistant (and Roon) can pause it where it starts.
+
+// `avahi-browse -tpr _mass._tcp` → [{ url, name }]: Music Assistant servers.
+function parseMassAvahi(text) {
+  var found = []
+  var seen = {}
+  String(text || "").split("\n").forEach(function(line) {
+    var f = line.split(";")
+    if (f[0] !== "=" || f[2] !== "IPv4" || f.length < 10) return
+    var txt = f.slice(9).join(";")
+    var url = ((txt.match(/"base_url=([^"]*)"/) || [])[1] || "").replace(/\/+$/, "")
+    if (!url) url = "http://" + f[7] + ":" + f[8]
+    if (!isMassUrl(url) || seen[url]) return
+    seen[url] = true
+    var name = ((txt.match(/"name=([^"]*)"/) || [])[1] || "Music Assistant").slice(0, 80)
+    found.push({ url: url, name: name })
+  })
+  return found
+}
+
+// http(s)://host[:port], nothing else: no path, credentials or query.
+function isMassUrl(u) {
+  var m = String(u || "").match(/^https?:\/\/([A-Za-z0-9.-]{1,253})(:(\d{1,5}))?$/)
+  if (!m) return false
+  return !m[3] || (parseInt(m[3], 10) > 0 && parseInt(m[3], 10) < 65536)
+}
+
+function massPlayerIp(p) {
+  var info = (p && p.device_info) || {}
+  var ids = info.identifiers || {}
+  return String(ids.ip_address || info.ip_address || "")
+}
+
+// The Music Assistant player that is the speaker at `host`: matched by IP
+// address. Several can match (one per protocol, plus MA's merged player); a
+// playing one wins, then a paused one, then the merged (non-protocol) player.
+function massMatchPlayer(players, host) {
+  if (!Array.isArray(players) || !host) return null
+  var best = null
+  var bestRank = -1
+  players.forEach(function(p) {
+    if (!p || typeof p.player_id !== "string" || p.available === false || p.enabled === false) return
+    if (massPlayerIp(p) !== host) return
+    var state = String(p.playback_state || p.state || "")
+    var rank = (state === "playing" ? 4 : state === "paused" ? 2 : 0) + (p.type === "protocol" ? 0 : 1)
+    if (rank > bestRank) { best = p; bestRank = rank }
+  })
+  if (!best) return null
+  return {
+    id: best.player_id.slice(0, 200),
+    name: String(best.display_name || best.name || best.player_id).slice(0, 80),
+    state: String(best.playback_state || best.state || "idle").slice(0, 20)
+  }
+}
+
+// A Home Assistant long-lived token pasted by mistake: a JWT whose claims are
+// only iss/iat/exp. Music Assistant's own tokens also carry sub, jti, username...
+function isHomeAssistantToken(token) {
+  var parts = String(token || "").trim().split(".")
+  if (parts.length !== 3) return false
+  var claims = null
+  try {
+    var b = parts[1].replace(/-/g, "+").replace(/_/g, "/")
+    while (b.length % 4) b += "="
+    claims = JSON.parse(typeof Qt !== "undefined" ? Qt.atob(b) : Buffer.from(b, "base64").toString("utf8"))
+  } catch (e) { return false }
+  if (!claims || typeof claims !== "object") return false
+  var keys = Object.keys(claims).sort().join(",")
+  return keys === "exp,iat,iss"
+}
+
+function massPlayerSummary(p) {
+  return {
+    id: p.player_id.slice(0, 200),
+    name: String(p.display_name || p.name || p.player_id).slice(0, 80),
+    state: String(p.playback_state || p.state || "idle").slice(0, 20)
+  }
+}
+
+// The players to offer in Settings: Music Assistant's own players (not the
+// per-protocol ones it merges into them), available and not hidden, the one
+// at the speaker's address first, then by name. Capped at 100.
+function massPlayerOptions(players, host) {
+  if (!Array.isArray(players)) return []
+  var list = []
+  players.forEach(function(p) {
+    if (!p || typeof p.player_id !== "string" || p.available === false || p.enabled === false || p.hide_in_ui) return
+    if (p.type === "protocol") return
+    var o = massPlayerSummary(p)
+    o.matches = !!host && massPlayerIp(p) === host
+    list.push(o)
+  })
+  list.sort(function(a, b) { return (b.matches - a.matches) || a.name.localeCompare(b.name) })
+  return list.slice(0, 100)
+}
+
+// The player transport goes to: the one picked in Settings, else the match by
+// IP. A picked player that is gone gives null.
+function massPickPlayer(players, host, chosenId) {
+  if (!chosenId) return massMatchPlayer(players, host)
+  if (!Array.isArray(players)) return null
+  for (var i = 0; i < players.length; i++) {
+    var p = players[i]
+    if (p && p.player_id === chosenId && p.available !== false) return massPlayerSummary(p)
+  }
+  return null
+}
+
+// Whether a transport command should go to the sender (Music Assistant or
+// Roon) instead of the speaker: the speaker plays a network source without
+// controls of its own (AirPlay; Cast reports controls and passes them on), and
+// the sender's player for this speaker is playing or paused.
+function senderTakesTransport(source, np, senderState) {
+  if (sourceKind(source) !== "network") return false
+  if (np && np.controls) return false
+  return senderState === "playing" || senderState === "paused"
+}
+
 function decodeAvahi(s) {
   return String(s || "").replace(/\\(\d{3})/g, function(_, d) { return String.fromCharCode(parseInt(d, 10)) })
 }
@@ -408,6 +529,9 @@ if (typeof module !== "undefined") {
     muteHeldBySource: muteHeldBySource, formatTime: formatTime,
     clampStep: clampStep, stepVolume: stepVolume, limitRange: limitRange, clampToLimits: clampToLimits,
     mediaKeyOwner: mediaKeyOwner,
+    parseMassAvahi: parseMassAvahi, isMassUrl: isMassUrl, massMatchPlayer: massMatchPlayer,
+    senderTakesTransport: senderTakesTransport, isHomeAssistantToken: isHomeAssistantToken,
+    massPlayerOptions: massPlayerOptions, massPickPlayer: massPickPlayer,
     parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost,
     cliampBusName: cliampBusName, isCliampBusName: isCliampBusName, isWiredInput: isWiredInput,
     resolvePlayback: resolvePlayback, safeArtUrl: safeArtUrl, cliampStation: cliampStation

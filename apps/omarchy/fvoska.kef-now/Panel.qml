@@ -47,6 +47,86 @@ Panel {
   // "player" or "settings"
   property string page: "player"
   property bool logCopied: false
+  // Settings sections that are open; Speaker and General start open. Kept while the shell runs.
+  property var openSections: ({ speaker: true, general: true })
+  function toggleSection(key) {
+    var next = Object.assign({}, openSections)
+    next[key] = !next[key]
+    openSections = next
+    // Opening Music Assistant refreshes its player list and status.
+    if (key === "mass" && next[key] && hasService) kef.massCheck()
+  }
+  onPageChanged: if (page === "settings" && openSections.mass && hasService) kef.massCheck()
+
+  // Music Assistant players for the dropdown: automatic first, then MA's players.
+  readonly property var massOptions: {
+    if (!hasService) return []
+    var auto = kef.massPlayerId === "" && kef.massPlayerName !== ""
+      ? strings.t("mass.autoNamed").arg(kef.massPlayerName) : strings.t("mass.auto")
+    var out = [{ value: "", label: auto }]
+    var known = false
+    kef.massPlayers.forEach(function(p) {
+      if (p.id === kef.massPlayerId) known = true
+      out.push({ value: p.id, label: p.matches ? strings.t("mass.thisSpeaker").arg(p.name) : p.name })
+    })
+    if (kef.massPlayerId !== "" && !known) out.push({ value: kef.massPlayerId, label: strings.t("mass.gonePlayer") })
+    return out
+  }
+  // Room under the header: the card's limit, less its padding, the header and the gap.
+  readonly property real bodyMaxHeight: Math.max(Style.space(120),
+    Math.min(Style.space(620), panel.availableCardHeight > 0 ? panel.availableCardHeight : Style.space(620))
+      - panel.verticalContentInset - (panel.loadedContent ? panel.loadedContent.heroHeight : 0) - Style.space(12))
+  property bool massDiscovering: false
+  property string massError: ""
+  property bool massSaved: false
+  Timer { id: massSavedTimer; interval: 2000; onTriggered: root.massSaved = false }
+
+  function massStatusText() {
+    if (!hasService) return ""
+    if (kef.massUrl === "" || kef.massToken === "") return strings.t("mass.off")
+    switch (kef.massStatus) {
+    case "checking": return strings.t("mass.checking")
+    case "ok": return strings.t("mass.ok").arg(kef.massPlayerName)
+    case "noPlayer": return strings.t("mass.noPlayer")
+    case "chosenGone": return strings.t("mass.chosenGone")
+    case "keyring": return strings.t("mass.keyring")
+    case "auth": return strings.t("mass.auth")
+    case "haToken": return strings.t("mass.haToken")
+    case "unreachable": return strings.t("mass.unreachable")
+    }
+    return ""
+  }
+
+  // The fields live in the card's lazily loaded content, out of reach from
+  // here, so they pass their text in; true means saved (the fields then clear).
+  function saveMass(urlText, tokenText) {
+    var url = String(urlText || "").trim() !== "" ? urlText : kef.massUrl
+    if (!kef.setMassUrl(url)) { massError = strings.t("mass.badUrl"); return false }
+    massError = ""
+    if (String(tokenText || "").trim() !== "") kef.setMassToken(tokenText)
+    // A token alone does nothing: say so rather than show "Not set up".
+    if (kef.massUrl === "") massError = strings.t("mass.needUrl")
+    massSaved = true
+    massSavedTimer.restart()
+    return true
+  }
+  // Set by "Find"; the address field picks it up.
+  property string massFoundUrl: ""
+
+  Process {
+    id: massDiscoverProc
+    command: ["avahi-browse", "-tpr", "_mass._tcp"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var found = Model.parseMassAvahi(String(text || "").slice(0, 256 * 1024))
+        root.massFoundUrl = ""
+        if (found.length > 0) root.massFoundUrl = found[0].url
+        else root.massError = strings.t("mass.notFound")
+      }
+    }
+    onExited: root.massDiscovering = false
+  }
   Timer { id: logCopiedTimer; interval: 2000; onTriggered: root.logCopied = false }
 
   property bool countsDown: false
@@ -189,7 +269,8 @@ Panel {
       id: keys
       anchors.fill: parent
       implicitHeight: column.implicitHeight
-      blocked: hostField.activeFocus
+      readonly property real heroHeight: hero.height
+      blocked: hostField.activeFocus || massUrlField.activeFocus || massTokenField.activeFocus
       onCloseRequested: root.close()
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onMoveRequested: function(dx, dy) {
@@ -269,6 +350,30 @@ Panel {
             }
           }
         }
+
+        // Everything under the header scrolls once the card reaches its height
+        // limit (620, or the screen): the header stays put.
+        Flickable {
+          id: body
+          width: parent.width
+          height: Math.min(bodyColumn.implicitHeight, root.bodyMaxHeight)
+          contentWidth: width
+          contentHeight: bodyColumn.implicitHeight
+          clip: true
+          boundsBehavior: Flickable.StopAtBounds
+          interactive: contentHeight > height
+          ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+          // A new page starts at its top.
+          Connections {
+            target: root
+            function onPageChanged() { body.contentY = 0 }
+          }
+
+          Column {
+            id: bodyColumn
+            width: body.width - (body.interactive ? Style.space(10) : 0)
+            spacing: Style.space(12)
 
         // ---------------- no service
 
@@ -626,267 +731,373 @@ Panel {
           width: parent.width
           spacing: Style.space(10)
 
-          PanelSectionHeader {
-            text: strings.t("settings.speaker")
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-          }
+          SettingsSection {
+            key: "speaker"
+            title: strings.t("settings.speaker")
+            // Setting up a speaker needs this open.
+            forceOpen: root.setupNeeded
 
-          PlainLabel {
-            width: parent.width
-            visible: root.setupNeeded
-            wrapMode: Text.Wrap
-            text: strings.t("setup.body")
-            color: root.dim
-          }
+            PlainLabel {
+              width: parent.width
+              visible: root.setupNeeded
+              wrapMode: Text.Wrap
+              text: strings.t("setup.body")
+              color: root.dim
+            }
 
-          Repeater {
-            model: root.discovered
+            Repeater {
+              model: root.discovered
 
-            BorderSurface {
-              id: speakerRow
-              required property var modelData
-              readonly property bool current: root.kef && root.kef.host === modelData.host
-              width: settingsPage.width
-              height: speakerInner.implicitHeight + Style.space(12)
-              radius: Style.spacing.labelGap
-              color: current ? root.selectedFill : (rowMouse.containsMouse ? root.hoverFill : "transparent")
-              borderSpec: current ? Border.controlSpec("normal", root.foreground, Commons.Color.accent) : Border.none()
+              BorderSurface {
+                id: speakerRow
+                required property var modelData
+                readonly property bool current: root.kef && root.kef.host === modelData.host
+                width: settingsPage.width
+                height: speakerInner.implicitHeight + Style.space(12)
+                radius: Style.spacing.labelGap
+                color: current ? root.selectedFill : (rowMouse.containsMouse ? root.hoverFill : "transparent")
+                borderSpec: current ? Border.controlSpec("normal", root.foreground, Commons.Color.accent) : Border.none()
 
-              Row {
-                id: speakerInner
-                anchors.verticalCenter: parent.verticalCenter
-                x: Style.space(8)
-                width: parent.width - Style.space(16)
-                spacing: Style.space(8)
-                PlainLabel {
+                Row {
+                  id: speakerInner
                   anchors.verticalCenter: parent.verticalCenter
-                  text: "\u{F04C3}"
-                  font.pixelSize: Style.font.icon
-                }
-                Column {
-                  width: parent.width - Style.space(48)
-                  PlainLabel { width: parent.width; text: speakerRow.modelData.name; wrapMode: Text.Wrap; font.bold: speakerRow.current }
+                  x: Style.space(8)
+                  width: parent.width - Style.space(16)
+                  spacing: Style.space(8)
                   PlainLabel {
-                    width: parent.width
-                    text: speakerRow.modelData.model + " · " + speakerRow.modelData.host
-                    color: root.dim
-                    font.pixelSize: Style.font.caption
-                    wrapMode: Text.Wrap
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "\u{F04C3}"
+                    font.pixelSize: Style.font.icon
+                  }
+                  Column {
+                    width: parent.width - Style.space(48)
+                    PlainLabel { width: parent.width; text: speakerRow.modelData.name; wrapMode: Text.Wrap; font.bold: speakerRow.current }
+                    PlainLabel {
+                      width: parent.width
+                      text: speakerRow.modelData.model + " · " + speakerRow.modelData.host
+                      color: root.dim
+                      font.pixelSize: Style.font.caption
+                      wrapMode: Text.Wrap
+                    }
+                  }
+                  PlainLabel {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: speakerRow.current
+                    text: "\u{F012C}"
                   }
                 }
-                PlainLabel {
-                  anchors.verticalCenter: parent.verticalCenter
-                  visible: speakerRow.current
-                  text: "\u{F012C}"
+
+                MouseArea {
+                  id: rowMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.useHost(speakerRow.modelData.host)
                 }
               }
+            }
 
-              MouseArea {
-                id: rowMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.useHost(speakerRow.modelData.host)
+            // Address, Search and Use on one row.
+            Row {
+              width: parent.width
+              spacing: Style.space(8)
+              TextField {
+                id: hostField
+                width: parent.width - searchButton.width - useButton.width - parent.spacing * 2
+                placeholderText: root.kef && root.kef.host !== "" ? root.kef.host : strings.t("settings.hostPlaceholder")
+                foreground: root.foreground
+                onAccepted: root.useHost(text)
+                Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
+              }
+              Button {
+                id: searchButton
+                text: root.discovering ? strings.t("discovery.searchingShort") : strings.t("discovery.search")
+                iconText: "\u{F0349}"
+                foreground: root.foreground
+                bordered: true
+                enabled: !root.discovering
+                onClicked: root.discover()
+              }
+              Button {
+                id: useButton
+                text: strings.t("settings.use")
+                foreground: root.foreground
+                bordered: true
+                enabled: hostField.text.trim() !== ""
+                onClicked: root.useHost(hostField.text)
               }
             }
-          }
 
-          Row {
-            width: parent.width
-            spacing: Style.space(8)
             PlainLabel {
-              anchors.verticalCenter: parent.verticalCenter
-              width: parent.width - searchButton.width - parent.spacing
+              width: parent.width
               wrapMode: Text.Wrap
               color: root.dim
               font.pixelSize: Style.font.caption
               text: root.discovering ? strings.t("discovery.searching")
                 : (root.discovered.length === 0 ? strings.t("discovery.none") : "")
-            }
-            Button {
-              id: searchButton
-              text: root.discovering ? strings.t("discovery.searchingShort") : strings.t("discovery.search")
-              iconText: "\u{F0349}"
-              foreground: root.foreground
-              bordered: true
-              enabled: !root.discovering
-              onClicked: root.discover()
-            }
-          }
-
-          Row {
-            width: parent.width
-            spacing: Style.space(8)
-            TextField {
-              id: hostField
-              width: parent.width - useButton.width - parent.spacing
-              placeholderText: root.kef && root.kef.host !== "" ? root.kef.host : strings.t("settings.hostPlaceholder")
-              foreground: root.foreground
-              onAccepted: root.useHost(text)
-              Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
-            }
-            Button {
-              id: useButton
-              text: strings.t("settings.use")
-              foreground: root.foreground
-              bordered: true
-              enabled: hostField.text.trim() !== ""
-              onClicked: root.useHost(hostField.text)
-            }
-          }
-
-          PlainLabel {
-            width: parent.width
-            wrapMode: Text.Wrap
-            visible: root.hostError !== ""
-            text: root.hostError
-            color: root.urgent
-            font.pixelSize: Style.font.caption
-          }
-
-          PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
-
-          Item {
-            visible: !root.setupNeeded
-            width: parent.width
-            implicitHeight: Math.max(barCoverText.implicitHeight, barCoverSwitch.implicitHeight)
-
-            Column {
-              id: barCoverText
-              anchors.left: parent.left
-              anchors.right: barCoverSwitch.left
-              anchors.rightMargin: Style.space(10)
-              anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.space(2)
-              PlainLabel { width: parent.width; text: strings.t("settings.barCover"); wrapMode: Text.Wrap }
-              PlainLabel {
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: strings.t("settings.barCoverHint")
-                color: root.dim
-                font.pixelSize: Style.font.caption
-              }
+              visible: text !== ""
             }
 
-            ToggleSwitch {
-              id: barCoverSwitch
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              checked: root.kef ? root.kef.barCoverEnabled : true
-              foreground: root.foreground
-              onToggled: root.kef.setBarCoverEnabled(!root.kef.barCoverEnabled)
-            }
-          }
-
-          Item {
-            visible: !root.setupNeeded
-            width: parent.width
-            implicitHeight: Math.max(cliampText.implicitHeight, cliampSwitch.implicitHeight)
-
-            Column {
-              id: cliampText
-              anchors.left: parent.left
-              anchors.right: cliampSwitch.left
-              anchors.rightMargin: Style.space(10)
-              anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.space(2)
-              PlainLabel { width: parent.width; text: strings.t("settings.cliamp"); wrapMode: Text.Wrap }
-              PlainLabel {
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: strings.t("settings.cliampHint")
-                color: root.dim
-                font.pixelSize: Style.font.caption
-              }
-            }
-
-            ToggleSwitch {
-              id: cliampSwitch
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              checked: root.kef ? root.kef.cliampEnabled : true
-              foreground: root.foreground
-              onToggled: root.kef.setCliampEnabled(!root.kef.cliampEnabled)
+            PlainLabel {
+              width: parent.width
+              wrapMode: Text.Wrap
+              visible: root.hostError !== ""
+              text: root.hostError
+              color: root.urgent
+              font.pixelSize: Style.font.caption
             }
           }
 
           PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
 
-          PanelSectionHeader {
+          SettingsSection {
+            key: "general"
+            title: strings.t("settings.general")
             visible: !root.setupNeeded
-            text: strings.t("settings.step")
-            foreground: root.foreground
-            fontFamily: root.fontFamily
+
+            Item {
+              visible: !root.setupNeeded
+              width: parent.width
+              implicitHeight: Math.max(barCoverText.implicitHeight, barCoverSwitch.implicitHeight)
+
+              Column {
+                id: barCoverText
+                anchors.left: parent.left
+                anchors.right: barCoverSwitch.left
+                anchors.rightMargin: Style.space(10)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Style.space(2)
+                PlainLabel { width: parent.width; text: strings.t("settings.barCover"); wrapMode: Text.Wrap }
+                PlainLabel {
+                  width: parent.width
+                  wrapMode: Text.Wrap
+                  text: strings.t("settings.barCoverHint")
+                  color: root.dim
+                  font.pixelSize: Style.font.caption
+                }
+              }
+
+              ToggleSwitch {
+                id: barCoverSwitch
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                checked: root.kef ? root.kef.barCoverEnabled : true
+                foreground: root.foreground
+                onToggled: root.kef.setBarCoverEnabled(!root.kef.barCoverEnabled)
+              }
+            }
+
+            Item {
+              visible: !root.setupNeeded
+              width: parent.width
+              implicitHeight: Math.max(cliampText.implicitHeight, cliampSwitch.implicitHeight)
+
+              Column {
+                id: cliampText
+                anchors.left: parent.left
+                anchors.right: cliampSwitch.left
+                anchors.rightMargin: Style.space(10)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Style.space(2)
+                PlainLabel { width: parent.width; text: strings.t("settings.cliamp"); wrapMode: Text.Wrap }
+                PlainLabel {
+                  width: parent.width
+                  wrapMode: Text.Wrap
+                  text: strings.t("settings.cliampHint")
+                  color: root.dim
+                  font.pixelSize: Style.font.caption
+                }
+              }
+
+              ToggleSwitch {
+                id: cliampSwitch
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                checked: root.kef ? root.kef.cliampEnabled : true
+                foreground: root.foreground
+                onToggled: root.kef.setCliampEnabled(!root.kef.cliampEnabled)
+              }
+            }
+
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              text: strings.t("settings.step")
+            }
+
+            ButtonGroup {
+              visible: !root.setupNeeded
+              width: parent.width
+              options: ["1", "2", "3", "5", "10"]
+              value: root.kef ? String(root.kef.volumeStep) : "2"
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              focusable: false
+              onChanged: function(v) { root.kef.setVolumeStep(parseInt(v, 10)) }
+            }
+
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: strings.t("settings.stepHint")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: strings.t("settings.keys")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
           }
 
-          ButtonGroup {
-            visible: !root.setupNeeded
-            width: parent.width
-            options: ["1", "2", "3", "5", "10"]
-            value: root.kef ? String(root.kef.volumeStep) : "2"
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            focusable: false
-            onChanged: function(v) { root.kef.setVolumeStep(parseInt(v, 10)) }
-          }
+          PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
 
-          PlainLabel {
+          SettingsSection {
+            key: "mass"
+            title: strings.t("mass.title")
             visible: !root.setupNeeded
-            width: parent.width
-            wrapMode: Text.Wrap
-            text: strings.t("settings.stepHint")
-            color: root.dim
-            font.pixelSize: Style.font.caption
-          }
 
-          PlainLabel {
-            visible: !root.setupNeeded
-            width: parent.width
-            wrapMode: Text.Wrap
-            text: strings.t("settings.keys")
-            color: root.dim
-            font.pixelSize: Style.font.caption
-          }
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: strings.t("mass.hint")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
 
-          // ---------------- log (shown during setup too: that's when it helps most)
+            Row {
+              visible: !root.setupNeeded
+              width: parent.width
+              spacing: Style.space(8)
+              TextField {
+                id: massUrlField
+                width: parent.width - massFindButton.width - parent.spacing
+                placeholderText: root.kef && root.kef.massUrl !== "" ? root.kef.massUrl : "http://homeassistant.local:8095"
+                foreground: root.foreground
+                onAccepted: massSaveButton.save()
+                Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
+                Connections {
+                  target: root
+                  function onMassFoundUrlChanged() { if (root.massFoundUrl !== "") massUrlField.text = root.massFoundUrl }
+                }
+              }
+              Button {
+                id: massFindButton
+                text: root.massDiscovering ? strings.t("discovery.searchingShort") : strings.t("mass.find")
+                iconText: "\u{F0349}"
+                foreground: root.foreground
+                bordered: true
+                enabled: !root.massDiscovering
+                onClicked: { root.massError = ""; root.massDiscovering = true; massDiscoverProc.running = true }
+              }
+            }
+
+            Row {
+              visible: !root.setupNeeded
+              width: parent.width
+              spacing: Style.space(8)
+              TextField {
+                id: massTokenField
+                width: parent.width - massSaveButton.width - parent.spacing
+                password: true
+                placeholderText: root.kef && root.kef.massToken !== "" ? strings.t("mass.tokenSet") : strings.t("mass.tokenPlaceholder")
+                foreground: root.foreground
+                onAccepted: massSaveButton.save()
+                Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
+              }
+              Button {
+                id: massSaveButton
+                function save() {
+                  if (root.saveMass(massUrlField.text, massTokenField.text)) { massUrlField.text = ""; massTokenField.text = "" }
+                }
+                text: root.massSaved ? strings.t("mass.saved") : strings.t("mass.save")
+                foreground: root.foreground
+                bordered: true
+                enabled: massUrlField.text.trim() !== "" || massTokenField.text.trim() !== ""
+                onClicked: save()
+              }
+            }
+
+            Dropdown {
+              id: massPlayerDropdown
+              visible: !root.setupNeeded && root.kef && root.kef.massUrl !== "" && root.kef.massToken !== ""
+              width: parent.width
+              label: strings.t("mass.player")
+              options: root.massOptions
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onChanged: function(v) { root.kef.setMassPlayer(v) }
+              onPopupOpenChanged: if (!popupOpen && panel.loadedContent) panel.loadedContent.forceActiveFocus()
+              // Picking assigns `value` directly; keep it following the saved choice.
+              Binding {
+                target: massPlayerDropdown
+                property: "value"
+                value: root.kef ? root.kef.massPlayerId : ""
+              }
+            }
+
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: root.massError !== "" ? root.massError : root.massStatusText()
+              color: root.massError !== "" || (root.kef && (root.kef.massStatus === "auth" || root.kef.massStatus === "haToken" || root.kef.massStatus === "unreachable" || root.kef.massStatus === "chosenGone" || root.kef.massStatus === "keyring")) ? root.urgent : root.dim
+              font.pixelSize: Style.font.caption
+            }
+
+            Button {
+              visible: !root.setupNeeded && root.kef && (root.kef.massUrl !== "" || root.kef.massToken !== "")
+              text: strings.t("mass.remove")
+              foreground: root.foreground
+              bordered: true
+              onClicked: { root.kef.setMassUrl(""); root.kef.setMassToken(""); root.massError = "" }
+            }
+          }
 
           PanelSeparator { width: parent.width; foreground: root.foreground }
 
-          PanelSectionHeader {
-            text: strings.t("settings.log")
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-          }
+          // Shown during setup too: that is when the log helps most.
+          SettingsSection {
+            key: "log"
+            title: strings.t("settings.log")
 
-          Row {
-            spacing: Style.space(8)
-            Button {
-              text: strings.t("settings.logOpen")
-              iconText: "\u{F0219}"  // md-file_document
-              foreground: root.foreground
-              bordered: true
-              enabled: root.hasService
-              onClicked: root.kef.openLog()
+            Row {
+              spacing: Style.space(8)
+              Button {
+                text: strings.t("settings.logOpen")
+                iconText: "\u{F0219}"  // md-file_document
+                foreground: root.foreground
+                bordered: true
+                enabled: root.hasService
+                onClicked: root.kef.openLog()
+              }
+              Button {
+                text: root.logCopied ? strings.t("settings.logCopied") : strings.t("settings.logCopy")
+                iconText: root.logCopied ? "\u{F012C}" : "\u{F018F}"  // md-check / md-content_copy
+                foreground: root.foreground
+                bordered: true
+                enabled: root.hasService
+                onClicked: { root.kef.copyLog(); root.logCopied = true; logCopiedTimer.restart() }
+              }
             }
-            Button {
-              text: root.logCopied ? strings.t("settings.logCopied") : strings.t("settings.logCopy")
-              iconText: root.logCopied ? "\u{F012C}" : "\u{F018F}"  // md-check / md-content_copy
-              foreground: root.foreground
-              bordered: true
-              enabled: root.hasService
-              onClicked: { root.kef.copyLog(); root.logCopied = true; logCopiedTimer.restart() }
-            }
-          }
 
-          PlainLabel {
-            width: parent.width
-            wrapMode: Text.Wrap
-            text: strings.t("settings.logHint").arg(root.hasService ? root.kef.logPath : "")
-            color: root.dim
-            font.pixelSize: Style.font.caption
+            PlainLabel {
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: strings.t("settings.logHint").arg(root.hasService ? root.kef.logPath : "")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
           }
         }
+        }  // bodyColumn
+        }  // body
       }
     }
   }
@@ -913,6 +1124,57 @@ Panel {
   }
 
   function ready() { return hasService && kef.ready }
+
+  // A settings section: a header that opens and closes it, then its rows.
+  component SettingsSection: Column {
+    id: section
+    property string key: ""
+    property string title: ""
+    property bool forceOpen: false
+    readonly property bool expanded: forceOpen || root.openSections[key] === true
+    default property alias rows: sectionBody.data
+    width: parent ? parent.width : 0
+    spacing: Style.space(10)
+
+    Item {
+      width: parent.width
+      implicitHeight: sectionHeader.implicitHeight + Style.space(6)
+
+      Row {
+        id: sectionHeader
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Style.space(6)
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          textFormat: Text.PlainText
+          text: section.expanded ? "\u{F0140}" : (Commons.I18n.rightToLeft ? "\u{F0141}" : "\u{F0142}")  // md-chevron_down / left / right
+          color: Qt.darker(root.foreground, 1.4)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.body
+        }
+        PanelSectionHeader {
+          anchors.verticalCenter: parent.verticalCenter
+          text: section.title
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+        }
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        enabled: !section.forceOpen
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: root.toggleSection(section.key)
+      }
+    }
+
+    Column {
+      id: sectionBody
+      visible: section.expanded
+      width: parent.width
+      spacing: Style.space(10)
+    }
+  }
 
   component PlainLabel: Text {
     textFormat: Text.PlainText

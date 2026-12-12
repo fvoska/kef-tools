@@ -36,6 +36,10 @@ watches the file, so hand edits apply straight away:
 icon for the playing track's cover, as the macOS menu bar does. The speaker
 mark stays until the cover has loaded, and comes back when playback stops.
 
+Settings is grouped into sections that open and close: Speaker and General
+(open by default), then Music Assistant and Log. Speaker can't be closed while
+no speaker is set.
+
 `limitMin` / `limitMax` (-1 = off) are the optional volume limits from the
 macOS app. The slider, the wheel and the hotkeys stop at them. They have no UI
 yet; edit the file and the service picks it up.
@@ -152,6 +156,33 @@ every 100 ms, newest value wins.
 
 The underlying IPC is `omarchy-shell kef-now <volumeUp|volumeDown|mute|playPause|next|previous|power|setVolume N|seek S|status|reload>`.
 `omarchy-shell fvoska.kef-now <open|close|toggle>` drives the card.
+
+## Music Assistant (AirPlay pause)
+
+Over AirPlay the speaker can only `stop`: it drops the stream, and the sender
+(Music Assistant, Roon) never hears of it, so it keeps showing "playing". With
+Music Assistant set up (Settings → Music Assistant), play/pause, next and
+previous on an AirPlay stream go to Music Assistant instead, which really
+pauses, resumes and skips.
+
+- By default the plugin finds Music Assistant's player for the speaker by its
+  IP address. Settings → Music Assistant → Player can pick another of Music
+  Assistant's players instead (`musicAssistant.player` in `settings.json`).
+  If that player isn't playing or paused (or Music Assistant can't be
+  reached), the buttons fall back to the speaker's own `stop`.
+- It asks Music Assistant only when a button or media key is pressed, and when
+  Settings shows the status: no polling.
+- Address: "Find" looks for `_mass._tcp` on the network, or type it
+  (`http://host:8095`). Saved in `settings.json` as `musicAssistant.url`.
+- Token: in Music Assistant, profile → Security → Long-lived access tokens →
+  Create new token. It's kept in the desktop keyring (the Secret Service:
+  gnome-keyring on Omarchy) as "KEF Now: Music Assistant token", never in a
+  file, so `settings.json` stays safe to share. A token from an older version
+  (`~/.config/kef-now/music-assistant.token`) is moved into the keyring and the
+  file deleted. If no keyring is reachable, Settings says so; there is no
+  plain-text fallback. To look at or delete it by hand:
+  `secret-tool lookup service kef-now key music-assistant-token`,
+  `secret-tool clear service kef-now key music-assistant-token`.
 
 ## Log
 

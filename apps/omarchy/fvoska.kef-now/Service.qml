@@ -75,7 +75,8 @@ Item {
     command: ["mkdir", "-p", root.configDir]
     onExited: settingsFile.setText(JSON.stringify({
       host: root.host, volumeStep: root.volumeStep, limitMin: root.limitMin, limitMax: root.limitMax,
-      cliamp: root.cliampEnabled, barCover: root.barCoverEnabled
+      cliamp: root.cliampEnabled, barCover: root.barCoverEnabled,
+      musicAssistant: { url: root.massUrl, player: root.massPlayerId }
     }, null, 2) + "\n")
   }
 
@@ -102,6 +103,10 @@ Item {
     log("info", "settings: step " + volumeStep + ", limits " + limitMin + ".." + limitMax
       + ", cliamp " + (cliampEnabled ? "on" : "off") + ", bar cover " + (s.barCover !== false ? "on" : "off"))
     barCoverEnabled = s.barCover !== false
+    var mu = s.musicAssistant && typeof s.musicAssistant.url === "string" ? s.musicAssistant.url.trim().replace(/\/+$/, "") : ""
+    massUrl = Model.isMassUrl(mu) ? mu : ""
+    var mp = s.musicAssistant && typeof s.musicAssistant.player === "string" ? s.musicAssistant.player.slice(0, 200) : ""
+    if (mp !== massPlayerId) { massPlayerId = mp; massCheck() }
     settingsLoaded = true
     if (h !== host) {
       log("info", "speaker " + (h || "(none)"))
@@ -109,7 +114,7 @@ Item {
     }
   }
 
-  onHostChanged: restart()
+  onHostChanged: { restart(); massCheck() }
 
   // ------------------------------------------------------------ log
 
@@ -235,7 +240,9 @@ Item {
   readonly property bool muteHeldBySource: Model.muteHeldBySource(muted, nowPlaying)
   readonly property bool isPhysicalInput: Model.isPhysicalInput(nowPlaying)
   readonly property bool playing: nowPlaying.state === "playing"
-  readonly property var transport: Model.transport(nowPlaying)
+  readonly property var transport: massConfigured && Model.sourceKind(source) === "network" && !(nowPlaying && nowPlaying.controls)
+    ? { previous: true, next: true, playPause: true, hint: "" }
+    : Model.transport(nowPlaying)
   readonly property var availableSources: Model.availableSources(source)
   readonly property string ledColor: Model.ledColor(source, standby, nowPlaying.serviceID)
 
@@ -508,21 +515,255 @@ Item {
   }
   onLastErrorChanged: if (lastError !== "") log("error", "shown in the card: " + lastError)
 
+  // Each goes to cliamp while it feeds the speaker, else to the sender (Music
+  // Assistant) while it plays to the speaker over AirPlay, else to the speaker.
   function playPause() {
-    log("info", "play/pause -> " + (fromCliamp ? "cliamp" : "speaker (" + (transport.playPause ? Model.playPauseCommand(nowPlaying) : "not available") + ")"))
-    if (fromCliamp) { if (cliampPlayer.canTogglePlaying) cliampPlayer.togglePlaying(); return }
-    if (!transport.playPause) return
-    write(Model.paths.playerControl, "activate", Model.control(Model.playPauseCommand(nowPlaying)), false)
+    if (fromCliamp) { log("info", "play/pause -> cliamp"); if (cliampPlayer.canTogglePlaying) cliampPlayer.togglePlaying(); return }
+    viaSender("play_pause", function() {
+      var t = Model.transport(nowPlaying)
+      log("info", "play/pause -> speaker (" + (t.playPause ? Model.playPauseCommand(nowPlaying) : "not available") + ")")
+      if (t.playPause) write(Model.paths.playerControl, "activate", Model.control(Model.playPauseCommand(nowPlaying)), false)
+    })
   }
   function next() {
-    log("info", "next -> " + (fromCliamp ? "cliamp" : "speaker" + (transport.next ? "" : " (not available)")))
-    if (fromCliamp) { if (cliampPlayer.canGoNext) cliampPlayer.next(); return }
-    if (transport.next) write(Model.paths.playerControl, "activate", Model.control("next"), false)
+    if (fromCliamp) { log("info", "next -> cliamp"); if (cliampPlayer.canGoNext) cliampPlayer.next(); return }
+    viaSender("next", function() {
+      var t = Model.transport(nowPlaying)
+      log("info", "next -> speaker" + (t.next ? "" : " (not available)"))
+      if (t.next) write(Model.paths.playerControl, "activate", Model.control("next"), false)
+    })
   }
   function previous() {
-    log("info", "previous -> " + (fromCliamp ? "cliamp" : "speaker" + (transport.previous ? "" : " (not available)")))
-    if (fromCliamp) { if (cliampPlayer.canGoPrevious) cliampPlayer.previous(); return }
-    if (transport.previous) write(Model.paths.playerControl, "activate", Model.control("previous"), false)
+    if (fromCliamp) { log("info", "previous -> cliamp"); if (cliampPlayer.canGoPrevious) cliampPlayer.previous(); return }
+    viaSender("previous", function() {
+      var t = Model.transport(nowPlaying)
+      log("info", "previous -> speaker" + (t.previous ? "" : " (not available)"))
+      if (t.previous) write(Model.paths.playerControl, "activate", Model.control("previous"), false)
+    })
+  }
+
+  // ------------------------------------------------------------ secrets
+  //
+  // Tokens live in the desktop keyring: the Secret Service (gnome-keyring on
+  // Omarchy), through libsecret's secret-tool, under service=kef-now and a
+  // key per secret. A secret goes to secret-tool through the environment of
+  // its own process, never on a command line (which other users can read in
+  // ps). Nothing falls back to a plain file.
+
+  // KEF_NOW_SECRET_SERVICE gives tests their own keyring entries.
+  readonly property string secretService: Quickshell.env("KEF_NOW_SECRET_SERVICE") || "kef-now"
+
+  Component {
+    id: secretProcess
+    Process {
+      id: proc
+      property var finish: null
+      property int exitCode: -1
+      property bool exited: false
+      property bool outDone: false
+      function settle() {
+        if (!exited || !outDone || !finish) return
+        var f = finish
+        finish = null
+        f(exitCode, String(out.text || ""))
+        proc.destroy()
+      }
+      stdout: StdioCollector { id: out; waitForEnd: true; onStreamFinished: { proc.outDone = true; proc.settle() } }
+      onExited: function(code) { proc.exitCode = code; proc.exited = true; proc.settle() }
+    }
+  }
+
+  function secretRun(command, env, cb) {
+    var p = secretProcess.createObject(root, { command: command, environment: env || {} })
+    if (!p) { cb(-1, ""); return }
+    p.finish = cb
+    p.running = true
+  }
+
+  // cb(ok, value): ok is false when the keyring couldn't be asked; a missing
+  // secret is ok with "".
+  function secretGet(key, cb) {
+    secretRun(["secret-tool", "lookup", "service", secretService, "key", key], {}, function(code, text) {
+      // secret-tool lookup exits 1 both for "not found" and for errors.
+      cb(code === 0 || code === 1, code === 0 ? text.trim().slice(0, 4096) : "")
+    })
+  }
+
+  function secretSet(key, label, value, cb) {
+    secretRun(["sh", "-c", "printf %s \"$KEF_NOW_SECRET\" | secret-tool store --label=\"$1\" service \"$3\" key \"$2\"",
+               "kef-now", label, key, secretService], { KEF_NOW_SECRET: value }, function(code) { cb(code === 0) })
+  }
+
+  function secretClear(key, cb) {
+    secretRun(["secret-tool", "clear", "service", secretService, "key", key], {}, function(code) { cb(code === 0) })
+  }
+
+  // ------------------------------------------------------------ Music Assistant
+  //
+  // The speaker can only `stop` AirPlay, and the sender never hears of it, so
+  // it carries on showing "playing". With Music Assistant set up, transport on
+  // AirPlay goes to MA's player for this speaker (matched by IP) instead, asked
+  // for at the press: no polling. The token lives in its own file, readable
+  // only by the user, so settings.json stays safe to share.
+
+  property string massUrl: ""
+  property string massToken: ""
+  readonly property string massTokenPath: configDir + "/music-assistant.token"
+  readonly property bool massConfigured: massUrl !== "" && massToken !== ""
+  // "" (not set up) | checking | ok | noPlayer | chosenGone | auth | haToken | unreachable | keyring
+  property string massStatus: ""
+  property string massPlayerName: ""
+  // The Music Assistant player transport goes to; "" = matched by IP.
+  property string massPlayerId: ""
+  // Music Assistant's players, for the choice in Settings: [{ id, name, state, matches }].
+  property var massPlayers: []
+  property int massGeneration: 0
+
+  onMassUrlChanged: massCheck()
+  onMassTokenChanged: massCheck()
+
+  // Before the keyring: the token sat in this 0600 file. Read once to move it
+  // into the keyring, then deleted.
+  FileView {
+    id: legacyTokenFile
+    // Only once the keyring has no token: a path makes FileView load by itself.
+    path: root.legacyTokenWanted ? root.massTokenPath : ""
+    printErrors: false
+    blockLoading: false
+    onLoaded: root.migrateMassToken(String(text() || "").trim().slice(0, 4096))
+    onLoadFailed: root.migrateMassToken("")
+  }
+
+  Process { id: removeLegacyToken; command: ["rm", "-f", "--", root.massTokenPath] }
+
+  property bool massTokenLoaded: false
+  property bool legacyTokenWanted: false
+
+  function loadMassToken() {
+    secretGet("music-assistant-token", function(ok, value) {
+      if (ok && value !== "") {
+        massToken = value
+        massTokenLoaded = true
+        return
+      }
+      if (!ok) log("warn", "keyring lookup failed; is a Secret Service (gnome-keyring) running?")
+      legacyTokenWanted = true
+    })
+  }
+
+  function migrateMassToken(old) {
+    if (old === "") { massTokenLoaded = true; return }
+    secretSet("music-assistant-token", "KEF Now: Music Assistant token", old, function(ok) {
+      massTokenLoaded = true
+      if (!ok) { log("error", "could not move the Music Assistant token into the keyring; left it in " + massTokenPath); massToken = old; return }
+      log("info", "moved the Music Assistant token from " + massTokenPath + " into the keyring")
+      removeLegacyToken.running = true
+      massToken = old
+    })
+  }
+
+  function setMassUrl(next) {
+    var u = String(next || "").trim().replace(/\/+$/, "")
+    if (u !== "" && !Model.isMassUrl(u)) return false
+    massUrl = u
+    log("info", "Music Assistant: " + (u || "(none)"))
+    saveSettings()
+    return true
+  }
+
+  function setMassPlayer(id) {
+    var next = String(id || "").slice(0, 200)
+    if (next === massPlayerId) return
+    massPlayerId = next
+    log("info", "Music Assistant player: " + (next || "matched by IP"))
+    saveSettings()
+    massCheck()
+  }
+
+  function setMassToken(next) {
+    var value = String(next || "").trim().slice(0, 4096)
+    var done = function(ok) {
+      if (!ok) {
+        log("error", "could not " + (value ? "save" : "remove") + " the Music Assistant token in the keyring")
+        massStatus = "keyring"
+        return
+      }
+      log("info", "Music Assistant token " + (value ? "saved in" : "removed from") + " the keyring")
+      massToken = value
+    }
+    if (value) secretSet("music-assistant-token", "KEF Now: Music Assistant token", value, done)
+    else secretClear("music-assistant-token", done)
+  }
+
+  function massRequest(command, args, cb) {
+    var xhr = new XMLHttpRequest()
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== XMLHttpRequest.DONE) return
+      var text = String(xhr.responseText || "")
+      if (text.length > 4 * 1024 * 1024) { cb(false, null, xhr.status, "response too large"); return }
+      var json = null
+      var parsed = text === ""
+      try { if (text !== "") { json = JSON.parse(text); parsed = true } } catch (e) { json = null }
+      cb(xhr.status >= 200 && xhr.status < 300 && parsed, json, xhr.status, text)
+    }
+    xhr.open("POST", massUrl + "/api")
+    xhr.timeout = 5000
+    xhr.setRequestHeader("Content-Type", "application/json")
+    xhr.setRequestHeader("Authorization", "Bearer " + massToken)
+    xhr.send(JSON.stringify({ command: command, args: args || {} }))
+  }
+
+  // MA's player for this speaker, or null; keeps massStatus up to date.
+  function massFind(cb) {
+    var gen = ++massGeneration
+    massRequest("players/all", {}, function(ok, json, status, text) {
+      // Every caller gets its answer; only the newest one sets the status line.
+      var latest = gen === massGeneration
+      if (!ok) {
+        if (latest) {
+          massStatus = status === 401 || status === 403
+            ? (Model.isHomeAssistantToken(massToken) ? "haToken" : "auth") : "unreachable"
+          massPlayerName = ""
+        }
+        log("warn", "Music Assistant players/all failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
+        cb(null)
+        return
+      }
+      var p = Model.massPickPlayer(json, host, massPlayerId)
+      if (latest) {
+        massPlayers = Model.massPlayerOptions(json, host)
+        massStatus = p ? "ok" : (massPlayerId !== "" ? "chosenGone" : "noPlayer")
+        massPlayerName = p ? p.name : ""
+      }
+      cb(p)
+    })
+  }
+
+  function massCheck() {
+    // Not massConfigured: this runs from onMassTokenChanged, before that binding updates.
+    if (massUrl === "" || massToken === "") { massStatus = ""; massPlayerName = ""; massPlayers = []; return }
+    if (host === "" && massPlayerId === "") { massStatus = "noPlayer"; return }
+    massStatus = "checking"
+    massFind(function(p) { log("info", "Music Assistant check: " + (p ? p.name + " (" + p.state + ")" : massStatus)) })
+  }
+
+  // `command`: play_pause | next | previous. `fallback` runs when the sender
+  // isn't the one playing to the speaker, or can't be reached.
+  function viaSender(command, fallback) {
+    if (!massConfigured || !Model.senderTakesTransport(source, nowPlaying, "playing")) { fallback(); return }
+    massFind(function(p) {
+      if (!p || !Model.senderTakesTransport(source, nowPlaying, p.state)) {
+        log("info", command + ": Music Assistant isn't playing to this speaker (" + (p ? p.state : massStatus) + ")")
+        fallback()
+        return
+      }
+      log("info", command + " -> Music Assistant (" + p.name + ", " + p.state + ")")
+      massRequest("players/cmd/" + command, { player_id: p.id }, function(ok, json, status, text) {
+        if (ok) { log("info", "  -> " + (status ? "HTTP " + status : "ok")); return }
+        log("error", "Music Assistant " + command + " failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
+        fallback()
+      })
+    })
   }
 
   // Only cliamp can seek; the speaker API has none.
@@ -706,6 +947,7 @@ Item {
     function status(): string {
       return JSON.stringify({
         host: root.host, connection: root.connection, name: root.deviceName, status: root.speakerStatus,
+        musicAssistant: root.massConfigured ? { url: root.massUrl, status: root.massStatus, player: root.massPlayerName } : null,
         source: root.source, volume: root.volume, muted: root.muted, state: root.nowPlaying.state,
         title: root.nowPlaying.title, artist: root.nowPlaying.artist,
         origin: root.origin, cliamp: root.cliampPlayer ? {
@@ -719,6 +961,7 @@ Item {
   Component.onCompleted: {
     log("info", "KEF Now started" + (manifest && manifest.version ? " (plugin " + manifest.version + ")" : ""))
     settingsFile.reload()
+    loadMassToken()
   }
   Component.onDestruction: { generation++; if (pollXhr) { try { pollXhr.abort() } catch (e) {} } }
 }
