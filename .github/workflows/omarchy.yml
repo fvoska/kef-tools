@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Logic tests (Model.js)
+      - name: Logic tests (Model.js) and the Roon helper (Python)
         run: make omarchy-test
 
       - name: Manifest (omarchy plugin validate)

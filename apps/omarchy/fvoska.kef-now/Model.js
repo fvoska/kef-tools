@@ -484,6 +484,44 @@ function massPickPlayer(players, host, chosenId) {
   return null
 }
 
+// ------------------------------------------------------------ Roon
+//
+// Zones come from bin/kef-now-roon ({ id, name, state, ... }). Roon knows no
+// device addresses, so the automatic choice is the zone named like the speaker.
+
+// Roon's zone state in sender terms: loading counts as playing.
+function roonZoneState(z) {
+  var s = z ? String(z.state || "") : ""
+  return s === "playing" || s === "loading" ? "playing" : (s === "paused" ? "paused" : "idle")
+}
+
+function roonPickZone(zones, deviceName, chosenId) {
+  if (!Array.isArray(zones)) return null
+  if (chosenId) {
+    for (var i = 0; i < zones.length; i++) if (zones[i] && zones[i].id === chosenId) return zones[i]
+    return null
+  }
+  var wanted = String(deviceName || "").trim().toLowerCase()
+  if (!wanted) return null
+  var best = null
+  zones.forEach(function(z) {
+    if (!z || String(z.name || "").trim().toLowerCase() !== wanted) return
+    if (!best || (roonZoneState(z) === "playing" && roonZoneState(best) !== "playing")) best = z
+  })
+  return best
+}
+
+// Transport command names: the plugin's → Roon's transport:2/control.
+function roonControl(command) {
+  return { play_pause: "playpause", next: "next", previous: "previous" }[command] || ""
+}
+
+// "192.168.1.41" or "core.local:9331"; the helper does the same check.
+function isRoonAddress(a) {
+  var m = String(a || "").trim().match(/^([A-Za-z0-9.-]{1,253})(:(\d{1,5}))?$/)
+  return !!m && (!m[3] || (parseInt(m[3], 10) > 0 && parseInt(m[3], 10) < 65536))
+}
+
 // Whether a transport command should go to the sender (Music Assistant or
 // Roon) instead of the speaker: the speaker plays a network source without
 // controls of its own (AirPlay; Cast reports controls and passes them on), and
@@ -532,6 +570,7 @@ if (typeof module !== "undefined") {
     parseMassAvahi: parseMassAvahi, isMassUrl: isMassUrl, massMatchPlayer: massMatchPlayer,
     senderTakesTransport: senderTakesTransport, isHomeAssistantToken: isHomeAssistantToken,
     massPlayerOptions: massPlayerOptions, massPickPlayer: massPickPlayer,
+    roonZoneState: roonZoneState, roonPickZone: roonPickZone, roonControl: roonControl, isRoonAddress: isRoonAddress,
     parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost,
     cliampBusName: cliampBusName, isCliampBusName: isCliampBusName, isWiredInput: isWiredInput,
     resolvePlayback: resolvePlayback, safeArtUrl: safeArtUrl, cliampStation: cliampStation

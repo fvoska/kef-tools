@@ -184,6 +184,30 @@ pauses, resumes and skips.
   `secret-tool lookup service kef-now key music-assistant-token`,
   `secret-tool clear service kef-now key music-assistant-token`.
 
+## Roon
+
+The same AirPlay fix for Roon: with Settings → Roon → "Use Roon" on,
+play/pause, next and previous on AirPlay go to the Roon zone that plays to the
+speaker, which really pauses, resumes and skips. Roon is asked first (its zone
+state is live), then Music Assistant, then the speaker's own `stop`.
+
+- Roon's API is a websocket, which the shell can't open. `bin/kef-now-roon`
+  (Python, standard library only) talks to the Core: SOOD discovery, MOO over
+  the websocket, registration, `subscribe_zones`, `transport:2/control`. The
+  service starts it while Roon is on and talks to it in JSON lines (see the
+  helper's docstring).
+- First connection: enable "KEF Now (Omarchy)" in Roon → Settings →
+  Extensions. Roon's pairing token is kept in the keyring
+  (`secret-tool … service kef-now key roon-token-<core id>`).
+- Zone: by default the zone named like the speaker; Settings → Roon → Zone
+  picks another (`roon.zone` in `settings.json`).
+- Discovery and the firewall: Omarchy's `ufw` blocks incoming traffic, and a
+  Core's reply to the network-wide search looks unsolicited to it, so "Find"
+  usually comes back empty on Omarchy (macOS has no such block). Enter the
+  Core's address instead (`roon.address`); asking that host directly gets its
+  reply through. To make the search work, allow the replies:
+  `sudo ufw allow proto udp from 192.168.0.0/16 port 9003`.
+
 ## Log
 
 The service keeps a log in `~/.local/state/kef-now/kef-now.log`

@@ -58,6 +58,63 @@ Panel {
   }
   onPageChanged: if (page === "settings" && openSections.mass && hasService) kef.massCheck()
 
+  // ---------------- Roon
+  property bool roonDiscovering: false
+  property string roonFoundAddress: ""
+  property string roonError: ""
+
+  function discoverRoon() {
+    roonError = ""
+    roonDiscovering = true
+    roonDiscoverProc.running = true
+  }
+
+  Process {
+    id: roonDiscoverProc
+    command: ["python3", "-I", root.hasService ? root.kef.roonHelper : "", "--discover"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var found = []
+        try { found = JSON.parse(String(text || "[]").slice(0, 65536)) } catch (e) { found = [] }
+        root.roonFoundAddress = ""
+        if (Array.isArray(found) && found.length > 0 && found[0] && Model.isRoonAddress(found[0].host))
+          root.roonFoundAddress = found[0].host + (found[0].port && found[0].port !== 9330 ? ":" + found[0].port : "")
+        else root.roonError = strings.t("roon.notFound")
+      }
+    }
+    onExited: root.roonDiscovering = false
+  }
+
+  function roonStatusText() {
+    if (!hasService) return ""
+    switch (kef.roonStatus) {
+    case "starting": return strings.t("roon.starting")
+    case "searching": return strings.t("roon.searching")
+    case "connecting": return strings.t("roon.connecting").arg(kef.roonDetail)
+    case "awaiting": return strings.t("roon.awaiting").arg(kef.roonCoreName)
+    case "connected":
+      return kef.roonZone ? strings.t("roon.connectedZone").arg(kef.roonCoreName).arg(kef.roonZone.name)
+        : (kef.roonZoneId !== "" ? strings.t("roon.zoneGone") : strings.t("roon.noZone").arg(kef.roonCoreName).arg(kef.deviceName))
+    case "disconnected": return strings.t("roon.disconnected").arg(kef.roonDetail)
+    case "failed": return strings.t("roon.failed").arg(kef.roonDetail)
+    }
+    return ""
+  }
+
+  readonly property var roonOptions: {
+    if (!hasService) return []
+    var auto = kef.roonZoneId === "" && kef.roonZone ? strings.t("roon.autoNamed").arg(kef.roonZone.name) : strings.t("roon.auto")
+    var out = [{ value: "", label: auto }]
+    var known = false
+    kef.roonZones.forEach(function(z) {
+      if (z.id === kef.roonZoneId) known = true
+      out.push({ value: z.id, label: z.name })
+    })
+    if (kef.roonZoneId !== "" && !known) out.push({ value: kef.roonZoneId, label: strings.t("roon.goneZone") })
+    return out
+  }
+
   // Music Assistant players for the dropdown: automatic first, then MA's players.
   readonly property var massOptions: {
     if (!hasService) return []
@@ -270,7 +327,7 @@ Panel {
       anchors.fill: parent
       implicitHeight: column.implicitHeight
       readonly property real heroHeight: hero.height
-      blocked: hostField.activeFocus || massUrlField.activeFocus || massTokenField.activeFocus
+      blocked: hostField.activeFocus || massUrlField.activeFocus || massTokenField.activeFocus || roonAddressField.activeFocus
       onCloseRequested: root.close()
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onMoveRequested: function(dx, dy) {
@@ -544,6 +601,8 @@ Panel {
               LayoutMirroring.childrenInherit: true
 
               Button {
+                // The middle button is larger; a Row aligns tops, so centre each.
+                anchors.verticalCenter: parent.verticalCenter
                 iconText: "\u{F04AE}"
                 foreground: root.foreground
                 enabled: (root.live || root.fromCliamp) && root.pb.transport.previous
@@ -552,6 +611,7 @@ Panel {
                 onClicked: root.kef.previous()
               }
               Button {
+                anchors.verticalCenter: parent.verticalCenter
                 iconText: root.pb.playing ? (root.fromCliamp || root.np.controls ? "\u{F03E4}" : "\u{F04DB}") : "\u{F040A}"
                 foreground: root.foreground
                 iconSize: Style.font.iconLarge
@@ -564,6 +624,7 @@ Panel {
                 onClicked: root.kef.playPause()
               }
               Button {
+                anchors.verticalCenter: parent.verticalCenter
                 iconText: "\u{F04AD}"
                 foreground: root.foreground
                 enabled: (root.live || root.fromCliamp) && root.pb.transport.next
@@ -951,6 +1012,110 @@ Panel {
               wrapMode: Text.Wrap
               text: strings.t("settings.keys")
               color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+          }
+
+          PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
+
+          SettingsSection {
+            key: "roon"
+            title: strings.t("roon.title")
+            visible: !root.setupNeeded
+
+            PlainLabel {
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: strings.t("roon.hint")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+
+            Item {
+              width: parent.width
+              implicitHeight: Math.max(roonToggleText.implicitHeight, roonSwitch.implicitHeight)
+              PlainLabel {
+                id: roonToggleText
+                anchors.left: parent.left
+                anchors.right: roonSwitch.left
+                anchors.rightMargin: Style.space(10)
+                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.Wrap
+                text: strings.t("roon.use")
+              }
+              ToggleSwitch {
+                id: roonSwitch
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                checked: root.kef ? root.kef.roonEnabled : false
+                foreground: root.foreground
+                onToggled: root.kef.setRoonEnabled(!root.kef.roonEnabled)
+              }
+            }
+
+            // Core address, Find and Save on one row. Empty = discovery.
+            Row {
+              visible: root.kef && root.kef.roonEnabled
+              width: parent.width
+              spacing: Style.space(8)
+              TextField {
+                id: roonAddressField
+                width: parent.width - roonFindButton.width - roonSaveButton.width - parent.spacing * 2
+                placeholderText: root.kef && root.kef.roonAddress !== "" ? root.kef.roonAddress : strings.t("roon.addressPlaceholder")
+                foreground: root.foreground
+                onAccepted: roonSaveButton.save()
+                Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
+                Connections {
+                  target: root
+                  function onRoonFoundAddressChanged() { if (root.roonFoundAddress !== "") roonAddressField.text = root.roonFoundAddress }
+                }
+              }
+              Button {
+                id: roonFindButton
+                text: root.roonDiscovering ? strings.t("discovery.searchingShort") : strings.t("mass.find")
+                iconText: "\u{F0349}"
+                foreground: root.foreground
+                bordered: true
+                enabled: !root.roonDiscovering
+                onClicked: root.discoverRoon()
+              }
+              Button {
+                id: roonSaveButton
+                function save() {
+                  if (root.kef.setRoonAddress(roonAddressField.text)) { root.roonError = ""; roonAddressField.text = "" }
+                  else root.roonError = strings.t("roon.badAddress")
+                }
+                text: strings.t("mass.save")
+                foreground: root.foreground
+                bordered: true
+                enabled: roonAddressField.text.trim() !== "" || (root.kef && root.kef.roonAddress !== "")
+                onClicked: save()
+              }
+            }
+
+            Dropdown {
+              id: roonZoneDropdown
+              visible: root.kef && root.kef.roonReady
+              width: parent.width
+              label: strings.t("roon.zone")
+              options: root.roonOptions
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onChanged: function(v) { root.kef.setRoonZone(v) }
+              onPopupOpenChanged: if (!popupOpen && panel.loadedContent) panel.loadedContent.forceActiveFocus()
+              Binding {
+                target: roonZoneDropdown
+                property: "value"
+                value: root.kef ? root.kef.roonZoneId : ""
+              }
+            }
+
+            PlainLabel {
+              visible: root.kef && root.kef.roonEnabled
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: root.roonError !== "" ? root.roonError : root.roonStatusText()
+              color: root.roonError !== "" || (root.kef && (root.kef.roonStatus === "failed" || root.kef.roonStatus === "awaiting")) ? root.urgent : root.dim
               font.pixelSize: Style.font.caption
             }
           }

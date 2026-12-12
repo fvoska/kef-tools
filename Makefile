@@ -28,3 +28,4 @@ omarchy-uninstall:
 ## Run the Omarchy plugin's logic tests (node).
 omarchy-test:
 	node --test $(OMARCHY)/fvoska.kef-now/tests/
+	python3 -m unittest discover -s $(OMARCHY)/fvoska.kef-now/tests -p "test_*.py"

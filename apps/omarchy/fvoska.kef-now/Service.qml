@@ -76,7 +76,8 @@ Item {
     onExited: settingsFile.setText(JSON.stringify({
       host: root.host, volumeStep: root.volumeStep, limitMin: root.limitMin, limitMax: root.limitMax,
       cliamp: root.cliampEnabled, barCover: root.barCoverEnabled,
-      musicAssistant: { url: root.massUrl, player: root.massPlayerId }
+      musicAssistant: { url: root.massUrl, player: root.massPlayerId },
+      roon: { enabled: root.roonEnabled, address: root.roonAddress, zone: root.roonZoneId }
     }, null, 2) + "\n")
   }
 
@@ -105,6 +106,10 @@ Item {
     barCoverEnabled = s.barCover !== false
     var mu = s.musicAssistant && typeof s.musicAssistant.url === "string" ? s.musicAssistant.url.trim().replace(/\/+$/, "") : ""
     massUrl = Model.isMassUrl(mu) ? mu : ""
+    var r = s.roon && typeof s.roon === "object" ? s.roon : {}
+    roonEnabled = r.enabled === true
+    roonAddress = typeof r.address === "string" && Model.isRoonAddress(r.address) ? r.address.trim() : ""
+    roonZoneId = typeof r.zone === "string" ? r.zone.slice(0, 200) : ""
     var mp = s.musicAssistant && typeof s.musicAssistant.player === "string" ? s.musicAssistant.player.slice(0, 200) : ""
     if (mp !== massPlayerId) { massPlayerId = mp; massCheck() }
     settingsLoaded = true
@@ -240,7 +245,7 @@ Item {
   readonly property bool muteHeldBySource: Model.muteHeldBySource(muted, nowPlaying)
   readonly property bool isPhysicalInput: Model.isPhysicalInput(nowPlaying)
   readonly property bool playing: nowPlaying.state === "playing"
-  readonly property var transport: massConfigured && Model.sourceKind(source) === "network" && !(nowPlaying && nowPlaying.controls)
+  readonly property var transport: (massConfigured || roonReady) && Model.sourceKind(source) === "network" && !(nowPlaying && nowPlaying.controls)
     ? { previous: true, next: true, playPause: true, hint: "" }
     : Model.transport(nowPlaying)
   readonly property var availableSources: Model.availableSources(source)
@@ -750,7 +755,22 @@ Item {
   // `command`: play_pause | next | previous. `fallback` runs when the sender
   // isn't the one playing to the speaker, or can't be reached.
   function viaSender(command, fallback) {
-    if (!massConfigured || !Model.senderTakesTransport(source, nowPlaying, "playing")) { fallback(); return }
+    if (!Model.senderTakesTransport(source, nowPlaying, "playing")) { fallback(); return }
+    var zone = roonZone
+    if (zone && Model.senderTakesTransport(source, nowPlaying, Model.roonZoneState(zone))) {
+      log("info", command + " -> Roon (" + zone.name + ", " + zone.state + ")")
+      roonSend({ cmd: "control", zone: zone.id, control: Model.roonControl(command) }, function(ok, status) {
+        if (ok) { log("info", "  -> " + status); return }
+        log("error", "Roon " + command + " failed: " + status)
+        viaMass(command, fallback)
+      })
+      return
+    }
+    viaMass(command, fallback)
+  }
+
+  function viaMass(command, fallback) {
+    if (!massConfigured) { fallback(); return }
     massFind(function(p) {
       if (!p || !Model.senderTakesTransport(source, nowPlaying, p.state)) {
         log("info", command + ": Music Assistant isn't playing to this speaker (" + (p ? p.state : massStatus) + ")")
@@ -764,6 +784,131 @@ Item {
         fallback()
       })
     })
+  }
+
+  // ------------------------------------------------------------ Roon
+  //
+  // Roon's API is a websocket, which the shell can't open, so bin/kef-now-roon
+  // (Python, standard library only) talks to the Core and to us in JSON lines.
+  // It runs while Roon is switched on. Its pairing token stays in the keyring;
+  // it never passes through here.
+
+  property bool roonEnabled: false
+  property string roonAddress: ""   // "" = discovery
+  property string roonZoneId: ""    // "" = the zone named like the speaker
+  // off | starting | searching | connecting | awaiting | connected | disconnected | failed
+  property string roonStatus: "off"
+  property string roonDetail: ""
+  property string roonCoreName: ""
+  property var roonZones: []
+  readonly property bool roonReady: roonStatus === "connected"
+  readonly property var roonZone: roonReady ? Model.roonPickZone(roonZones, deviceName, roonZoneId) : null
+  readonly property bool roonWanted: roonEnabled && settingsLoaded
+  readonly property string roonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-roon")).replace(/^file:\/\//, ""))
+  property int roonNextId: 1
+  property var roonPending: ({})
+
+  onRoonWantedChanged: roonApply()
+  onRoonAddressChanged: if (roonProc.running) { roonProc.running = false; roonRestart.restart() }
+
+  function roonApply() {
+    if (roonWanted && !roonProc.running) { roonStatus = "starting"; roonProc.running = true }
+    else if (!roonWanted) { roonRestart.stop(); roonProc.running = false; roonStatus = "off"; roonZones = []; roonCoreName = "" }
+  }
+
+  Timer { id: roonRestart; interval: 3000; onTriggered: root.roonApply() }
+
+  Process {
+    id: roonProc
+    command: root.roonAddress !== "" ? ["python3", "-I", root.roonHelper, "--address", root.roonAddress] : ["python3", "-I", root.roonHelper]
+    stdinEnabled: true
+    stdout: SplitParser { onRead: function(line) { root.roonEvent(line) } }
+    stderr: SplitParser { onRead: function(line) { root.log("warn", "roon helper: " + String(line).slice(0, 300)) } }
+    onExited: function(code) {
+      root.roonZones = []
+      if (!root.roonWanted) { root.roonStatus = "off"; return }
+      root.roonStatus = "failed"
+      root.roonDetail = "helper exited (" + code + ")"
+      root.log("warn", "Roon helper exited (" + code + "); restarting")
+      roonRestart.restart()
+    }
+  }
+
+  function roonEvent(line) {
+    var e = null
+    try { e = JSON.parse(String(line).slice(0, 2 * 1024 * 1024)) } catch (err) { return }
+    if (!e || typeof e.event !== "string") return
+    switch (e.event) {
+    case "searching": roonStatus = "searching"; break
+    case "connecting": roonStatus = "connecting"; roonDetail = String(e.host || "").slice(0, 120); break
+    case "awaitingApproval":
+      roonStatus = "awaiting"; roonCoreName = String(e.core || "").slice(0, 120)
+      log("info", "Roon: waiting for approval in Roon on " + roonCoreName)
+      break
+    case "registered":
+      roonStatus = "connected"; roonCoreName = String((e.core && e.core.name) || "").slice(0, 120)
+      log("info", "Roon: connected to " + roonCoreName)
+      break
+    case "zones": roonZones = Array.isArray(e.zones) ? e.zones.slice(0, 100) : []; break
+    case "seek": break
+    case "disconnected":
+      roonStatus = "disconnected"; roonDetail = String(e.reason || "").slice(0, 300); roonZones = []
+      log("warn", "Roon: disconnected: " + roonDetail)
+      break
+    case "result": {
+      var cb = roonPending[e.id]
+      if (cb) { var next = Object.assign({}, roonPending); delete next[e.id]; roonPending = next; cb(!!e.ok, String(e.status || "")) }
+      break
+    }
+    case "log": log(e.level === "error" || e.level === "warn" ? e.level : "info", "roon helper: " + String(e.message || "").slice(0, 500)); break
+    }
+  }
+
+  function roonSend(cmd, cb) {
+    if (!roonProc.running) { cb(false, "helper not running"); return }
+    var id = roonNextId++
+    var next = Object.assign({}, roonPending)
+    next[id] = cb
+    roonPending = next
+    cmd.id = id
+    roonProc.write(JSON.stringify(cmd) + "\n")
+    // A command the helper never answers mustn't hang its fallback forever.
+    roonTimeout.createObject(root, { requestId: id })
+  }
+
+  Component {
+    id: roonTimeout
+    Timer {
+      property int requestId: 0
+      interval: 4000
+      running: true
+      onTriggered: {
+        var cb = root.roonPending[requestId]
+        if (cb) { var next = Object.assign({}, root.roonPending); delete next[requestId]; root.roonPending = next; cb(false, "no answer") }
+        destroy()
+      }
+    }
+  }
+
+  function setRoonEnabled(on) {
+    roonEnabled = !!on
+    log("info", "Roon " + (roonEnabled ? "on" : "off"))
+    saveSettings()
+  }
+
+  function setRoonAddress(a) {
+    var v = String(a || "").trim()
+    if (v !== "" && !Model.isRoonAddress(v)) return false
+    roonAddress = v
+    log("info", "Roon Core: " + (v || "discovery"))
+    saveSettings()
+    return true
+  }
+
+  function setRoonZone(id) {
+    roonZoneId = String(id || "").slice(0, 200)
+    log("info", "Roon zone: " + (roonZoneId || "named like the speaker"))
+    saveSettings()
   }
 
   // Only cliamp can seek; the speaker API has none.
@@ -947,6 +1092,7 @@ Item {
     function status(): string {
       return JSON.stringify({
         host: root.host, connection: root.connection, name: root.deviceName, status: root.speakerStatus,
+        roon: root.roonEnabled ? { status: root.roonStatus, core: root.roonCoreName, zone: root.roonZone ? root.roonZone.name : "" } : null,
         musicAssistant: root.massConfigured ? { url: root.massUrl, status: root.massStatus, player: root.massPlayerName } : null,
         source: root.source, volume: root.volume, muted: root.muted, state: root.nowPlaying.state,
         title: root.nowPlaying.title, artist: root.nowPlaying.artist,

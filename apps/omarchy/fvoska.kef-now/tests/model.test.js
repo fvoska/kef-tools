@@ -226,3 +226,20 @@ test("Music Assistant: player list for Settings, and a picked player", () => {
   assert.equal(M.massPickPlayer(players, "192.168.1.22", "gone"), null)
   assert.equal(M.massPickPlayer(players, "192.168.1.22", "denon"), null)      // unavailable
 })
+
+test("Roon: zone state, automatic zone by the speaker's name, picked zone", () => {
+  const z = (id, name, state) => ({ id, name, state })
+  const zones = [z("1", "Bedroom", "playing"), z("2", "KEF LSX II LT", "paused"), z("3", "kef lsx ii lt", "loading")]
+  assert.equal(M.roonZoneState(z("x", "x", "loading")), "playing")
+  assert.equal(M.roonZoneState(z("x", "x", "stopped")), "idle")
+  assert.equal(M.roonPickZone(zones, "KEF LSX II LT", "").id, "3")   // name match, playing wins
+  assert.equal(M.roonPickZone(zones, "KEF LSX II LT", "1").id, "1")  // picked
+  assert.equal(M.roonPickZone(zones, "KEF LSX II LT", "gone"), null)
+  assert.equal(M.roonPickZone(zones, "", ""), null)
+  assert.equal(M.roonControl("play_pause"), "playpause")
+  assert.equal(M.roonControl("seek"), "")
+  assert.equal(M.isRoonAddress("192.168.1.41"), true)
+  assert.equal(M.isRoonAddress("core.local:9331"), true)
+  assert.equal(M.isRoonAddress("core.local:99999"), false)
+  assert.equal(M.isRoonAddress("a b"), false)
+})
