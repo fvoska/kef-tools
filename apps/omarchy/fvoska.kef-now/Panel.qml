@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -37,6 +38,11 @@ Panel {
   readonly property bool fromCliamp: hasService && kef.fromCliamp
   // A wired input with nothing better to show: the input's glyph, no transport.
   readonly property bool showsInputTile: hasService && kef.isPhysicalInput && !fromCliamp
+  // The bar icon's cover: only while playing, and only once the image has loaded,
+  // so the speaker glyph stays until then (as the macOS menu bar does).
+  readonly property string barCoverUrl: hasService && kef.barCoverEnabled && live && !kef.standby
+    && pb.playing && !showsInputTile ? String(pb.coverUrl || "") : ""
+  readonly property bool barCoverShown: barCoverUrl !== "" && barCover.status === Image.Ready
 
   // "player" or "settings"
   property string page: "player"
@@ -122,8 +128,32 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.hasService && root.kef.standby ? "\u{F04C4}" : "\u{F04C3}"  // md-speaker_off / md-speaker
+    // The KEF Now mark; drawn transparent, not removed, under the cover so the
+    // button keeps its size.
+    iconComponent: Component {
+      SpeakerIcon {
+        unit: Style.bar.iconCanvas / 18
+        foreground: root.barCoverShown ? "transparent" : button.foreground
+      }
+    }
     opacity: root.live && !root.kef.standby ? 1 : 0.55
+
+    ClippingRectangle {
+      anchors.centerIn: parent
+      width: Style.bar.iconCanvas
+      height: width
+      radius: Style.space(3)
+      color: "transparent"
+      visible: root.barCoverShown
+
+      SizedImage {
+        id: barCover
+        anchors.fill: parent
+        crop: true
+        cache: false
+        url: root.barCoverUrl
+      }
+    }
     tooltipText: ""
     onPressed: function(b) {
       if (b === Qt.MiddleButton) { if (root.live) root.kef.toggleMute() }
@@ -194,25 +224,12 @@ Panel {
             Item {
               implicitWidth: Style.heroIconSlot
               implicitHeight: Style.heroIconSlot
-              Text {
+              // The speaker's LED takes the colour of the active input, amber in standby.
+              SpeakerIcon {
                 anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: "\u{F04C3}"
-                color: root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.display
-              }
-              // The speaker's LED: the colour of the active input, amber in standby.
-              Rectangle {
-                visible: root.live && root.kef.ledColor !== ""
-                width: Style.space(9)
-                height: width
-                radius: width / 2
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                color: root.live ? root.kef.ledColor : "transparent"
-                border.color: Commons.Color.popups.background
-                border.width: Math.max(1, Style.space(2))
+                unit: Style.heroIconSlot / 18
+                foreground: root.foreground
+                ledColor: root.live && root.kef.ledColor !== "" ? root.kef.ledColor : "transparent"
               }
             }
           }
@@ -270,6 +287,7 @@ Panel {
           PlainLabel {
             visible: root.live && root.kef.standby
             width: parent.width
+            wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
             topPadding: Style.space(8)
             bottomPadding: Style.space(8)
@@ -718,6 +736,7 @@ Panel {
 
           PlainLabel {
             width: parent.width
+            wrapMode: Text.Wrap
             visible: root.hostError !== ""
             text: root.hostError
             color: root.urgent
@@ -725,6 +744,38 @@ Panel {
           }
 
           PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
+
+          Item {
+            visible: !root.setupNeeded
+            width: parent.width
+            implicitHeight: Math.max(barCoverText.implicitHeight, barCoverSwitch.implicitHeight)
+
+            Column {
+              id: barCoverText
+              anchors.left: parent.left
+              anchors.right: barCoverSwitch.left
+              anchors.rightMargin: Style.space(10)
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(2)
+              PlainLabel { width: parent.width; text: strings.t("settings.barCover"); wrapMode: Text.Wrap }
+              PlainLabel {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: strings.t("settings.barCoverHint")
+                color: root.dim
+                font.pixelSize: Style.font.caption
+              }
+            }
+
+            ToggleSwitch {
+              id: barCoverSwitch
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              checked: root.kef ? root.kef.barCoverEnabled : true
+              foreground: root.foreground
+              onToggled: root.kef.setBarCoverEnabled(!root.kef.barCoverEnabled)
+            }
+          }
 
           Item {
             visible: !root.setupNeeded

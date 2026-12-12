@@ -21,7 +21,8 @@ Item {
 
   // ------------------------------------------------------------ settings
 
-  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/kef-now"
+  // Hand-editable settings, in the XDG config directory: ~/.config/kef-now/settings.json.
+  readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/kef-now"
   property string host: ""
   property int volumeStep: Model.defaultStep
   // Optional slider and hotkey limits; -1 is off.
@@ -29,6 +30,8 @@ Item {
   property int limitMax: -1
   // Show cliamp's track (and drive its transport) while it feeds a wired input.
   property bool cliampEnabled: true
+  // Show the playing track's cover in place of the bar icon, as the macOS menu bar does.
+  property bool barCoverEnabled: true
   property bool settingsLoaded: false
 
   readonly property var limitRange: Model.limitRange(maxVolume, limitMin >= 0 ? limitMin : null, limitMax >= 0 ? limitMax : null)
@@ -56,6 +59,11 @@ Item {
     saveSettings()
   }
 
+  function setBarCoverEnabled(on) {
+    barCoverEnabled = !!on
+    saveSettings()
+  }
+
   function setLimits(minValue, maxValue) {
     limitMin = minValue === null || minValue === undefined || minValue < 0 ? -1 : Math.round(minValue)
     limitMax = maxValue === null || maxValue === undefined || maxValue < 0 ? -1 : Math.round(maxValue)
@@ -64,16 +72,16 @@ Item {
 
   Process {
     id: mkdirProc
-    command: ["mkdir", "-p", root.stateDir]
+    command: ["mkdir", "-p", root.configDir]
     onExited: settingsFile.setText(JSON.stringify({
       host: root.host, volumeStep: root.volumeStep, limitMin: root.limitMin, limitMax: root.limitMax,
-      cliamp: root.cliampEnabled
+      cliamp: root.cliampEnabled, barCover: root.barCoverEnabled
     }, null, 2) + "\n")
   }
 
   FileView {
     id: settingsFile
-    path: root.stateDir + "/settings.json"
+    path: root.configDir + "/settings.json"
     watchChanges: true
     atomicWrites: true
     printErrors: false
@@ -91,6 +99,7 @@ Item {
     limitMin = typeof s.limitMin === "number" && s.limitMin >= 0 ? Math.round(s.limitMin) : -1
     limitMax = typeof s.limitMax === "number" && s.limitMax >= 0 ? Math.round(s.limitMax) : -1
     cliampEnabled = s.cliamp !== false
+    barCoverEnabled = s.barCover !== false
     settingsLoaded = true
     if (h !== host) {
       console.info("kef-now: speaker " + (h || "(none)"))

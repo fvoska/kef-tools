@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- KEF Now app icon: an LSX II cabinet with a play mark in the driver ring, on lava red.
+  <!-- KEF Now app icon: an LSX II cabinet with its single Uni-Q driver (the tweeter in the
+       middle of the cone) and the status LED, on lava red. The Omarchy plugin draws the
+       same mark (apps/omarchy/fvoska.kef-now/SpeakerIcon.qml).
        Source of truth for Support/AppIcon.icns (regenerate with scripts/make-icon.sh).
        The menu bar glyph in Sources/KefNow/MenuBarGlyph.swift mirrors this geometry. -->
   <defs>
@@ -22,6 +24,7 @@
   <rect x="342" y="228" width="340" height="600" rx="70" fill="#5E0F0B" opacity="0.28"/>
   <rect x="342" y="212" width="340" height="600" rx="70" fill="url(#cab)"/>
   <circle cx="512" cy="452" r="122" fill="none" stroke="#8E1D18" stroke-width="30"/>
-  <path d="M478 398 L568 452 L478 506 Z" fill="#8E1D18"/>
+  <circle cx="512" cy="452" r="78" fill="none" stroke="#8E1D18" stroke-width="6" opacity="0.35"/>
+  <circle cx="512" cy="452" r="44" fill="#8E1D18"/>
   <circle cx="512" cy="700" r="16" fill="#E7A6A1"/>
 </svg>

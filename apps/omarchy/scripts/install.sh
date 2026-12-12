@@ -40,6 +40,16 @@ else
   ln -s "$src" "$dest"
 fi
 
+# Settings moved from ~/.local/state/kef-now to ~/.config/kef-now; carry them over.
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/kef-now"
+old_dir="${XDG_STATE_HOME:-$HOME/.local/state}/kef-now"
+if [[ -f $old_dir/settings.json && ! -e $config_dir/settings.json ]]; then
+  mkdir -p "$config_dir"
+  mv -- "$old_dir/settings.json" "$config_dir/settings.json"
+  rmdir -- "$old_dir" 2>/dev/null || true
+  echo "Settings moved to $config_dir/settings.json."
+fi
+
 mkdir -p "$bin"
 ln -sfn "$src/bin/kef-now" "$bin/kef-now"
 

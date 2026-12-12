@@ -16,21 +16,25 @@ make omarchy-install       # from the repo root
 enables the plugin. That one step adds the bar widget (right section) and
 starts the service. It also offers to hand the volume keys to the speaker (see
 [Volume hotkeys](#volume-hotkeys)). `make omarchy-uninstall` undoes all of it,
-except your settings. Because the plugin is linked, the shell picks up a saved
-change to `Panel.qml` straight away. The service isn't: the shell caches its
-compiled QML, and neither re-enabling the plugin nor `omarchy-shell shell
-reloadPlugins` replaces it. After you change `Service.qml` or `Model.js`, run
-`omarchy restart shell`.
+except your settings. The plugin is linked, but the shell caches its compiled
+QML, and neither re-enabling the plugin nor `omarchy-shell shell
+reloadPlugins` reliably replaces it. After you change any `.qml` or `Model.js`,
+run `omarchy restart shell`.
 
 On first open, the card searches the network for KEF speakers
 (`avahi-browse -tpr _airplay._tcp`, keeping entries whose TXT record says
 `manufacturer=KEF`, as the macOS app's Bonjour search does). You can also
 enter the address by hand. Settings are kept in
-`~/.local/state/kef-now/settings.json`:
+`~/.config/kef-now/settings.json` (`$XDG_CONFIG_HOME/kef-now`). The service
+watches the file, so hand edits apply straight away:
 
 ```json
-{ "host": "192.168.1.22", "volumeStep": 2, "limitMin": -1, "limitMax": -1 }
+{ "host": "192.168.1.22", "volumeStep": 2, "limitMin": -1, "limitMax": -1, "cliamp": true, "barCover": true }
 ```
+
+`barCover` (Settings → "Cover art in the bar", on by default) swaps the bar
+icon for the playing track's cover, as the macOS menu bar does. The speaker
+mark stays until the cover has loaded, and comes back when playback stops.
 
 `limitMin` / `limitMax` (-1 = off) are the optional volume limits from the
 macOS app. The slider, the wheel and the hotkeys stop at them. They have no UI
