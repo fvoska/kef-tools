@@ -46,6 +46,7 @@ Panel {
 
   // "player" or "settings"
   property string page: "player"
+
   property bool countsDown: false
   property bool discovering: false
   property var discovered: []
@@ -178,6 +179,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
+    // A fixed width, so the card doesn't jump between tracks; long lines wrap instead.
     contentWidth: panel.fittedContentWidth(Style.space(360))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(620))
 
@@ -338,29 +340,27 @@ Panel {
                 text: root.ready() ? root.headlineText() : strings.t("loading")
                 font.pixelSize: Style.font.subtitle
                 font.bold: true
-                elide: Text.ElideRight
-                maximumLineCount: 2
                 wrapMode: Text.Wrap
               }
               PlainLabel {
                 width: parent.width
                 visible: text !== ""
                 text: root.pb.artist
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
               }
               PlainLabel {
                 width: parent.width
                 visible: text !== ""
                 text: root.pb.album
                 color: root.dim
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
               }
               PlainLabel {
                 width: parent.width
                 text: root.sourceLine()
                 color: root.dim
                 font.pixelSize: Style.font.caption
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
               }
             }
           }
@@ -664,13 +664,13 @@ Panel {
                 }
                 Column {
                   width: parent.width - Style.space(48)
-                  PlainLabel { width: parent.width; text: speakerRow.modelData.name; elide: Text.ElideRight; font.bold: speakerRow.current }
+                  PlainLabel { width: parent.width; text: speakerRow.modelData.name; wrapMode: Text.Wrap; font.bold: speakerRow.current }
                   PlainLabel {
                     width: parent.width
                     text: speakerRow.modelData.model + " · " + speakerRow.modelData.host
                     color: root.dim
                     font.pixelSize: Style.font.caption
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                   }
                 }
                 PlainLabel {
