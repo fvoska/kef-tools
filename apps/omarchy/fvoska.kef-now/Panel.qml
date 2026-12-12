@@ -1,0 +1,772 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "Model.js" as Model
+
+// Bar icon plus the floating card that opens from it: what the speaker is
+// playing, transport, volume and mute, power, and the inputs. A second page
+// picks the speaker and the volume key step. All state lives in Service.qml,
+// shared by every monitor's bar.
+Panel {
+  id: root
+  moduleName: "fvoska.kef-now"
+  ipcTarget: "fvoska.kef-now"
+
+  readonly property var kef: bar && bar.shell && typeof bar.shell.serviceFor === "function"
+    ? bar.shell.serviceFor("fvoska.kef-now") : null
+  readonly property bool hasService: kef !== null && kef !== undefined
+
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
+  readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+  readonly property color selectedFill: Style.selectedFillFor(foreground, Commons.Color.accent)
+  readonly property color hoverFill: Style.hoverFillFor(foreground, Commons.Color.accent)
+
+  readonly property bool live: hasService && kef.connected
+  readonly property bool setupNeeded: hasService && kef.settingsLoaded && kef.host === ""
+  readonly property var np: hasService ? kef.nowPlaying : Model.emptyNowPlaying()
+
+  // "player" or "settings"
+  property string page: "player"
+  property bool countsDown: false
+  property bool discovering: false
+  property var discovered: []
+  property string hostDraft: ""
+  property string hostError: ""
+
+  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
+  function headlineText() {
+    if (!hasService) return "KEF Now"
+    var h = Model.headline(np, kef.source, kef.networkMedium)
+    if (h.key === "headline.input") return strings.t("headline.input").arg(sourceLabel(kef.source))
+    if (h.key === "headline.nothing") return strings.t("headline.nothing")
+    return h.arg
+  }
+
+  function sourceLabel(raw) {
+    var kind = Model.sourceKind(raw)
+    if (kind === "network") return strings.t("medium." + (kef ? kef.networkMedium : "unknown"))
+    if (kind === "unknown") return String(raw)
+    return strings.t("source." + kind)
+  }
+
+  function sourceLine() {
+    if (!hasService) return ""
+    if (kef.isPhysicalInput) return kef.playing ? strings.t("input.receiving") : strings.t("input.idle")
+    var parts = []
+    if (np.serviceName) parts.push(np.serviceName)
+    parts.push(sourceLabel(kef.source))
+    return parts.join(" · ")
+  }
+
+  function statusText() {
+    if (!hasService) return strings.t("status.noService")
+    switch (kef.connection) {
+    case "idle": return strings.t("status.noSpeaker")
+    case "connecting": return strings.t("status.connecting")
+    case "reconnecting": return strings.t("status.reconnecting")
+    }
+    if (kef.standby) return strings.t("status.standby")
+    return strings.t("status.connected").arg(sourceLabel(kef.source))
+  }
+
+  function open() {
+    page = setupNeeded ? "settings" : "player"
+    controller.show()
+    if (page === "settings" && discovered.length === 0) discover()
+  }
+
+  function discover() {
+    if (discoverProc.running) return
+    discovering = true
+    discoverProc.running = true
+  }
+
+  function useHost(h) {
+    var value = String(h || "").trim()
+    if (!Model.isValidHost(value)) { hostError = strings.t("settings.badHost"); return }
+    hostError = ""
+    if (kef.setHost(value)) page = "player"
+  }
+
+  // `avahi-browse` resolves AirPlay services and exits (-t); KEF speakers say
+  // manufacturer=KEF in their TXT record, like the macOS app's Bonjour search.
+  Process {
+    id: discoverProc
+    command: ["avahi-browse", "-tpr", "_airplay._tcp"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.discovered = Model.parseAvahi(String(text || "").slice(0, 256 * 1024))
+    }
+    onExited: root.discovering = false
+  }
+
+  // ------------------------------------------------------------ bar icon
+
+  BarIconButton {
+    id: button
+    anchors.fill: parent
+    bar: root.bar
+    text: root.hasService && root.kef.standby ? "\u{F04C4}" : "\u{F04C3}"  // md-speaker_off / md-speaker
+    opacity: root.live && !root.kef.standby ? 1 : 0.55
+    tooltipText: ""
+    onPressed: function(b) {
+      if (b === Qt.MiddleButton) { if (root.live) root.kef.toggleMute() }
+      else if (b === Qt.RightButton) { if (root.live) root.kef.playPause() }
+      else root.toggle()
+    }
+    onWheelMoved: function(delta) {
+      if (!root.live || delta === 0) return
+      root.kef.stepVolume(delta > 0 ? "up" : "down")
+    }
+  }
+
+  implicitWidth: button.implicitWidth
+  implicitHeight: button.implicitHeight
+
+  // ------------------------------------------------------------ card
+
+  KeyboardPanel {
+    id: panel
+    anchorItem: button
+    owner: root
+    bar: root.bar
+    open: root.opened
+    focusTarget: panel.loadedContent
+    contentWidth: panel.fittedContentWidth(Style.space(360))
+    contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(620))
+
+    content: PanelKeyCatcher {
+      id: keys
+      anchors.fill: parent
+      implicitHeight: column.implicitHeight
+      blocked: hostField.activeFocus
+      onCloseRequested: root.close()
+      onTabRequested: function(direction) { root.switchPanel(direction) }
+      onMoveRequested: function(dx, dy) {
+        if (!root.live || root.page !== "player") return
+        if (dx !== 0) root.kef.stepVolume(dx > 0 ? "up" : "down")
+        else if (dy !== 0) root.kef.stepVolume(dy < 0 ? "up" : "down")
+      }
+      onActivateRequested: if (root.live && root.page === "player") root.kef.playPause()
+      onTextKey: function(t) {
+        if (!root.hasService) return
+        var k = String(t).toLowerCase()
+        if (k === "s") { root.page = root.page === "settings" ? "player" : "settings"; if (root.page === "settings" && root.discovered.length === 0) root.discover() }
+        if (!root.live) return
+        if (k === "m") root.kef.toggleMute()
+        else if (k === "n") root.kef.next()
+        else if (k === "p") root.kef.previous()
+        else if (k === " ") root.kef.playPause()
+      }
+
+      Column {
+        id: column
+        width: parent.width
+        spacing: Style.space(12)
+
+        // ---------------- header
+
+        PanelHero {
+          id: hero
+          width: parent.width
+          title: root.hasService && root.kef.deviceName !== "" ? root.kef.deviceName : "KEF Now"
+          meta: root.statusText()
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          iconOpacity: root.live && !root.kef.standby ? 1.0 : 0.5
+          iconComponent: Component {
+            Item {
+              implicitWidth: Style.heroIconSlot
+              implicitHeight: Style.heroIconSlot
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "\u{F04C3}"
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.display
+              }
+              // The speaker's LED: the colour of the active input, amber in standby.
+              Rectangle {
+                visible: root.live && root.kef.ledColor !== ""
+                width: Style.space(9)
+                height: width
+                radius: width / 2
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                color: root.live ? root.kef.ledColor : "transparent"
+                border.color: Commons.Color.popups.background
+                border.width: Math.max(1, Style.space(2))
+              }
+            }
+          }
+          trailingControl: Component {
+            Row {
+              spacing: Style.space(6)
+              PanelActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                iconText: root.page === "settings" ? "\u{F004D}" : "\u{F0493}"  // md-arrow_left / md-cog
+                tooltipText: root.page === "settings" ? strings.t("settings.back") : strings.t("settings.open")
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                visible: root.hasService && !root.setupNeeded
+                onClicked: {
+                  root.page = root.page === "settings" ? "player" : "settings"
+                  if (root.page === "settings" && root.discovered.length === 0) root.discover()
+                }
+              }
+              ToggleSwitch {
+                id: powerSwitch
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.hasService && root.kef.host !== ""
+                checked: root.live && !root.kef.standby
+                busy: !root.live
+                foreground: root.foreground
+                onToggled: root.kef.togglePower()
+                PanelToolTip {
+                  visible: powerSwitch.containsMouse
+                  text: root.live && root.kef.standby ? strings.t("power.on") : strings.t("power.standby")
+                  fontFamily: root.fontFamily
+                }
+              }
+            }
+          }
+        }
+
+        // ---------------- no service
+
+        PlainLabel {
+          visible: !root.hasService
+          width: parent.width
+          wrapMode: Text.Wrap
+          text: strings.t("noService.body")
+          color: root.dim
+        }
+
+        // ---------------- player page
+
+        Column {
+          id: player
+          visible: root.hasService && root.page === "player" && !root.setupNeeded
+          width: parent.width
+          spacing: Style.space(12)
+
+          PlainLabel {
+            visible: root.live && root.kef.standby
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            topPadding: Style.space(8)
+            bottomPadding: Style.space(8)
+            text: strings.t("standby.body")
+            color: root.dim
+          }
+
+          // Now playing: cover (or the input's glyph), title, artist, album.
+          Row {
+            visible: !(root.live && root.kef.standby)
+            width: parent.width
+            spacing: Style.space(12)
+
+            BorderSurface {
+              id: cover
+              width: Style.space(72)
+              height: width
+              radius: Style.spacing.labelGap
+              color: Style.normalFillFor(root.foreground, Commons.Color.accent)
+              borderSpec: Border.controlSpec("normal", root.foreground, Commons.Color.accent)
+
+              SizedImage {
+                id: art
+                anchors.fill: parent
+                anchors.margins: Style.space(2)
+                crop: true
+                cache: false
+                url: panel.visible && root.hasService && !root.kef.isPhysicalInput ? root.np.coverUrl : ""
+                visible: String(url) !== ""
+              }
+
+              PlainLabel {
+                anchors.centerIn: parent
+                visible: art.status !== Image.Ready || !art.visible
+                text: root.hasService && root.kef.isPhysicalInput ? Model.sourceGlyph(root.kef.source, root.kef.networkMedium) : "\u{F075A}"
+                color: root.dim
+                font.pixelSize: Style.font.displayLarge
+              }
+            }
+
+            Column {
+              width: parent.width - cover.width - parent.spacing
+              spacing: Style.space(3)
+              anchors.verticalCenter: parent.verticalCenter
+
+              PlainLabel {
+                width: parent.width
+                text: root.ready() ? root.headlineText() : strings.t("loading")
+                font.pixelSize: Style.font.subtitle
+                font.bold: true
+                elide: Text.ElideRight
+                maximumLineCount: 2
+                wrapMode: Text.Wrap
+              }
+              PlainLabel {
+                width: parent.width
+                visible: text !== ""
+                text: root.np.artist
+                elide: Text.ElideRight
+              }
+              PlainLabel {
+                width: parent.width
+                visible: text !== ""
+                text: root.np.album
+                color: root.dim
+                elide: Text.ElideRight
+              }
+              PlainLabel {
+                width: parent.width
+                text: root.sourceLine()
+                color: root.dim
+                font.pixelSize: Style.font.caption
+                elide: Text.ElideRight
+              }
+            }
+          }
+
+          // Progress, read-only: the speaker API has no seek.
+          Column {
+            visible: root.ready() && !root.kef.standby && root.np.durationMs > 0
+            width: parent.width
+            spacing: Style.space(4)
+
+            Rectangle {
+              width: parent.width
+              height: Math.max(3, Style.space(4))
+              radius: height / 2
+              color: Style.selectedFillFor(root.foreground, Commons.Color.accent)
+              Rectangle {
+                height: parent.height
+                radius: parent.radius
+                color: root.foreground
+                width: parent.width * Math.min(1, root.elapsedMs() / Math.max(1, root.np.durationMs))
+                Behavior on width { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+              }
+            }
+
+            Item {
+              width: parent.width
+              height: elapsedLabel.implicitHeight
+              PlainLabel {
+                id: elapsedLabel
+                anchors.left: parent.left
+                text: root.countsDown
+                  ? "-" + Model.formatTime(root.np.durationMs - root.elapsedMs())
+                  : Model.formatTime(root.elapsedMs())
+                color: root.dim
+                font.pixelSize: Style.font.caption
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.countsDown = !root.countsDown
+                }
+              }
+              PlainLabel {
+                anchors.right: parent.right
+                text: Model.formatTime(root.np.durationMs)
+                color: root.dim
+                font.pixelSize: Style.font.caption
+              }
+            }
+          }
+
+          // Transport: previous, play/pause, next. Not mirrored, like the media widget.
+          Column {
+            visible: root.ready() && !root.kef.standby && !root.kef.isPhysicalInput
+            width: parent.width
+            spacing: Style.space(4)
+
+            Row {
+              anchors.horizontalCenter: parent.horizontalCenter
+              spacing: Style.space(6)
+              LayoutMirroring.enabled: false
+              LayoutMirroring.childrenInherit: true
+
+              Button {
+                iconText: "\u{F04AE}"
+                foreground: root.foreground
+                enabled: root.live && root.kef.transport.previous
+                opacity: enabled ? 1 : 0.4
+                tooltipText: strings.t("transport.previous")
+                onClicked: root.kef.previous()
+              }
+              Button {
+                iconText: root.kef && root.kef.playing ? (root.np.controls ? "\u{F03E4}" : "\u{F04DB}") : "\u{F040A}"
+                foreground: root.foreground
+                iconSize: Style.font.iconLarge
+                horizontalPadding: Style.spacing.panelGap
+                enabled: root.live && root.kef.transport.playPause
+                opacity: enabled ? 1 : 0.4
+                tooltipText: root.kef && root.kef.playing
+                  ? (root.np.controls ? strings.t("transport.pause") : strings.t("transport.stop"))
+                  : strings.t("transport.play")
+                onClicked: root.kef.playPause()
+              }
+              Button {
+                iconText: "\u{F04AD}"
+                foreground: root.foreground
+                enabled: root.live && root.kef.transport.next
+                opacity: enabled ? 1 : 0.4
+                tooltipText: strings.t("transport.next")
+                onClicked: root.kef.next()
+              }
+            }
+
+            PlainLabel {
+              width: parent.width
+              visible: root.live && root.kef.transport.hint !== ""
+              horizontalAlignment: Text.AlignHCenter
+              wrapMode: Text.Wrap
+              text: root.live && root.kef.transport.hint !== "" ? strings.t(root.kef.transport.hint) : ""
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+          }
+
+          PanelSeparator { width: parent.width; foreground: root.foreground }
+
+          // Volume
+          Column {
+            width: parent.width
+            spacing: Style.space(2)
+            enabled: root.ready() && !root.kef.standby
+            opacity: enabled ? 1 : 0.5
+
+            Row {
+              width: parent.width
+              spacing: Style.space(8)
+
+              PanelActionButton {
+                id: muteButton
+                anchors.verticalCenter: parent.verticalCenter
+                iconText: root.kef && root.kef.muted ? "\u{F0581}" : "\u{F057E}"
+                foreground: root.kef && root.kef.muted ? root.urgent : root.foreground
+                fontFamily: root.fontFamily
+                enabled: root.live && !root.kef.muteHeldBySource
+                tooltipText: root.kef && root.kef.muteHeldBySource ? strings.t("mute.heldBySource")
+                  : (root.kef && root.kef.muted ? strings.t("mute.off") : strings.t("mute.on"))
+                onClicked: root.kef.toggleMute()
+              }
+
+              PanelSlider {
+                id: slider
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - muteButton.width - volumeLabel.width - parent.spacing * 2
+                bar: root.bar
+                minimum: 0
+                maximum: root.kef ? Math.max(1, root.kef.maxVolume) : 100
+                integer: true
+                step: 1
+                value: root.kef ? root.kef.volume : 0
+                onMoved: function(v) {
+                  var r = root.kef.limitRange
+                  root.kef.setVolume(Math.min(Math.max(Math.round(v), r.min), r.max))
+                }
+                onRightClicked: root.kef.toggleMute()
+              }
+
+              PlainLabel {
+                id: volumeLabel
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(28)
+                horizontalAlignment: Text.AlignRight
+                text: Commons.I18n.formatNumber(slider.dragging ? Math.round(slider.liveValue) : (root.kef ? root.kef.volume : 0))
+                font.features: { "tnum": 1 }
+              }
+            }
+
+            PlainLabel {
+              width: parent.width
+              visible: root.kef && (root.kef.muteHeldBySource || root.kef.limitsActive)
+              wrapMode: Text.Wrap
+              text: root.kef && root.kef.muteHeldBySource ? strings.t("mute.heldBySource")
+                : (root.kef && root.kef.limitsActive ? strings.t("volume.limited").arg(root.kef.limitRange.min).arg(root.kef.limitRange.max) : "")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+          }
+
+          // Inputs. Also offered in standby: selecting one wakes the speaker into it.
+          Row {
+            id: sources
+            width: parent.width
+            spacing: Style.space(6)
+            enabled: root.live
+            opacity: enabled ? 1 : 0.5
+            readonly property var list: root.kef ? root.kef.availableSources : Model.selectableSources
+
+            Repeater {
+              model: sources.list
+
+              BorderSurface {
+                id: tile
+                required property var modelData
+                readonly property bool active: root.live && root.kef.source === modelData && !root.kef.standby
+                readonly property bool held: root.live && root.kef.switchingSource && !active
+                width: (sources.width - sources.spacing * (sources.list.length - 1)) / Math.max(1, sources.list.length)
+                height: tileColumn.implicitHeight + Style.space(12)
+                radius: Style.spacing.labelGap
+                opacity: held ? 0.5 : 1
+                color: active ? root.selectedFill : (tileMouse.containsMouse ? root.hoverFill : Style.normalFillFor(root.foreground, Commons.Color.accent))
+                borderSpec: active ? Border.controlSpec("normal", root.foreground, Commons.Color.accent) : Border.none()
+
+                Column {
+                  id: tileColumn
+                  anchors.centerIn: parent
+                  width: parent.width - Style.space(4)
+                  spacing: Style.space(3)
+                  PlainLabel {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: Model.sourceGlyph(tile.modelData, root.kef ? root.kef.networkMedium : "")
+                    color: tile.active && root.kef.ledColor !== "" ? root.kef.ledColor : (tile.active ? root.foreground : root.dim)
+                    font.pixelSize: Style.font.icon
+                  }
+                  PlainLabel {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.sourceLabel(tile.modelData)
+                    color: tile.active ? root.foreground : root.dim
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                  }
+                }
+
+                MouseArea {
+                  id: tileMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: tile.active || tile.held ? Qt.ArrowCursor : Qt.PointingHandCursor
+                  onClicked: if (!tile.active && !tile.held) root.kef.selectSource(tile.modelData)
+                }
+
+                PanelToolTip {
+                  visible: tileMouse.containsMouse
+                  fontFamily: root.fontFamily
+                  text: tile.active ? strings.t("source.current").arg(root.sourceLabel(tile.modelData))
+                    : (tile.held ? strings.t("source.switching")
+                    : (root.live && root.kef.standby ? strings.t("source.wake").arg(root.sourceLabel(tile.modelData))
+                    : strings.t("source.switch").arg(root.sourceLabel(tile.modelData))))
+                }
+              }
+            }
+          }
+
+          PlainLabel {
+            width: parent.width
+            visible: root.kef && root.kef.lastError !== ""
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            text: root.kef ? root.kef.lastError : ""
+            color: root.urgent
+            font.pixelSize: Style.font.caption
+          }
+        }
+
+        // ---------------- settings page
+
+        Column {
+          id: settingsPage
+          visible: root.hasService && (root.page === "settings" || root.setupNeeded)
+          width: parent.width
+          spacing: Style.space(10)
+
+          PanelSectionHeader {
+            text: strings.t("settings.speaker")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+          }
+
+          PlainLabel {
+            width: parent.width
+            visible: root.setupNeeded
+            wrapMode: Text.Wrap
+            text: strings.t("setup.body")
+            color: root.dim
+          }
+
+          Repeater {
+            model: root.discovered
+
+            BorderSurface {
+              id: speakerRow
+              required property var modelData
+              readonly property bool current: root.kef && root.kef.host === modelData.host
+              width: settingsPage.width
+              height: speakerInner.implicitHeight + Style.space(12)
+              radius: Style.spacing.labelGap
+              color: current ? root.selectedFill : (rowMouse.containsMouse ? root.hoverFill : "transparent")
+              borderSpec: current ? Border.controlSpec("normal", root.foreground, Commons.Color.accent) : Border.none()
+
+              Row {
+                id: speakerInner
+                anchors.verticalCenter: parent.verticalCenter
+                x: Style.space(8)
+                width: parent.width - Style.space(16)
+                spacing: Style.space(8)
+                PlainLabel {
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: "\u{F04C3}"
+                  font.pixelSize: Style.font.icon
+                }
+                Column {
+                  width: parent.width - Style.space(48)
+                  PlainLabel { width: parent.width; text: speakerRow.modelData.name; elide: Text.ElideRight; font.bold: speakerRow.current }
+                  PlainLabel {
+                    width: parent.width
+                    text: speakerRow.modelData.model + " · " + speakerRow.modelData.host
+                    color: root.dim
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                  }
+                }
+                PlainLabel {
+                  anchors.verticalCenter: parent.verticalCenter
+                  visible: speakerRow.current
+                  text: "\u{F012C}"
+                }
+              }
+
+              MouseArea {
+                id: rowMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.useHost(speakerRow.modelData.host)
+              }
+            }
+          }
+
+          Row {
+            width: parent.width
+            spacing: Style.space(8)
+            PlainLabel {
+              anchors.verticalCenter: parent.verticalCenter
+              width: parent.width - searchButton.width - parent.spacing
+              wrapMode: Text.Wrap
+              color: root.dim
+              font.pixelSize: Style.font.caption
+              text: root.discovering ? strings.t("discovery.searching")
+                : (root.discovered.length === 0 ? strings.t("discovery.none") : "")
+            }
+            Button {
+              id: searchButton
+              text: root.discovering ? strings.t("discovery.searchingShort") : strings.t("discovery.search")
+              iconText: "\u{F0349}"
+              foreground: root.foreground
+              bordered: true
+              enabled: !root.discovering
+              onClicked: root.discover()
+            }
+          }
+
+          Row {
+            width: parent.width
+            spacing: Style.space(8)
+            TextField {
+              id: hostField
+              width: parent.width - useButton.width - parent.spacing
+              placeholderText: root.kef && root.kef.host !== "" ? root.kef.host : strings.t("settings.hostPlaceholder")
+              foreground: root.foreground
+              onAccepted: root.useHost(text)
+              Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
+            }
+            Button {
+              id: useButton
+              text: strings.t("settings.use")
+              foreground: root.foreground
+              bordered: true
+              enabled: hostField.text.trim() !== ""
+              onClicked: root.useHost(hostField.text)
+            }
+          }
+
+          PlainLabel {
+            width: parent.width
+            visible: root.hostError !== ""
+            text: root.hostError
+            color: root.urgent
+            font.pixelSize: Style.font.caption
+          }
+
+          PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
+
+          PanelSectionHeader {
+            visible: !root.setupNeeded
+            text: strings.t("settings.step")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+          }
+
+          ButtonGroup {
+            visible: !root.setupNeeded
+            width: parent.width
+            options: ["1", "2", "3", "5", "10"]
+            value: root.kef ? String(root.kef.volumeStep) : "2"
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            focusable: false
+            onChanged: function(v) { root.kef.setVolumeStep(parseInt(v, 10)) }
+          }
+
+          PlainLabel {
+            visible: !root.setupNeeded
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: strings.t("settings.stepHint")
+            color: root.dim
+            font.pixelSize: Style.font.caption
+          }
+
+          PlainLabel {
+            visible: !root.setupNeeded
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: strings.t("settings.keys")
+            color: root.dim
+            font.pixelSize: Style.font.caption
+          }
+        }
+      }
+    }
+  }
+
+  // Elapsed time: the speaker pushes playTime about once a second; between
+  // events the clock runs on from the last one while playing.
+  property double clockNow: Date.now()
+  Timer {
+    interval: 500
+    repeat: true
+    running: root.opened && root.hasService && root.kef.playing && root.np.durationMs > 0
+    onTriggered: root.clockNow = Date.now()
+  }
+
+  function elapsedMs() {
+    if (!hasService) return 0
+    var base = kef.playTimeMs
+    if (kef.playing && kef.playTimeAt > 0) base += Math.max(0, Math.min(2000, clockNow - kef.playTimeAt))
+    return Math.min(base, np.durationMs)
+  }
+
+  function ready() { return hasService && kef.ready }
+
+  component PlainLabel: Text {
+    textFormat: Text.PlainText
+    color: root.foreground
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.body
+  }
+}

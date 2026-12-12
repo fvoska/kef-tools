@@ -1,0 +1,119 @@
+// node --test tests/   (from the plugin folder)
+// Fixtures are the macOS app's, captured from a real LSX II LT (firmware 2.1.86).
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const path = require("node:path")
+const M = require("../Model.js")
+
+const fixtures = path.resolve(__dirname, "../../../macos/Tests/KefKitTests/Fixtures")
+const fixture = (name) => JSON.parse(fs.readFileSync(path.join(fixtures, name), "utf8"))
+
+test("parses AirPlay now playing with cover and duration", () => {
+  const np = M.parseNowPlaying(fixture("player-data-airplay.json"))
+  assert.equal(np.state, "playing")
+  assert.equal(np.title, "Dr. Music")
+  assert.equal(np.artist, "Blue Öyster Cult")
+  assert.equal(np.album, "Extraterrestrial Live")
+  assert.equal(np.durationMs, 219000)
+  assert.equal(np.serviceID, "airplay")
+  assert.match(np.coverUrl, /^http:\/\/192\.168\.1\.22/)
+  assert.equal(np.controls, null)
+  assert.deepEqual(M.transport(np), { previous: false, next: false, playPause: true, hint: "" })
+  assert.equal(M.playPauseCommand(np), "stop")
+})
+
+test("paused AirPlay can only be resumed at the source", () => {
+  const np = M.parseNowPlaying(fixture("player-data-airplay.json"))
+  np.state = "paused"
+  assert.equal(M.transport(np).playPause, false)
+  assert.equal(M.transport(np).hint, "transport.airplayPaused")
+})
+
+test("Google Cast lists its controls and a service name override", () => {
+  const np = M.parseNowPlaying(fixture("player-data-googlecast.json"))
+  assert.deepEqual(np.controls, { pause: true, next: true, previous: true })
+  assert.equal(np.coverUrl, "") // skin:iconGooglecast is not a web image
+  assert.deepEqual(M.headline(np, "wifi", "ethernet"), { key: "", arg: "Casting Roon" })
+  assert.equal(M.playPauseCommand(np), "pause")
+})
+
+test("USB is a physical input with no transport", () => {
+  const np = M.parseNowPlaying(fixture("player-data-usb.json"))
+  assert.ok(M.isPhysicalInput(np))
+  assert.deepEqual(M.headline(np, "usb", "unknown"), { key: "headline.input", arg: "USB" })
+  assert.equal(M.transport(np).playPause, false)
+})
+
+test("idle headline", () => {
+  assert.deepEqual(M.headline(M.emptyNowPlaying(), "wifi", "wifi"), { key: "headline.nothing", arg: "" })
+})
+
+test("tolerates garbage", () => {
+  for (const junk of [null, 1, "x", [], [null], { trackRoles: 5 }]) {
+    const np = M.parseNowPlaying(junk)
+    assert.equal(np.title, "")
+  }
+  const np = M.parseNowPlaying([{ trackRoles: { title: "<img src=x>", icon: "file:///etc/passwd" } }])
+  assert.equal(np.title, "<img src=x>") // shown as plain text by the panel
+  assert.equal(np.coverUrl, "")
+})
+
+test("network medium from network:info", () => {
+  assert.equal(M.networkMedium(fixture("network-info-wired.json")), "ethernet")
+  assert.equal(M.networkMedium([{ networkInfo: { wireless: { state: "up" } } }]), "wifi")
+  assert.equal(M.networkMedium(null), "unknown")
+})
+
+test("sources", () => {
+  assert.equal(M.sourceKind("optic"), "optical")
+  assert.equal(M.sourceKind("optical"), "optical")
+  assert.deepEqual(M.availableSources("usb"), M.selectableSources)
+  assert.deepEqual(M.availableSources("coaxial").slice(-1), ["coaxial"])
+  assert.deepEqual(M.availableSources("standby"), M.selectableSources)
+  assert.equal(M.sourceName("wifi", "ethernet"), "Ethernet")
+  assert.equal(M.sourceName("tv"), "HDMI")
+  assert.equal(M.ledColor("bluetooth", false, ""), M.ledColors.blue)
+  assert.equal(M.ledColor("wifi", false, "spotify"), M.ledColors.green)
+  assert.equal(M.ledColor("usb", true, ""), M.ledColors.amber)
+})
+
+test("volume step moves only the way it asks", () => {
+  assert.equal(M.stepVolume(30, "up", 2, 100), 32)
+  assert.equal(M.stepVolume(1, "down", 2, 100), 0)
+  assert.equal(M.stepVolume(99, "up", 5, 100), 100)
+  // outside the limits already: a down press never goes up
+  assert.equal(M.stepVolume(10, "down", 2, 100, 20, 60), 10)
+  assert.equal(M.stepVolume(70, "up", 2, 100, 20, 60), 70)
+  assert.equal(M.stepVolume(70, "down", 2, 100, 20, 60), 60)
+  assert.equal(M.clampStep(50), 10)
+  assert.equal(M.clampStep("x"), M.defaultStep)
+})
+
+test("echo matching ignores key order", () => {
+  assert.ok(M.sameValue({ type: "i32_", i32_: 4 }, { i32_: 4, type: "i32_" }))
+  assert.ok(!M.sameValue(M.i32(4), M.i32(5)))
+})
+
+test("avahi discovery keeps resolved KEF IPv4 entries", () => {
+  const text = [
+    '+;enp39s0;IPv4;KEF\\032LSX\\032II\\032LT;AirPlay Remote Video;local',
+    '=;enp39s0;IPv6;KEF\\032LSX\\032II\\032LT;AirPlay Remote Video;local;lsx.local;fe80::1;7000;"model=LSX II LT" "manufacturer=KEF"',
+    '=;enp39s0;IPv4;KEF\\032LSX\\032II\\032LT;AirPlay Remote Video;local;lsx.local;192.168.1.22;7000;"acl=0" "model=LSX II LT" "manufacturer=KEF"',
+    '=;enp39s0;IPv4;Living\\032Room;AirPlay Remote Video;local;tv.local;192.168.1.30;7000;"model=AppleTV" "manufacturer=Apple"',
+  ].join("\n")
+  assert.deepEqual(M.parseAvahi(text), [{ host: "192.168.1.22", name: "KEF LSX II LT", model: "LSX II LT" }])
+})
+
+test("hosts", () => {
+  assert.ok(M.isValidHost("192.168.1.22"))
+  assert.ok(M.isValidHost("lsxlite-8417150a062b.local"))
+  assert.ok(!M.isValidHost("1.2.3.4/x"))
+  assert.ok(!M.isValidHost("a b"))
+  assert.ok(!M.isValidHost("host:80"))
+})
+
+test("time format", () => {
+  assert.equal(M.formatTime(219000), "3:39")
+  assert.equal(M.formatTime(-5), "0:00")
+})

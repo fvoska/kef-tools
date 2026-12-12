@@ -1,0 +1,356 @@
+// Pure logic for the KEF Now plugin: the speaker's value envelopes, the
+// now-playing parser, input names and LED colours, transport rules and the
+// volume step. Ported from apps/macos/Sources/KefKit so both apps behave the
+// same; no QML in here, so tests/model.test.js runs it under node.
+
+var paths = {
+  volume: "player:volume",
+  mute: "settings:/mediaPlayer/mute",
+  maximumVolume: "settings:/kef/host/maximumVolume",
+  physicalSource: "settings:/kef/play/physicalSource",
+  speakerStatus: "settings:/kef/host/speakerStatus",
+  deviceName: "settings:/deviceName",
+  modelName: "settings:/kef/host/modelName",
+  playerData: "player:player/data",
+  playTime: "player:player/data/playTime",
+  playerControl: "player:player/control",
+  networkInfo: "network:info"
+}
+
+// The paths the event queue subscribes to, and that a reconnect re-reads.
+var subscribedPaths = [
+  paths.volume, paths.mute, paths.physicalSource, paths.speakerStatus,
+  paths.maximumVolume, paths.deviceName, paths.playerData, paths.playTime,
+  paths.networkInfo
+]
+
+// The five inputs the LSX II LT reports, in the order the panel shows them.
+var selectableSources = ["wifi", "bluetooth", "tv", "optical", "usb"]
+
+var stepRange = { min: 1, max: 10 }
+var defaultStep = 2
+
+// ---------------------------------------------------------------- envelopes
+
+function i32(value) { return { type: "i32_", i32_: Math.round(value) } }
+function boolEnvelope(value) { return { type: "bool_", bool_: !!value } }
+function control(command) { return { control: String(command) } }
+function sourceEnvelope(raw) { return { type: "kefPhysicalSource", kefPhysicalSource: String(raw) } }
+function statusEnvelope(raw) { return { type: "kefSpeakerStatus", kefSpeakerStatus: String(raw) } }
+
+function isObject(v) { return v !== null && typeof v === "object" && !Array.isArray(v) }
+
+// getData answers with a one-element array; events carry the bare value.
+function unwrap(json) {
+  return Array.isArray(json) ? (json.length > 0 ? json[0] : null) : json
+}
+
+function str(v, maxLength) {
+  if (typeof v !== "string") return ""
+  return v.length > (maxLength || 300) ? v.slice(0, maxLength || 300) : v
+}
+
+function int(v) {
+  return typeof v === "number" && isFinite(v) && Math.round(v) === v ? v : null
+}
+
+function at(obj, keys) {
+  var cur = obj
+  for (var i = 0; i < keys.length; i++) {
+    if (!isObject(cur)) return undefined
+    cur = cur[keys[i]]
+  }
+  return cur
+}
+
+// Deep equality for echo matching; values are small JSON envelopes.
+function sameValue(a, b) {
+  return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
+}
+
+function canonical(v) {
+  if (Array.isArray(v)) return v.map(canonical)
+  if (!isObject(v)) return v
+  var out = {}
+  Object.keys(v).sort().forEach(function(k) { out[k] = canonical(v[k]) })
+  return out
+}
+
+// ---------------------------------------------------------------- sources
+
+function sourceKind(raw) {
+  switch (String(raw || "")) {
+  case "wifi": return "network"
+  case "bluetooth": return "bluetooth"
+  case "tv": return "tv"
+  // pykefcontrol lists `optic`; the LSX II LT sends `optical`.
+  case "optic": case "optical": return "optical"
+  case "coaxial": return "coaxial"
+  case "analog": case "aux": return "aux"
+  case "usb": return "usb"
+  case "standby": return "standby"
+  default: return "unknown"
+  }
+}
+
+function isSelectableSource(raw) {
+  var kind = sourceKind(raw)
+  return kind !== "standby" && kind !== "unknown"
+}
+
+// The verified list, plus the active input when the speaker reports one the
+// list does not know (coaxial or aux on other models).
+function availableSources(current) {
+  var list = selectableSources.slice()
+  if (isSelectableSource(current) && list.indexOf(current) === -1) list.push(current)
+  return list
+}
+
+// English names; the panel translates by kind through its catalog.
+function sourceName(raw, medium) {
+  switch (sourceKind(raw)) {
+  case "network": return mediumName(medium)
+  case "bluetooth": return "Bluetooth"
+  case "tv": return "HDMI"
+  case "optical": return "Optical"
+  case "coaxial": return "Coaxial"
+  case "aux": return "Aux"
+  case "usb": return "USB"
+  case "standby": return "Standby"
+  default: return str(raw, 40)
+  }
+}
+
+function mediumName(medium) {
+  if (medium === "ethernet") return "Ethernet"
+  if (medium === "wifi") return "Wi-Fi"
+  return "Network"
+}
+
+// Nerd Font (md-) glyph per input.
+function sourceGlyph(raw, medium) {
+  switch (sourceKind(raw)) {
+  case "network": return networkGlyph(medium)
+  case "bluetooth": return "\u{F00AF}" // md-bluetooth
+  case "tv": return "\u{F0502}"        // md-television
+  case "optical": return "\u{F12B8}"   // md-toslink
+  case "coaxial": return "\u{F186B}"   // md-audio_input_rca
+  case "aux": return "\u{F186C}"       // md-audio_input_stereo_minijack
+  case "usb": return "\u{F0553}"       // md-usb
+  default: return "\u{F04C3}"          // md-speaker
+  }
+}
+
+function networkGlyph(medium) {
+  if (medium === "wifi") return "\u{F05A9}"     // md-wifi
+  if (medium === "ethernet") return "\u{F0200}" // md-ethernet
+  return "\u{F0318}"                             // md-lan_connect
+}
+
+// LED colour of the active input, from the LSX II manual §17.4.
+var ledColors = {
+  white: "#f2f2f2",
+  green: "#3fbf5f",
+  blue: "#3b7bff",
+  lightBlue: "#6fd3ff",
+  purple: "#a66bff",
+  pink: "#ff6fb5",
+  yellow: "#ffd23f",
+  amber: "#ffa53f"
+}
+
+function ledColor(raw, standby, serviceID) {
+  if (standby) return ledColors.amber
+  if (serviceID === "spotify") return ledColors.green
+  switch (sourceKind(raw)) {
+  case "network": return ledColors.white
+  case "bluetooth": return ledColors.blue
+  case "tv": return ledColors.lightBlue
+  case "optical": return ledColors.purple
+  case "usb": case "coaxial": return ledColors.pink
+  case "aux": return ledColors.yellow
+  default: return ""
+  }
+}
+
+// `network:info`: wired up wins; both up at once has not been observed.
+function networkMedium(value) {
+  var info = at(unwrap(value), ["networkInfo"])
+  if (at(info, ["wired", "state"]) === "up") return "ethernet"
+  if (at(info, ["wireless", "state"]) === "up") return "wifi"
+  return "unknown"
+}
+
+// ---------------------------------------------------------------- now playing
+
+function emptyNowPlaying() {
+  return {
+    state: "", title: "", artist: "", album: "", coverUrl: "", durationMs: 0,
+    serviceName: "", serviceNameOverride: "", serviceID: "", playLogicPath: "",
+    controls: null
+  }
+}
+
+function parseNowPlaying(json) {
+  var obj = unwrap(json)
+  var np = emptyNowPlaying()
+  if (!isObject(obj)) return np
+  var track = at(obj, ["trackRoles"])
+  var trackMeta = at(track, ["mediaData", "metaData"])
+  var mediaMeta = at(obj, ["mediaRoles", "mediaData", "metaData"])
+  var controls = at(obj, ["controls"])
+
+  np.state = str(obj.state, 20)
+  np.title = str(at(track, ["title"]))
+  np.artist = str(at(trackMeta, ["artist"]))
+  np.album = str(at(trackMeta, ["album"]))
+  var icon = str(at(track, ["icon"]), 2000)
+  // Only web images: a cover is fetched by the shell, so nothing else is let through.
+  np.coverUrl = /^https?:\/\//i.test(icon) ? icon : ""
+  np.durationMs = Math.max(0, int(at(obj, ["status", "duration"])) || 0)
+  np.serviceName = str(at(obj, ["mediaRoles", "title"]))
+  np.serviceNameOverride = str(at(trackMeta, ["serviceNameOverride"]))
+  np.serviceID = str(at(mediaMeta, ["serviceID"]), 40)
+  np.playLogicPath = str(at(trackMeta, ["playLogicPath"]), 100) || str(at(mediaMeta, ["playLogicPath"]), 100)
+  if (isObject(controls)) {
+    np.controls = {
+      pause: controls.pause === true,
+      next: controls.next_ === true,
+      previous: controls.previous === true
+    }
+  }
+  return np
+}
+
+// A wired or Bluetooth input of the speaker itself: no metadata, no transport.
+function isPhysicalInput(np) { return !!np && np.playLogicPath === "kef:/playlogic" }
+
+// title → serviceNameOverride → serviceName → the input name while it plays.
+// Returns { key, arg } for the panel to translate when it is not a real title.
+function headline(np, source, medium) {
+  if (isPhysicalInput(np)) return { key: "headline.input", arg: sourceName(source, medium) }
+  var known = np.title || np.serviceNameOverride || np.serviceName
+  if (known) return { key: "", arg: known }
+  if (np.state === "playing") return { key: "", arg: sourceName(source, medium) }
+  return { key: "headline.nothing", arg: "" }
+}
+
+// Which transport buttons work. Over AirPlay only pause works, and once
+// paused the stream has to be resumed at its source.
+function transport(np) {
+  if (!np) return { previous: false, next: false, playPause: false, hint: "" }
+  if (np.controls) {
+    return { previous: np.controls.previous, next: np.controls.next, playPause: np.controls.pause, hint: "" }
+  }
+  if (np.serviceID === "airplay") {
+    var playing = np.state === "playing"
+    return { previous: false, next: false, playPause: playing, hint: playing ? "" : "transport.airplayPaused" }
+  }
+  return { previous: false, next: false, playPause: false, hint: "" }
+}
+
+// AirPlay rejects `pause` ("Control is not supported"); its pause ends the
+// stream, which is `stop`.
+function playPauseCommand(np) {
+  return np && np.controls ? "pause" : "stop"
+}
+
+// While an AirPlay sender plays, it owns the mute and re-asserts it.
+function muteHeldBySource(muted, np) {
+  return !!muted && !!np && np.serviceID === "airplay" && !np.controls && np.state === "playing"
+}
+
+function formatTime(ms) {
+  var seconds = Math.floor(Math.max(ms || 0, 0) / 1000)
+  var s = seconds % 60
+  return Math.floor(seconds / 60) + ":" + (s < 10 ? "0" : "") + s
+}
+
+// ---------------------------------------------------------------- volume
+
+function clampStep(step) {
+  var n = parseInt(step, 10)
+  if (isNaN(n)) return defaultStep
+  return Math.min(Math.max(n, stepRange.min), stepRange.max)
+}
+
+// One press of a volume key as a new absolute volume. The speaker can already
+// sit outside the limits (the remote ignores them), so a press only ever
+// moves the way it asks.
+function stepVolume(current, direction, step, hardMax, limitMin, limitMax) {
+  var size = clampStep(step)
+  var target = current + (direction === "up" ? size : -size)
+  var clamped = clampToLimits(target, hardMax, limitMin, limitMax)
+  return direction === "up" ? Math.max(clamped, current) : Math.min(clamped, current)
+}
+
+function limitRange(hardMax, limitMin, limitMax) {
+  var max = Math.max(1, hardMax || 100)
+  var lower = Math.max(0, Math.min(isFinite(limitMin) && limitMin !== null ? limitMin : 0, max))
+  var upper = Math.max(lower, Math.min(isFinite(limitMax) && limitMax !== null ? limitMax : max, max))
+  return { min: lower, max: upper }
+}
+
+function clampToLimits(value, hardMax, limitMin, limitMax) {
+  var r = limitRange(hardMax, limitMin, limitMax)
+  return Math.min(Math.max(Math.round(value), r.min), r.max)
+}
+
+// ---------------------------------------------------------------- discovery
+
+// `avahi-browse -tpr _airplay._tcp` lines: resolved entries start with `=`,
+// fields are `;`-separated, and the TXT record is the last field.
+function parseAvahi(text) {
+  var found = []
+  var seen = {}
+  String(text || "").split("\n").forEach(function(line) {
+    var f = line.split(";")
+    if (f[0] !== "=" || f[2] !== "IPv4" || f.length < 10) return
+    var txt = f.slice(9).join(";")
+    if (!/"manufacturer=KEF"/i.test(txt)) return
+    var host = f[7]
+    if (!isIPv4(host) || seen[host]) return
+    seen[host] = true
+    var model = (txt.match(/"model=([^"]*)"/) || [])[1] || "KEF"
+    found.push({ host: host, name: decodeAvahi(f[3]).slice(0, 80), model: model.slice(0, 40) })
+  })
+  return found
+}
+
+function decodeAvahi(s) {
+  return String(s || "").replace(/\\(\d{3})/g, function(_, d) { return String.fromCharCode(parseInt(d, 10)) })
+}
+
+function isIPv4(s) {
+  var parts = String(s || "").split(".")
+  if (parts.length !== 4) return false
+  for (var i = 0; i < 4; i++) {
+    if (!/^\d{1,3}$/.test(parts[i]) || parseInt(parts[i], 10) > 255) return false
+  }
+  return true
+}
+
+// A host the user typed: an IPv4 address or a plain hostname, nothing that
+// could reshape the URL it goes into.
+function isValidHost(s) {
+  var h = String(s || "").trim()
+  if (isIPv4(h)) return true
+  return /^[A-Za-z0-9]([A-Za-z0-9-]{0,62})(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}))*$/.test(h) && h.length <= 253
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    paths: paths, subscribedPaths: subscribedPaths, selectableSources: selectableSources,
+    stepRange: stepRange, defaultStep: defaultStep, ledColors: ledColors,
+    i32: i32, boolEnvelope: boolEnvelope, control: control, sourceEnvelope: sourceEnvelope,
+    statusEnvelope: statusEnvelope, unwrap: unwrap, sameValue: sameValue,
+    sourceKind: sourceKind, isSelectableSource: isSelectableSource, availableSources: availableSources,
+    sourceName: sourceName, mediumName: mediumName, sourceGlyph: sourceGlyph, networkGlyph: networkGlyph,
+    ledColor: ledColor, networkMedium: networkMedium,
+    emptyNowPlaying: emptyNowPlaying, parseNowPlaying: parseNowPlaying, isPhysicalInput: isPhysicalInput,
+    headline: headline, transport: transport, playPauseCommand: playPauseCommand,
+    muteHeldBySource: muteHeldBySource, formatTime: formatTime,
+    clampStep: clampStep, stepVolume: stepVolume, limitRange: limitRange, clampToLimits: clampToLimits,
+    parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost
+  }
+}

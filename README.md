@@ -48,6 +48,8 @@ python tools/watch.py player:volume
   for real-time sync, including that own writes echo back.
 - **[apps/macos/](apps/macos/README.md)** — KEF Now, the macOS menu bar
   app (now playing, transport, volume) built on this API.
+- **[apps/omarchy/](apps/omarchy/README.md)** — KEF Now as an Omarchy
+  shell plugin: bar icon, floating card, and volume hotkeys.
 - **[docs/ideas/os-volume-sync.md](docs/ideas/os-volume-sync.md)** —
   parked idea: make the macOS/Windows volume slider drive the speaker's
   master volume over the network, in sync with the IR remote.
