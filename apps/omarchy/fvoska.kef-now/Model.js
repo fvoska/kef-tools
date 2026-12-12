@@ -266,6 +266,50 @@ function formatTime(ms) {
   return Math.floor(seconds / 60) + ":" + (s < 10 ? "0" : "") + s
 }
 
+// ---------------------------------------------------------------- cliamp
+
+// cliamp (a terminal music player) publishes MPRIS as this bus name; a second
+// instance would add a suffix.
+var cliampBusName = "org.mpris.MediaPlayer2.cliamp"
+
+function isCliampBusName(name) {
+  var n = String(name || "")
+  return n === cliampBusName || n.indexOf(cliampBusName + ".") === 0
+}
+
+// Inputs the PC can reach the speaker through. Network inputs (AirPlay, Cast,
+// Spotify Connect) carry their own metadata, so cliamp never covers them.
+function isWiredInput(source, np) {
+  if (np && isPhysicalInput(np)) return true
+  var kind = sourceKind(source)
+  return kind === "usb" || kind === "optical" || kind === "tv" || kind === "coaxial" || kind === "aux" || kind === "bluetooth"
+}
+
+// Whose track the card shows: "cliamp" while it plays or is paused and the
+// speaker sits on an input the PC can feed, otherwise the speaker's own.
+// A paused cliamp still wins, so it can be resumed from the card.
+// cliamp: { present, state ("playing" | "paused" | "stopped"), title }
+function resolvePlayback(enabled, standby, source, np, cliamp) {
+  if (!enabled || standby || !cliamp || !cliamp.present) return "kef"
+  if (cliamp.state !== "playing" && cliamp.state !== "paused") return "kef"
+  if (!cliamp.title) return "kef"
+  return isWiredInput(source, np) ? "cliamp" : "kef"
+}
+
+// A cover the shell may load for a local player: web images and local files.
+function safeArtUrl(url) {
+  var u = str(url, 2000)
+  return /^(https?|file):\/\//i.test(u) ? u : ""
+}
+
+// `cliamp status --json`: the radio station's name, when it plays one.
+function cliampStation(text) {
+  var s = null
+  try { s = JSON.parse(String(text || "")) } catch (e) { return "" }
+  var track = isObject(s) ? s.track : null
+  return isObject(track) ? str(track.station, 120) : ""
+}
+
 // ---------------------------------------------------------------- volume
 
 function clampStep(step) {
@@ -351,6 +395,8 @@ if (typeof module !== "undefined") {
     headline: headline, transport: transport, playPauseCommand: playPauseCommand,
     muteHeldBySource: muteHeldBySource, formatTime: formatTime,
     clampStep: clampStep, stepVolume: stepVolume, limitRange: limitRange, clampToLimits: clampToLimits,
-    parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost
+    parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost,
+    cliampBusName: cliampBusName, isCliampBusName: isCliampBusName, isWiredInput: isWiredInput,
+    resolvePlayback: resolvePlayback, safeArtUrl: safeArtUrl, cliampStation: cliampStation
   }
 }

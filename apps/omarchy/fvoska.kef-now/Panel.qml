@@ -30,6 +30,13 @@ Panel {
   readonly property bool live: hasService && kef.connected
   readonly property bool setupNeeded: hasService && kef.settingsLoaded && kef.host === ""
   readonly property var np: hasService ? kef.nowPlaying : Model.emptyNowPlaying()
+  // What the card shows: the speaker's own, or cliamp's while it feeds a wired input.
+  readonly property var pb: hasService ? kef.playback
+    : ({ origin: "kef", title: "", artist: "", album: "", coverUrl: "", durationMs: 0, playing: false,
+         transport: Model.transport(null), canSeek: false })
+  readonly property bool fromCliamp: hasService && kef.fromCliamp
+  // A wired input with nothing better to show: the input's glyph, no transport.
+  readonly property bool showsInputTile: hasService && kef.isPhysicalInput && !fromCliamp
 
   // "player" or "settings"
   property string page: "player"
@@ -43,6 +50,7 @@ Panel {
 
   function headlineText() {
     if (!hasService) return "KEF Now"
+    if (fromCliamp) return pb.title
     var h = Model.headline(np, kef.source, kef.networkMedium)
     if (h.key === "headline.input") return strings.t("headline.input").arg(sourceLabel(kef.source))
     if (h.key === "headline.nothing") return strings.t("headline.nothing")
@@ -58,6 +66,7 @@ Panel {
 
   function sourceLine() {
     if (!hasService) return ""
+    if (fromCliamp) return ["cliamp", kef.cliampStation, sourceLabel(kef.source)].filter(function(p) { return p !== "" }).join(" · ")
     if (kef.isPhysicalInput) return kef.playing ? strings.t("input.receiving") : strings.t("input.idle")
     var parts = []
     if (np.serviceName) parts.push(np.serviceName)
@@ -288,14 +297,14 @@ Panel {
                 anchors.margins: Style.space(2)
                 crop: true
                 cache: false
-                url: panel.visible && root.hasService && !root.kef.isPhysicalInput ? root.np.coverUrl : ""
+                url: panel.visible && root.hasService && !root.showsInputTile ? root.pb.coverUrl : ""
                 visible: String(url) !== ""
               }
 
               PlainLabel {
                 anchors.centerIn: parent
                 visible: art.status !== Image.Ready || !art.visible
-                text: root.hasService && root.kef.isPhysicalInput ? Model.sourceGlyph(root.kef.source, root.kef.networkMedium) : "\u{F075A}"
+                text: root.showsInputTile ? Model.sourceGlyph(root.kef.source, root.kef.networkMedium) : "\u{F075A}"
                 color: root.dim
                 font.pixelSize: Style.font.displayLarge
               }
@@ -318,13 +327,13 @@ Panel {
               PlainLabel {
                 width: parent.width
                 visible: text !== ""
-                text: root.np.artist
+                text: root.pb.artist
                 elide: Text.ElideRight
               }
               PlainLabel {
                 width: parent.width
                 visible: text !== ""
-                text: root.np.album
+                text: root.pb.album
                 color: root.dim
                 elide: Text.ElideRight
               }
@@ -340,20 +349,33 @@ Panel {
 
           // Progress, read-only: the speaker API has no seek.
           Column {
-            visible: root.ready() && !root.kef.standby && root.np.durationMs > 0
+            visible: root.ready() && !root.kef.standby && root.pb.durationMs > 0
             width: parent.width
             spacing: Style.space(4)
 
             Rectangle {
+              id: track
               width: parent.width
               height: Math.max(3, Style.space(4))
               radius: height / 2
               color: Style.selectedFillFor(root.foreground, Commons.Color.accent)
+              // cliamp can seek: click or drag along the bar. The speaker cannot.
+              MouseArea {
+                anchors.fill: parent
+                anchors.topMargin: -Style.space(6)
+                anchors.bottomMargin: -Style.space(6)
+                enabled: root.pb.canSeek
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onReleased: function(mouse) {
+                  var f = Math.max(0, Math.min(1, mouse.x / Math.max(1, track.width)))
+                  root.kef.seekTo(Math.round(f * root.pb.durationMs))
+                }
+              }
               Rectangle {
                 height: parent.height
                 radius: parent.radius
                 color: root.foreground
-                width: parent.width * Math.min(1, root.elapsedMs() / Math.max(1, root.np.durationMs))
+                width: parent.width * Math.min(1, root.elapsedMs() / Math.max(1, root.pb.durationMs))
                 Behavior on width { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
               }
             }
@@ -365,7 +387,7 @@ Panel {
                 id: elapsedLabel
                 anchors.left: parent.left
                 text: root.countsDown
-                  ? "-" + Model.formatTime(root.np.durationMs - root.elapsedMs())
+                  ? "-" + Model.formatTime(root.pb.durationMs - root.elapsedMs())
                   : Model.formatTime(root.elapsedMs())
                 color: root.dim
                 font.pixelSize: Style.font.caption
@@ -377,7 +399,7 @@ Panel {
               }
               PlainLabel {
                 anchors.right: parent.right
-                text: Model.formatTime(root.np.durationMs)
+                text: Model.formatTime(root.pb.durationMs)
                 color: root.dim
                 font.pixelSize: Style.font.caption
               }
@@ -386,7 +408,7 @@ Panel {
 
           // Transport: previous, play/pause, next. Not mirrored, like the media widget.
           Column {
-            visible: root.ready() && !root.kef.standby && !root.kef.isPhysicalInput
+            visible: root.ready() && !root.kef.standby && !root.showsInputTile
             width: parent.width
             spacing: Style.space(4)
 
@@ -399,27 +421,27 @@ Panel {
               Button {
                 iconText: "\u{F04AE}"
                 foreground: root.foreground
-                enabled: root.live && root.kef.transport.previous
+                enabled: (root.live || root.fromCliamp) && root.pb.transport.previous
                 opacity: enabled ? 1 : 0.4
                 tooltipText: strings.t("transport.previous")
                 onClicked: root.kef.previous()
               }
               Button {
-                iconText: root.kef && root.kef.playing ? (root.np.controls ? "\u{F03E4}" : "\u{F04DB}") : "\u{F040A}"
+                iconText: root.pb.playing ? (root.fromCliamp || root.np.controls ? "\u{F03E4}" : "\u{F04DB}") : "\u{F040A}"
                 foreground: root.foreground
                 iconSize: Style.font.iconLarge
                 horizontalPadding: Style.spacing.panelGap
-                enabled: root.live && root.kef.transport.playPause
+                enabled: (root.live || root.fromCliamp) && root.pb.transport.playPause
                 opacity: enabled ? 1 : 0.4
-                tooltipText: root.kef && root.kef.playing
-                  ? (root.np.controls ? strings.t("transport.pause") : strings.t("transport.stop"))
+                tooltipText: root.pb.playing
+                  ? (root.fromCliamp || root.np.controls ? strings.t("transport.pause") : strings.t("transport.stop"))
                   : strings.t("transport.play")
                 onClicked: root.kef.playPause()
               }
               Button {
                 iconText: "\u{F04AD}"
                 foreground: root.foreground
-                enabled: root.live && root.kef.transport.next
+                enabled: (root.live || root.fromCliamp) && root.pb.transport.next
                 opacity: enabled ? 1 : 0.4
                 tooltipText: strings.t("transport.next")
                 onClicked: root.kef.next()
@@ -428,10 +450,10 @@ Panel {
 
             PlainLabel {
               width: parent.width
-              visible: root.live && root.kef.transport.hint !== ""
+              visible: root.pb.transport.hint !== ""
               horizontalAlignment: Text.AlignHCenter
               wrapMode: Text.Wrap
-              text: root.live && root.kef.transport.hint !== "" ? strings.t(root.kef.transport.hint) : ""
+              text: root.pb.transport.hint !== "" ? strings.t(root.pb.transport.hint) : ""
               color: root.dim
               font.pixelSize: Style.font.caption
             }
@@ -704,6 +726,40 @@ Panel {
 
           PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
 
+          Item {
+            visible: !root.setupNeeded
+            width: parent.width
+            implicitHeight: Math.max(cliampText.implicitHeight, cliampSwitch.implicitHeight)
+
+            Column {
+              id: cliampText
+              anchors.left: parent.left
+              anchors.right: cliampSwitch.left
+              anchors.rightMargin: Style.space(10)
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(2)
+              PlainLabel { width: parent.width; text: strings.t("settings.cliamp"); wrapMode: Text.Wrap }
+              PlainLabel {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: strings.t("settings.cliampHint")
+                color: root.dim
+                font.pixelSize: Style.font.caption
+              }
+            }
+
+            ToggleSwitch {
+              id: cliampSwitch
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              checked: root.kef ? root.kef.cliampEnabled : true
+              foreground: root.foreground
+              onToggled: root.kef.setCliampEnabled(!root.kef.cliampEnabled)
+            }
+          }
+
+          PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
+
           PanelSectionHeader {
             visible: !root.setupNeeded
             text: strings.t("settings.step")
@@ -750,15 +806,19 @@ Panel {
   Timer {
     interval: 500
     repeat: true
-    running: root.opened && root.hasService && root.kef.playing && root.np.durationMs > 0
-    onTriggered: root.clockNow = Date.now()
+    running: root.opened && root.hasService && root.pb.playing && root.pb.durationMs > 0
+    onTriggered: {
+      root.kef.pokeCliampPosition()
+      root.clockNow = Date.now()
+    }
   }
 
   function elapsedMs() {
     if (!hasService) return 0
+    if (fromCliamp) return Math.min(kef.cliampElapsedMs(), pb.durationMs)
     var base = kef.playTimeMs
     if (kef.playing && kef.playTimeAt > 0) base += Math.max(0, Math.min(2000, clockNow - kef.playTimeAt))
-    return Math.min(base, np.durationMs)
+    return Math.min(base, pb.durationMs)
   }
 
   function ready() { return hasService && kef.ready }

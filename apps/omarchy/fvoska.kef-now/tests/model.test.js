@@ -117,3 +117,40 @@ test("time format", () => {
   assert.equal(M.formatTime(219000), "3:39")
   assert.equal(M.formatTime(-5), "0:00")
 })
+
+test("cliamp covers a wired input while it plays or is paused", () => {
+  const usb = M.parseNowPlaying(fixture("player-data-usb.json"))
+  const airplay = M.parseNowPlaying(fixture("player-data-airplay.json"))
+  const playing = { present: true, state: "playing", title: "Thank You for Sending Me an Angel" }
+  assert.equal(M.resolvePlayback(true, false, "usb", usb, playing), "cliamp")
+  assert.equal(M.resolvePlayback(true, false, "usb", usb, { ...playing, state: "paused" }), "cliamp")
+  assert.equal(M.resolvePlayback(true, false, "usb", usb, { ...playing, state: "stopped" }), "kef")
+  assert.equal(M.resolvePlayback(true, false, "usb", usb, { ...playing, title: "" }), "kef")
+  assert.equal(M.resolvePlayback(true, false, "usb", usb, { present: false }), "kef")
+  assert.equal(M.resolvePlayback(false, false, "usb", usb, playing), "kef")   // switched off
+  assert.equal(M.resolvePlayback(true, true, "usb", usb, playing), "kef")    // standby
+  assert.equal(M.resolvePlayback(true, false, "wifi", airplay, playing), "kef") // network stream wins
+  // source event can arrive before player data: the input alone decides
+  assert.equal(M.resolvePlayback(true, false, "optical", M.emptyNowPlaying(), playing), "cliamp")
+})
+
+test("cliamp bus names", () => {
+  assert.ok(M.isCliampBusName("org.mpris.MediaPlayer2.cliamp"))
+  assert.ok(M.isCliampBusName("org.mpris.MediaPlayer2.cliamp.instance2"))
+  assert.ok(!M.isCliampBusName("org.mpris.MediaPlayer2.cliampx"))
+  assert.ok(!M.isCliampBusName("org.mpris.MediaPlayer2.spotify"))
+})
+
+test("art urls for a local player", () => {
+  assert.equal(M.safeArtUrl("file:///tmp/cover.jpg"), "file:///tmp/cover.jpg")
+  assert.equal(M.safeArtUrl("https://x/y.png"), "https://x/y.png")
+  assert.equal(M.safeArtUrl("javascript:alert(1)"), "")
+  assert.equal(M.safeArtUrl(undefined), "")
+})
+
+test("cliamp station from status --json", () => {
+  const json = JSON.stringify({ ok: true, state: "playing", track: { title: "T", station: "Radio Paradise · Main Mix (FLAC)" } })
+  assert.equal(M.cliampStation(json), "Radio Paradise · Main Mix (FLAC)")
+  assert.equal(M.cliampStation("cliamp is not running"), "")
+  assert.equal(M.cliampStation(JSON.stringify({ track: { title: "local" } })), "")
+})

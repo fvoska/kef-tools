@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import qs.Commons
 import "Model.js" as Model
 
@@ -26,6 +27,8 @@ Item {
   // Optional slider and hotkey limits; -1 is off.
   property int limitMin: -1
   property int limitMax: -1
+  // Show cliamp's track (and drive its transport) while it feeds a wired input.
+  property bool cliampEnabled: true
   property bool settingsLoaded: false
 
   readonly property var limitRange: Model.limitRange(maxVolume, limitMin >= 0 ? limitMin : null, limitMax >= 0 ? limitMax : null)
@@ -48,6 +51,11 @@ Item {
     saveSettings()
   }
 
+  function setCliampEnabled(on) {
+    cliampEnabled = !!on
+    saveSettings()
+  }
+
   function setLimits(minValue, maxValue) {
     limitMin = minValue === null || minValue === undefined || minValue < 0 ? -1 : Math.round(minValue)
     limitMax = maxValue === null || maxValue === undefined || maxValue < 0 ? -1 : Math.round(maxValue)
@@ -58,7 +66,8 @@ Item {
     id: mkdirProc
     command: ["mkdir", "-p", root.stateDir]
     onExited: settingsFile.setText(JSON.stringify({
-      host: root.host, volumeStep: root.volumeStep, limitMin: root.limitMin, limitMax: root.limitMax
+      host: root.host, volumeStep: root.volumeStep, limitMin: root.limitMin, limitMax: root.limitMax,
+      cliamp: root.cliampEnabled
     }, null, 2) + "\n")
   }
 
@@ -81,6 +90,7 @@ Item {
     volumeStep = Model.clampStep(s.volumeStep === undefined ? Model.defaultStep : s.volumeStep)
     limitMin = typeof s.limitMin === "number" && s.limitMin >= 0 ? Math.round(s.limitMin) : -1
     limitMax = typeof s.limitMax === "number" && s.limitMax >= 0 ? Math.round(s.limitMax) : -1
+    cliampEnabled = s.cliamp !== false
     settingsLoaded = true
     if (h !== host) {
       console.info("kef-now: speaker " + (h || "(none)"))
@@ -355,11 +365,24 @@ Item {
   }
 
   function playPause() {
+    if (fromCliamp) { if (cliampPlayer.canTogglePlaying) cliampPlayer.togglePlaying(); return }
     if (!transport.playPause) return
     write(Model.paths.playerControl, "activate", Model.control(Model.playPauseCommand(nowPlaying)), false)
   }
-  function next() { if (transport.next) write(Model.paths.playerControl, "activate", Model.control("next"), false) }
-  function previous() { if (transport.previous) write(Model.paths.playerControl, "activate", Model.control("previous"), false) }
+  function next() {
+    if (fromCliamp) { if (cliampPlayer.canGoNext) cliampPlayer.next(); return }
+    if (transport.next) write(Model.paths.playerControl, "activate", Model.control("next"), false)
+  }
+  function previous() {
+    if (fromCliamp) { if (cliampPlayer.canGoPrevious) cliampPlayer.previous(); return }
+    if (transport.previous) write(Model.paths.playerControl, "activate", Model.control("previous"), false)
+  }
+
+  // Only cliamp can seek; the speaker API has none.
+  function seekTo(ms) {
+    if (!fromCliamp || !playback.canSeek) return
+    cliampPlayer.position = Math.max(0, Math.min(ms, playback.durationMs)) / 1000
+  }
 
   // Power on by writing speakerStatus, off by selecting the standby source,
   // as the KEF Connect app does. The new status arrives through the queue.
@@ -412,6 +435,86 @@ Item {
     Quickshell.execDetached(["omarchy-shell", "-q", "osd", "show", JSON.stringify(payload)])
   }
 
+  // ------------------------------------------------------------ cliamp
+
+  // cliamp, the terminal music player, publishes MPRIS. While it plays into a
+  // wired input of the speaker (USB, optical…), the speaker itself only knows
+  // "USB input", so the card shows cliamp's track and its buttons drive cliamp.
+  readonly property var mprisPlayers: Mpris.players ? Mpris.players.values : []
+  // With more than one cliamp running, a playing one wins, then a paused one.
+  readonly property var cliampPlayer: {
+    var best = null
+    var bestRank = -1
+    for (var i = 0; i < mprisPlayers.length; i++) {
+      var p = mprisPlayers[i]
+      if (!p || !Model.isCliampBusName(p.dbusName)) continue
+      var rank = p.playbackState === MprisPlaybackState.Playing ? 2 : (p.playbackState === MprisPlaybackState.Paused ? 1 : 0)
+      if (rank > bestRank) { best = p; bestRank = rank }
+    }
+    return best
+  }
+  readonly property string cliampState: !cliampPlayer ? ""
+    : (cliampPlayer.playbackState === MprisPlaybackState.Playing ? "playing"
+    : (cliampPlayer.playbackState === MprisPlaybackState.Paused ? "paused" : "stopped"))
+  readonly property string cliampTitle: cliampPlayer ? String(cliampPlayer.trackTitle || "").slice(0, 300) : ""
+  readonly property string origin: Model.resolvePlayback(cliampEnabled, standby, source, nowPlaying,
+    { present: cliampPlayer !== null, state: cliampState, title: cliampTitle })
+  readonly property bool fromCliamp: origin === "cliamp" && cliampPlayer !== null
+
+  // The radio station, which MPRIS does not carry: read once per track.
+  property string cliampStation: ""
+  onCliampTitleChanged: refreshCliampStation()
+  onFromCliampChanged: refreshCliampStation()
+
+  function refreshCliampStation() {
+    if (!fromCliamp) { cliampStation = ""; return }
+    if (!stationProc.running) stationProc.running = true
+  }
+
+  Process {
+    id: stationProc
+    command: ["cliamp", "status", "--json"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.cliampStation = Model.cliampStation(String(text || "").slice(0, 64 * 1024))
+    }
+  }
+
+  // What the card shows, from whichever side resolvePlayback picked.
+  readonly property var playback: fromCliamp ? {
+    origin: "cliamp",
+    title: cliampTitle,
+    artist: String(cliampPlayer.trackArtist || "").slice(0, 300),
+    album: String(cliampPlayer.trackAlbum || "").slice(0, 300),
+    coverUrl: Model.safeArtUrl(cliampPlayer.trackArtUrl),
+    durationMs: cliampPlayer.lengthSupported ? Math.max(0, Math.round(cliampPlayer.length * 1000)) : 0,
+    playing: cliampState === "playing",
+    transport: { previous: cliampPlayer.canGoPrevious, next: cliampPlayer.canGoNext,
+                 playPause: cliampPlayer.canTogglePlaying, hint: "" },
+    canSeek: cliampPlayer.canSeek && cliampPlayer.lengthSupported
+  } : {
+    origin: "kef",
+    title: nowPlaying.title,
+    artist: nowPlaying.artist,
+    album: nowPlaying.album,
+    coverUrl: nowPlaying.coverUrl,
+    durationMs: nowPlaying.durationMs,
+    playing: playing,
+    transport: transport,
+    canSeek: false
+  }
+
+  // MPRIS position is not pushed: the card's clock timer pokes it, and
+  // bindings read cliampElapsedMs().
+  function pokeCliampPosition() {
+    if (fromCliamp && cliampPlayer.positionSupported) cliampPlayer.positionChanged()
+  }
+
+  function cliampElapsedMs() {
+    if (!fromCliamp || !cliampPlayer.positionSupported) return 0
+    return Math.max(0, Math.round(cliampPlayer.position * 1000))
+  }
+
   // Called by bin/kef-now and Hyprland bindings: `omarchy-shell kef-now volumeUp`.
   // A key the speaker cannot take answers "unavailable", so the caller can
   // hand it to the system volume instead.
@@ -420,9 +523,9 @@ Item {
     function volumeUp(): string { return root.stepVolume("up") ? "ok" : "unavailable" }
     function volumeDown(): string { return root.stepVolume("down") ? "ok" : "unavailable" }
     function mute(): string { return root.hotkeyMute() ? "ok" : "unavailable" }
-    function playPause(): string { if (!root.connected) return "unavailable"; root.playPause(); return "ok" }
-    function next(): string { if (!root.connected) return "unavailable"; root.next(); return "ok" }
-    function previous(): string { if (!root.connected) return "unavailable"; root.previous(); return "ok" }
+    function playPause(): string { if (!root.connected && !root.fromCliamp) return "unavailable"; root.playPause(); return "ok" }
+    function next(): string { if (!root.connected && !root.fromCliamp) return "unavailable"; root.next(); return "ok" }
+    function previous(): string { if (!root.connected && !root.fromCliamp) return "unavailable"; root.previous(); return "ok" }
     function power(): string { if (!root.connected) return "unavailable"; root.togglePower(); return "ok" }
     function setVolume(value: string): string {
       var n = parseInt(value, 10)
@@ -430,12 +533,23 @@ Item {
       root.setVolume(n)
       return "ok"
     }
+    // Seconds from the start of the track; cliamp only (the speaker cannot seek).
+    function seek(seconds: string): string {
+      var n = parseFloat(seconds)
+      if (isNaN(n) || !root.fromCliamp || !root.playback.canSeek) return "unavailable"
+      root.seekTo(Math.round(n * 1000))
+      return "ok"
+    }
     function reload(): string { settingsFile.reload(); return "ok" }
     function status(): string {
       return JSON.stringify({
         host: root.host, connection: root.connection, name: root.deviceName, status: root.speakerStatus,
         source: root.source, volume: root.volume, muted: root.muted, state: root.nowPlaying.state,
-        title: root.nowPlaying.title, artist: root.nowPlaying.artist
+        title: root.nowPlaying.title, artist: root.nowPlaying.artist,
+        origin: root.origin, cliamp: root.cliampPlayer ? {
+          bus: String(root.cliampPlayer.dbusName), state: root.cliampState, title: root.cliampTitle,
+          artist: root.playback.artist, station: root.cliampStation, enabled: root.cliampEnabled
+        } : null
       })
     }
   }

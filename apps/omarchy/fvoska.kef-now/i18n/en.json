@@ -56,6 +56,9 @@
   "settings.stepHint": "How far one press of a volume key, the scroll wheel on the bar icon, or an arrow key in this panel moves the volume.",
   "settings.keys": "Keys: ←/→ volume · Space play/pause · M mute · N/P next/previous · S settings",
 
+  "settings.cliamp": "Show cliamp's track",
+  "settings.cliampHint": "While cliamp plays into a wired input (USB, optical, HDMI…), show its track instead of the input, and let the buttons drive cliamp.",
+
   "setup.body": "Pick your KEF speaker from the network, or enter its address.",
   "discovery.search": "Search",
   "discovery.searchingShort": "Searching",

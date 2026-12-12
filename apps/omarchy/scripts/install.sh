@@ -43,8 +43,6 @@ fi
 mkdir -p "$bin"
 ln -sfn "$src/bin/kef-now" "$bin/kef-now"
 
-# Enabling reloads the service, which is what picks up changes to Service.qml.
-omarchy plugin disable fvoska.kef-now >/dev/null 2>&1 || true
 omarchy plugin enable fvoska.kef-now
 
 if [[ -z $volume_keys && -t 0 && -t 1 ]]; then
@@ -69,3 +67,4 @@ case "$volume_keys" in
 esac
 
 echo "Installed. Open it from the speaker icon in the bar, or: kef-now open"
+echo "After an update, run 'omarchy restart shell': the shell caches the service's code."

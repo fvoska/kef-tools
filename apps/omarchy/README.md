@@ -17,9 +17,10 @@ enables the plugin. That one step adds the bar widget (right section) and
 starts the service. It also offers to hand the volume keys to the speaker (see
 [Volume hotkeys](#volume-hotkeys)). `make omarchy-uninstall` undoes all of it,
 except your settings. Because the plugin is linked, the shell picks up a saved
-change to `Panel.qml` straight away. The service is only rebuilt when the
-plugin is re-enabled, so run `make omarchy-install` again after you change
-`Service.qml` or `Model.js`.
+change to `Panel.qml` straight away. The service isn't: the shell caches its
+compiled QML, and neither re-enabling the plugin nor `omarchy-shell shell
+reloadPlugins` replaces it. After you change `Service.qml` or `Model.js`, run
+`omarchy restart shell`.
 
 On first open, the card searches the network for KEF speakers
 (`avahi-browse -tpr _airplay._tcp`, keeping entries whose TXT record says
@@ -34,6 +35,35 @@ enter the address by hand. Settings are kept in
 `limitMin` / `limitMax` (-1 = off) are the optional volume limits from the
 macOS app. The slider, the wheel and the hotkeys stop at them. They have no UI
 yet; edit the file and the service picks it up.
+
+## cliamp
+
+[cliamp](https://github.com/bjarneo/cliamp), the terminal music player, plays
+on the PC. When its audio reaches the speaker over USB (or optical, HDMI…), the
+speaker only knows "USB input". So while cliamp plays or is paused and the
+speaker is on a wired input, the card shows cliamp's track instead: title,
+artist, album, cover, and its station for internet radio. The transport
+buttons, `kef-now play-pause | next | previous`, and a click on the progress
+bar (seek) then drive cliamp.
+
+- The plugin reads cliamp over MPRIS (`org.mpris.MediaPlayer2.cliamp`) through
+  Quickshell's MPRIS service, so changes arrive as they happen, with no polling.
+  The station name isn't in MPRIS, so `cliamp status --json` is read once per
+  track.
+- If the speaker plays a network source (AirPlay, Cast, Spotify Connect), that
+  source's own track is shown, even while cliamp plays elsewhere. Standby
+  shows the speaker.
+- A paused cliamp stays in the card, so it can be resumed from there. A
+  stopped or closed cliamp hands the card back to the speaker.
+- If more than one cliamp runs, a playing one wins, then a paused one.
+- Settings → "Show cliamp's track" turns it off (`"cliamp": false` in
+  `settings.json`).
+- Internet radio has no length, so there's no progress bar for it. Tracks with
+  a length can be seeked by clicking the bar, or with `omarchy-shell kef-now seek <seconds>`.
+
+`tests/fake-cliamp-mpris.py` stands in for cliamp on the session bus without
+playing anything. Pass `--name org.mpris.MediaPlayer2.cliamp.fake` when a real
+cliamp is running.
 
 ## Using it
 
@@ -110,7 +140,7 @@ o.bind("CTRL + ALT + DOWN", "KEF volume down", "kef-now down", { repeating = tru
 Holding a key doesn't flood the speaker: volume writes are coalesced to one
 every 100 ms, newest value wins.
 
-The underlying IPC is `omarchy-shell kef-now <volumeUp|volumeDown|mute|playPause|next|previous|power|setVolume N|status|reload>`.
+The underlying IPC is `omarchy-shell kef-now <volumeUp|volumeDown|mute|playPause|next|previous|power|setVolume N|seek S|status|reload>`.
 `omarchy-shell fvoska.kef-now <open|close|toggle>` drives the card.
 
 ## Layout
@@ -120,11 +150,11 @@ fvoska.kef-now/
 ├── manifest.json   service + bar-widget
 ├── Service.qml     the one speaker connection: event queue long-poll, state, writes, IPC "kef-now"
 ├── Panel.qml       bar icon + KeyboardPanel card (player and settings pages), IPC "fvoska.kef-now"
-├── Model.js        pure logic ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing
+├── Model.js        pure logic ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing, cliamp resolver
 ├── i18n/en.json    strings (other languages fall back to English)
 ├── bin/kef-now     hotkey helper
 ├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
-└── tests/          node --test, using the macOS app's speaker fixtures
+└── tests/          node --test (the macOS app's speaker fixtures), fake-cliamp-mpris.py
 ```
 
 The service is a `service` plugin, so every monitor's bar shares one
@@ -148,7 +178,7 @@ speaker is shown as plain text, and the card only loads `http(s)` cover URLs.
 ## Not ported (yet)
 
 - Roon zone metadata and seeking (`RoonKit`). The speaker API has no seek, so
-  the progress bar is read-only.
+  the progress bar is read-only for the speaker's own sources (cliamp can seek).
 - Volume limit controls in the UI (the settings file supports them).
 - Start at login: the shell starts the plugin with the session.
 
