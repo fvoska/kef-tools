@@ -296,6 +296,18 @@ function resolvePlayback(enabled, standby, source, np, cliamp) {
   return isWiredInput(source, np) ? "cliamp" : "kef"
 }
 
+// Who the keyboard's media keys belong to. The speaker takes them while cliamp
+// feeds it, or while it plays a network source (AirPlay, Cast, Spotify
+// Connect...) or reports transport controls of its own. On a wired input the
+// music comes from a desktop player, so the keys go on to Omarchy's media
+// service. Returns "cliamp", "kef" or "" (not ours).
+function mediaKeyOwner(connected, standby, source, np, fromCliamp) {
+  if (fromCliamp) return "cliamp"
+  if (!connected || standby || isPhysicalInput(np)) return ""
+  if (np && np.controls) return "kef"
+  return sourceKind(source) === "network" ? "kef" : ""
+}
+
 // A cover the shell may load for a local player: web images and local files.
 function safeArtUrl(url) {
   var u = str(url, 2000)
@@ -395,6 +407,7 @@ if (typeof module !== "undefined") {
     headline: headline, transport: transport, playPauseCommand: playPauseCommand,
     muteHeldBySource: muteHeldBySource, formatTime: formatTime,
     clampStep: clampStep, stepVolume: stepVolume, limitRange: limitRange, clampToLimits: clampToLimits,
+    mediaKeyOwner: mediaKeyOwner,
     parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost,
     cliampBusName: cliampBusName, isCliampBusName: isCliampBusName, isWiredInput: isWiredInput,
     resolvePlayback: resolvePlayback, safeArtUrl: safeArtUrl, cliampStation: cliampStation

@@ -154,3 +154,18 @@ test("cliamp station from status --json", () => {
   assert.equal(M.cliampStation("cliamp is not running"), "")
   assert.equal(M.cliampStation(JSON.stringify({ track: { title: "local" } })), "")
 })
+
+test("media keys go to the speaker only while it is the player", () => {
+  const usb = M.parseNowPlaying(fixture("player-data-usb.json"))
+  const airplay = M.parseNowPlaying(fixture("player-data-airplay.json"))
+  const cast = M.parseNowPlaying(fixture("player-data-googlecast.json"))
+  assert.equal(M.mediaKeyOwner(true, false, "wifi", airplay, false), "kef")
+  assert.equal(M.mediaKeyOwner(true, false, "wifi", cast, false), "kef")
+  // A desktop player feeding USB keeps its keys; cliamp takes them.
+  assert.equal(M.mediaKeyOwner(true, false, "usb", usb, false), "")
+  assert.equal(M.mediaKeyOwner(true, false, "usb", usb, true), "cliamp")
+  assert.equal(M.mediaKeyOwner(true, false, "optical", M.emptyNowPlaying(), false), "")
+  // Standby or unreachable: not ours.
+  assert.equal(M.mediaKeyOwner(true, true, "wifi", airplay, false), "")
+  assert.equal(M.mediaKeyOwner(false, false, "wifi", airplay, false), "")
+})

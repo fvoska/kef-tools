@@ -58,6 +58,11 @@
 
   "settings.barCover": "Cover art in the bar",
   "settings.barCoverHint": "While a track with artwork plays, the bar icon shows its cover.",
+  "settings.log": "Log",
+  "settings.logOpen": "Open log",
+  "settings.logCopy": "Copy log",
+  "settings.logCopied": "Copied",
+  "settings.logHint": "What KEF Now did and what the speaker answered, newest 2000 lines: %1",
   "settings.cliamp": "Show cliamp's track",
   "settings.cliampHint": "While cliamp plays into a wired input (USB, optical, HDMI…), show its track instead of the input, and let the buttons drive cliamp.",
 

@@ -105,6 +105,12 @@ If no speaker is set, the connection is down, or the speaker is in standby,
 (`omarchy-audio-output-volume`), so you always have volume control. This
 mirrors the macOS app's fall-through.
 
+The media keys (play/pause, next, previous) drive the speaker while it is the
+player: a network source (AirPlay, Cast, Spotify Connect) or cliamp feeding
+it. Otherwise, such as a desktop player on USB, standby or no speaker, they go
+on to Omarchy's media service (`omarchy-shell media playPause | next |
+previous`), as they would without the plugin.
+
 ### The keyboard's volume keys
 
 `make omarchy-install` asks whether the volume keys should drive the speaker
@@ -146,6 +152,16 @@ every 100 ms, newest value wins.
 
 The underlying IPC is `omarchy-shell kef-now <volumeUp|volumeDown|mute|playPause|next|previous|power|setVolume N|seek S|status|reload>`.
 `omarchy-shell fvoska.kef-now <open|close|toggle>` drives the card.
+
+## Log
+
+The service keeps a log in `~/.local/state/kef-now/kef-now.log`
+(`$XDG_STATE_HOME/kef-now`). It records each write to the speaker with the
+speaker's answer, connection changes, input, status and track changes, button
+and key actions, and errors. It keeps the newest 2000 lines across restarts.
+Settings → Log opens it in the default editor (`omarchy launch editor`) or
+copies it all to the clipboard (`wl-copy`). Both work over IPC too:
+`omarchy-shell kef-now openLog | copyLog | logPath`.
 
 ## Layout
 

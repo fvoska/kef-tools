@@ -46,6 +46,8 @@ Panel {
 
   // "player" or "settings"
   property string page: "player"
+  property bool logCopied: false
+  Timer { id: logCopiedTimer; interval: 2000; onTriggered: root.logCopied = false }
 
   property bool countsDown: false
   property bool discovering: false
@@ -843,6 +845,44 @@ Panel {
             width: parent.width
             wrapMode: Text.Wrap
             text: strings.t("settings.keys")
+            color: root.dim
+            font.pixelSize: Style.font.caption
+          }
+
+          // ---------------- log (shown during setup too: that's when it helps most)
+
+          PanelSeparator { width: parent.width; foreground: root.foreground }
+
+          PanelSectionHeader {
+            text: strings.t("settings.log")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+          }
+
+          Row {
+            spacing: Style.space(8)
+            Button {
+              text: strings.t("settings.logOpen")
+              iconText: "\u{F0219}"  // md-file_document
+              foreground: root.foreground
+              bordered: true
+              enabled: root.hasService
+              onClicked: root.kef.openLog()
+            }
+            Button {
+              text: root.logCopied ? strings.t("settings.logCopied") : strings.t("settings.logCopy")
+              iconText: root.logCopied ? "\u{F012C}" : "\u{F018F}"  // md-check / md-content_copy
+              foreground: root.foreground
+              bordered: true
+              enabled: root.hasService
+              onClicked: { root.kef.copyLog(); root.logCopied = true; logCopiedTimer.restart() }
+            }
+          }
+
+          PlainLabel {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: strings.t("settings.logHint").arg(root.hasService ? root.kef.logPath : "")
             color: root.dim
             font.pixelSize: Style.font.caption
           }

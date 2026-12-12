@@ -17,9 +17,10 @@ case "$action" in
   up)         [[ $(call volumeUp) == ok ]] || omarchy-audio-output-volume raise ;;
   down)       [[ $(call volumeDown) == ok ]] || omarchy-audio-output-volume lower ;;
   mute)       [[ $(call mute) == ok ]] || omarchy-audio-output-volume mute-toggle ;;
-  play-pause) call playPause >/dev/null ;;
-  next)       call next >/dev/null ;;
-  previous)   call previous >/dev/null ;;
+  # Not the speaker's (a desktop player on USB, standby, unreachable): Omarchy's media service.
+  play-pause) [[ $(call playPause) == ok ]] || omarchy-shell -q media playPause ;;
+  next)       [[ $(call next) == ok ]] || omarchy-shell -q media next ;;
+  previous)   [[ $(call previous) == ok ]] || omarchy-shell -q media previous ;;
   power)      call power >/dev/null ;;
   status)     omarchy-shell kef-now status ;;
   open)       omarchy-shell -q fvoska.kef-now toggle ;;

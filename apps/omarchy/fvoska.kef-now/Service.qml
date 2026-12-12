@@ -99,15 +99,114 @@ Item {
     limitMin = typeof s.limitMin === "number" && s.limitMin >= 0 ? Math.round(s.limitMin) : -1
     limitMax = typeof s.limitMax === "number" && s.limitMax >= 0 ? Math.round(s.limitMax) : -1
     cliampEnabled = s.cliamp !== false
+    log("info", "settings: step " + volumeStep + ", limits " + limitMin + ".." + limitMax
+      + ", cliamp " + (cliampEnabled ? "on" : "off") + ", bar cover " + (s.barCover !== false ? "on" : "off"))
     barCoverEnabled = s.barCover !== false
     settingsLoaded = true
     if (h !== host) {
-      console.info("kef-now: speaker " + (h || "(none)"))
+      log("info", "speaker " + (h || "(none)"))
       host = h
     }
   }
 
   onHostChanged: restart()
+
+  // ------------------------------------------------------------ log
+
+  // ~/.local/state/kef-now/kef-now.log: what the plugin did and what the speaker
+  // answered, newest 2000 lines, kept across restarts. Settings → Log opens or
+  // copies it.
+  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/kef-now"
+  readonly property string logPath: stateDir + "/kef-now.log"
+  readonly property int logLimit: 2000
+  property var logLines: []
+  property bool logLoaded: false
+  property var afterLogSave: []
+
+  function pad(n, w) { var t = String(n); while (t.length < (w || 2)) t = "0" + t; return t }
+  function stamp() {
+    var d = new Date()
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " "
+      + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + "." + pad(d.getMilliseconds(), 3)
+  }
+
+  // level: info | warn | error. One line each; newlines in `msg` are flattened.
+  function log(level, msg) {
+    var text = String(msg).replace(/[\r\n]+/g, " ").slice(0, 600)
+    var line = stamp() + " " + (level + "     ").slice(0, 5) + " " + text
+    var lines = logLines.slice()
+    lines.push(line)
+    if (lines.length > logLimit) lines = lines.slice(lines.length - logLimit)
+    logLines = lines
+    if (level === "error" || level === "warn") console.warn("kef-now: " + text)
+    if (logLoaded) logFlush.restart()
+  }
+
+  function logText() { return logLines.join("\n") + (logLines.length ? "\n" : "") }
+
+  // Write the log now, then run `then` once it is on disk.
+  function saveLog(then) {
+    if (then) afterLogSave = afterLogSave.concat([then])
+    logFlush.stop()
+    logMkdir.running = true
+  }
+
+  function openLog() {
+    log("info", "log opened in the editor")
+    saveLog(function() { openLogProc.running = true })
+  }
+
+  function copyLog() {
+    log("info", "log copied to the clipboard")
+    saveLog(function() { copyLogProc.running = true })
+  }
+
+  Timer { id: logFlush; interval: 1000; onTriggered: root.saveLog(null) }
+
+  Process {
+    id: logMkdir
+    command: ["mkdir", "-p", root.stateDir]
+    onExited: logFile.setText(root.logText())
+  }
+
+  FileView {
+    id: logFile
+    path: root.logPath
+    atomicWrites: true
+    printErrors: false
+    blockLoading: false
+    onLoaded: root.startLog(text())
+    onLoadFailed: root.startLog("")
+    onSaved: root.runAfterLogSave()
+    onSaveFailed: { console.warn("kef-now: could not write " + root.logPath); root.runAfterLogSave() }
+  }
+
+  function startLog(previous) {
+    if (logLoaded) return
+    var old = String(previous || "").split("\n").filter(function(l) { return l !== "" })
+    logLines = old.concat(logLines).slice(-logLimit)
+    logLoaded = true
+    logFlush.restart()
+  }
+
+  function runAfterLogSave() {
+    var todo = afterLogSave
+    afterLogSave = []
+    todo.forEach(function(f) { f() })
+  }
+
+  Process {
+    id: openLogProc
+    command: ["omarchy", "launch", "editor", root.logPath]
+  }
+
+  // The file goes in on stdin; its path is an argument, never part of the script.
+  Process {
+    id: copyLogProc
+    command: ["sh", "-c", "wl-copy < \"$1\"", "kef-now", root.logPath]
+    onExited: function(code) { if (code !== 0) root.log("warn", "wl-copy failed (exit " + code + ")") }
+  }
+
 
   // ------------------------------------------------------------ state
 
@@ -160,8 +259,10 @@ Item {
       var text = String(xhr.responseText || "")
       if (text.length > 512 * 1024) { cb(false, null, xhr.status, "response too large"); return }
       var json = null
-      try { json = text === "" ? null : JSON.parse(text) } catch (e) { json = null }
-      cb(xhr.status >= 200 && xhr.status < 300 && (text === "" || json !== null), json, xhr.status, text)
+      var parsed = text === ""
+      try { if (text !== "") { json = JSON.parse(text); parsed = true } } catch (e) { json = null }
+      // Some writes (player:player/control) answer 200 with the body `null`: still a success.
+      cb(xhr.status >= 200 && xhr.status < 300 && parsed, json, xhr.status, text)
     }
     xhr.open(method, baseUrl() + path)
     xhr.timeout = timeoutMs
@@ -194,14 +295,20 @@ Item {
     lastError = ""
     if (host === "") { connection = "idle"; return }
     connection = "connecting"
+    log("info", "connecting to " + host)
     subscribe()
   }
 
   function subscribe() {
     var entries = Model.subscribedPaths.map(function(p) { return { path: p, type: "itemWithValue" } })
     request("POST", "/api/event/modifyQueue", { subscribe: entries, unsubscribe: [] }, 15000, function(ok, json, status, text) {
-      if (!ok || typeof json !== "string" || json === "") { disconnected(status ? "HTTP " + status : "no answer"); return }
+      if (!ok || typeof json !== "string" || json === "") {
+        log("warn", "subscribe failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
+        disconnected(status ? "HTTP " + status : "no answer")
+        return
+      }
       queueId = json
+      log("info", "connected, event queue " + json)
       backoff = 1
       connection = "connected"
       connectionDetail = ""
@@ -225,7 +332,8 @@ Item {
   }
 
   function disconnected(reason) {
-    if (connection !== "reconnecting") console.info("kef-now: lost the speaker: " + reason)
+    if (connection !== "reconnecting") log("warn", "lost the speaker: " + reason)
+    else log("info", "still unreachable (" + reason + "), next try in " + backoff + " s")
     queueId = ""
     connection = "reconnecting"
     connectionDetail = String(reason || "")
@@ -242,7 +350,10 @@ Item {
 
   function refreshAll() {
     Model.subscribedPaths.forEach(function(path) {
-      getData(path, function(ok, json) { if (ok) apply(path, Model.unwrap(json)) })
+      getData(path, function(ok, json, status, text) {
+        if (ok) apply(path, Model.unwrap(json))
+        else log("warn", "read " + path + " failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
+      })
     })
   }
 
@@ -316,15 +427,20 @@ Item {
   // ------------------------------------------------------------ writes
 
   function write(path, roles, value, trackEcho, cb) {
-    if (!connected) { if (cb) cb(false); return }
+    var what = path + " " + roles + " " + JSON.stringify(value)
+    if (!connected) { log("warn", "write skipped, not connected: " + what); if (cb) cb(false); return }
     if (roles === "value" && trackEcho) expectEcho(path, value)
+    var quiet = path === Model.paths.volume  // volume drags write many times a second
+    if (!quiet) log("info", "write " + what)
     setData(path, roles, value, function(ok, json, status, text) {
+      var answer = (status ? "HTTP " + status : "no answer") + (text ? " " + String(text).slice(0, 200) : "")
       if (ok) {
         lastError = ""
+        if (!quiet) log("info", "  -> " + answer)
       } else {
         if (roles === "value" && trackEcho) discardEcho(path, value)
         lastError = "Write to " + path + " failed" + (status ? " (HTTP " + status + ")" : "")
-        console.warn("kef-now: " + lastError + " " + String(text || "").slice(0, 200))
+        log("error", "write " + what + " failed: " + answer)
       }
       if (cb) cb(ok)
     })
@@ -373,16 +489,38 @@ Item {
     write(Model.paths.mute, "value", Model.boolEnvelope(target), true, function(ok) { if (!ok) muted = !target })
   }
 
+  readonly property bool ownsMediaKeys: Model.mediaKeyOwner(connected, standby, source, nowPlaying, fromCliamp) !== ""
+
+  // What changed, as the speaker (or cliamp) reports it.
+  // The shell hands the manifest over after the service is created.
+  onManifestChanged: if (manifest && manifest.version) log("info", "plugin version " + manifest.version)
+  onConnectionChanged: log("info", "connection: " + connection + (connectionDetail ? " (" + connectionDetail + ")" : ""))
+  onSourceChanged: log("info", "input: " + source)
+  onSpeakerStatusChanged: log("info", "status: " + speakerStatus)
+  onMutedChanged: log("info", "mute: " + (muted ? "on" : "off"))
+  onOriginChanged: log("info", "showing: " + (origin === "cliamp" ? "cliamp" : "the speaker"))
+  onCliampStateChanged: log("info", "cliamp: " + (cliampState || "gone"))
+  property string loggedTrack: ""
+  onNowPlayingChanged: {
+    var np = nowPlaying || {}
+    var t = [np.state, np.serviceName || np.serviceID, np.title, np.artist].filter(function(x) { return !!x }).join(" · ")
+    if (t !== loggedTrack) { loggedTrack = t; log("info", "now playing: " + (t || "(nothing)")) }
+  }
+  onLastErrorChanged: if (lastError !== "") log("error", "shown in the card: " + lastError)
+
   function playPause() {
+    log("info", "play/pause -> " + (fromCliamp ? "cliamp" : "speaker (" + (transport.playPause ? Model.playPauseCommand(nowPlaying) : "not available") + ")"))
     if (fromCliamp) { if (cliampPlayer.canTogglePlaying) cliampPlayer.togglePlaying(); return }
     if (!transport.playPause) return
     write(Model.paths.playerControl, "activate", Model.control(Model.playPauseCommand(nowPlaying)), false)
   }
   function next() {
+    log("info", "next -> " + (fromCliamp ? "cliamp" : "speaker" + (transport.next ? "" : " (not available)")))
     if (fromCliamp) { if (cliampPlayer.canGoNext) cliampPlayer.next(); return }
     if (transport.next) write(Model.paths.playerControl, "activate", Model.control("next"), false)
   }
   function previous() {
+    log("info", "previous -> " + (fromCliamp ? "cliamp" : "speaker" + (transport.previous ? "" : " (not available)")))
     if (fromCliamp) { if (cliampPlayer.canGoPrevious) cliampPlayer.previous(); return }
     if (transport.previous) write(Model.paths.playerControl, "activate", Model.control("previous"), false)
   }
@@ -396,6 +534,7 @@ Item {
   // Power on by writing speakerStatus, off by selecting the standby source,
   // as the KEF Connect app does. The new status arrives through the queue.
   function togglePower() {
+    log("info", "power: " + (standby ? "wake" : "standby"))
     if (standby) write(Model.paths.speakerStatus, "value", Model.statusEnvelope("powerOn"), false)
     else write(Model.paths.physicalSource, "value", Model.sourceEnvelope("standby"), false)
   }
@@ -405,6 +544,7 @@ Item {
   function selectSource(raw) {
     if (raw === source && !standby) return
     if (switchingSource || !Model.isSelectableSource(raw)) return
+    log("info", "select input: " + raw)
     write(Model.paths.physicalSource, "value", Model.sourceEnvelope(raw), false, function(ok) {
       if (!ok) return
       switchingSource = true
@@ -532,9 +672,19 @@ Item {
     function volumeUp(): string { return root.stepVolume("up") ? "ok" : "unavailable" }
     function volumeDown(): string { return root.stepVolume("down") ? "ok" : "unavailable" }
     function mute(): string { return root.hotkeyMute() ? "ok" : "unavailable" }
-    function playPause(): string { if (!root.connected && !root.fromCliamp) return "unavailable"; root.playPause(); return "ok" }
-    function next(): string { if (!root.connected && !root.fromCliamp) return "unavailable"; root.next(); return "ok" }
-    function previous(): string { if (!root.connected && !root.fromCliamp) return "unavailable"; root.previous(); return "ok" }
+    // "unavailable" hands the media key on to Omarchy's media service (bin/kef-now).
+    function playPause(): string {
+      if (!root.ownsMediaKeys) { root.log("info", "media key playPause: not the speaker's, handed to Omarchy"); return "unavailable" }
+      root.playPause(); return "ok"
+    }
+    function next(): string {
+      if (!root.ownsMediaKeys) { root.log("info", "media key next: not the speaker's, handed to Omarchy"); return "unavailable" }
+      root.next(); return "ok"
+    }
+    function previous(): string {
+      if (!root.ownsMediaKeys) { root.log("info", "media key previous: not the speaker's, handed to Omarchy"); return "unavailable" }
+      root.previous(); return "ok"
+    }
     function power(): string { if (!root.connected) return "unavailable"; root.togglePower(); return "ok" }
     function setVolume(value: string): string {
       var n = parseInt(value, 10)
@@ -550,6 +700,9 @@ Item {
       return "ok"
     }
     function reload(): string { settingsFile.reload(); return "ok" }
+    function openLog(): string { root.openLog(); return "ok" }
+    function copyLog(): string { root.copyLog(); return "ok" }
+    function logPath(): string { return root.logPath }
     function status(): string {
       return JSON.stringify({
         host: root.host, connection: root.connection, name: root.deviceName, status: root.speakerStatus,
@@ -563,6 +716,9 @@ Item {
     }
   }
 
-  Component.onCompleted: settingsFile.reload()
+  Component.onCompleted: {
+    log("info", "KEF Now started" + (manifest && manifest.version ? " (plugin " + manifest.version + ")" : ""))
+    settingsFile.reload()
+  }
   Component.onDestruction: { generation++; if (pollXhr) { try { pollXhr.abort() } catch (e) {} } }
 }
