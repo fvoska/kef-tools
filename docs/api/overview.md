@@ -4,18 +4,25 @@
 > below should be **verified against the actual speaker** before being
 > treated as fact. Where this doc reflects observation, it says so; where
 > it reflects community claims that we haven't yet confirmed against our
-> firmware 1.6 LSX II LT, it says "claimed" or "rumored".
+> LSX II LT (baseline run 2026-09-11, firmware 2.1.86), it says "claimed"
+> or "rumored".
 
 ## Speaker surface
 
-- **Transport:** HTTP/1.1, plaintext (no TLS)
-- **Port:** 80
+- **Transport:** HTTP/1.1, plaintext (port 80) — **observed** also served
+  identically over HTTPS with a self-signed KEF certificate on port 4430
+  (firmware 2.1.86, 2026-09-11).
+- **Port:** 80 (plain), 4430 (TLS, self-signed) — both verified
 - **Auth:** none observed
-- **Discoverability:** mDNS / Bonjour (`_airplay._tcp.`, `_raop._tcp.`)
+- **Discoverability:** mDNS / Bonjour — see `docs/discovery.md` for the
+  observed service list and TXT record.
 - **Models that share this protocol (claimed):** LSX II, LSX II LT, LS50
-  Wireless II, LS60. Firmware versions differ — LSX II LT shipped on
-  firmware 1.6 line, LSX II / LS50 W2 on the 2.x line. We assume the
-  *protocol envelope* is shared but the *available paths* may differ.
+  Wireless II, LS60. Firmware versions differ across models; our LSX II
+  LT runs the 2.1.86 line (`settings:/version` →
+  `2.1.86.0xdc74e88`, `settings:/releasetext` → `LSXIILT_V2186`). We
+  assume the *protocol envelope* is shared but the *available paths* may
+  differ between models/firmware lines — the `broken` rows in
+  `docs/api/endpoints.md` are evidence of that on this firmware.
 
 ## Endpoints
 
@@ -26,8 +33,9 @@ There are two endpoints under `/api/`:
 | `GET /api/getData`  | Read a value at a `path`         |
 | `POST /api/setData` | Write a value at a `path`        |
 
-Older firmware reportedly accepts `GET /api/setData?...` as well — to be
-verified on LSX II LT firmware 1.6.
+Older firmware reportedly accepts `GET /api/setData?...` as well — not
+re-tested on firmware 2.1.86 since the JSON-body `POST` form (below) is
+confirmed working; still rumored.
 
 ## `getData` request shape
 
@@ -41,10 +49,12 @@ Query params:
   `<namespace>:<address>` form. Observed namespaces:
   - `player:` — playback / transport / volume state
   - `settings:` — speaker configuration, including a tree under `/kef/...`
-  - `kef:` — vendor-specific structured state (claimed)
-- `roles` — what aspect of the resource to return. The most common is
-  `value` (just the raw value). Other roles documented in the community
-  (`@all`, `activated`, `type`) — to be verified.
+  - `kef:` — vendor-specific structured state (verified: `kef:speedTest/status`)
+- `roles` — what aspect of the resource to return. **Observed**
+  (firmware 2.1.86): `value` returns the raw value; `@all` returns the
+  full node description (title, `modifiable`, `timestamp`, `value`,
+  `defaultValue`, `type`, `path` — see the `setData` section below).
+  `activated`/`type` roles remain rumored.
 
 Example:
 
@@ -54,73 +64,84 @@ GET /api/getData?path=player:volume&roles=value
 
 ## `setData` request shape
 
+**Observed** (LSX II LT firmware 2.1.86, 2026-09-11): JSON body on POST.
+
 ```
-POST /api/setData?path=<path>
-Content-Type: application/x-www-form-urlencoded   # to be verified
-Body: value=<json-envelope>&roles=value
+POST /api/setData HTTP/1.1
+Content-Type: application/json
+
+{"path":"player:volume","roles":"value","value":{"type":"i32_","i32_":30}}
 ```
 
-The exact body format is the **single highest-priority quirk to nail down
-in the baseline run** — community libraries differ on whether it's
-form-encoded, JSON body, or query-string-only on GET. Test all three with
-`tools/probe.py` style requests and document the winner in
-`docs/quirks.md`.
+Response body: `true`. Envelope values are scalars, not arrays
+(`"i32_":30`). Transport commands use `"roles":"activate"` and a bare
+`{"control":"pause"}` value on `player:player/control`.
+
+The API is also served on `https://<ip>:4430` with a self-signed KEF
+certificate; both ports answered identically on this firmware.
+
+A `GET` with `roles=@all` on a settings path returns the full node
+description rather than just the value, e.g.:
+
+```json
+{"title":"Mute","modifiable":true,"timestamp":1789121045735,"value":{"type":"bool_","bool_":false},"defaultValue":{"type":"bool_","bool_":false},"type":"value","path":"settings:/mediaPlayer/mute"}
+```
 
 ## The value-type envelope
 
 Values are wrapped in a typed envelope:
 
 ```json
-{ "type": "<type-tag>", "<type-tag>": [<value>, ...] }
+{ "type": "<type-tag>", "<type-tag>": <value> }
 ```
 
-The type tag is repeated as the key holding the array. Observed (or
-community-claimed) tags:
+**Observed** (firmware 2.1.86, 2026-09-11): the type tag is repeated as
+the key holding a **scalar**, not an array — earlier community examples
+showing `[60]` do not match this firmware. Tags seen:
 
-| Type tag    | Holds           | Example                                     |
-| ----------- | --------------- | ------------------------------------------- |
-| `i32_`      | 32-bit signed int | `{"type":"i32_","i32_":[60]}`             |
-| `string_`   | UTF-8 string    | `{"type":"string_","string_":["wifi"]}`     |
-| `bool_`     | boolean         | `{"type":"bool_","bool_":[true]}` *(claimed)* |
-| `i64_`      | 64-bit signed int | *(claimed, not yet observed)*             |
-| `f32_`      | 32-bit float    | *(claimed, used for EQ values, not yet observed)* |
-
-**Open question:** is the array ever more than one element? Some
-community examples show single-element arrays only, but the envelope is
-shaped for multiple. Watch for this during mitmproxy capture sessions —
-multi-value EQ payloads are the most likely candidate.
+| Type tag             | Holds                    | Example                                                          |
+| --------------------- | ------------------------ | ----------------------------------------------------------------- |
+| `i32_`                | 32-bit signed int        | `{"type":"i32_","i32_":30}`                                      |
+| `i64_`                | 64-bit signed int        | `{"type":"i64_","i64_":315800}` (`player:player/data/playTime`)  |
+| `i16_`                | 16-bit signed int        | `{"type":"i16_","i16_":2}` (`settings:/kef/host/volumeStep`)     |
+| `string_`             | UTF-8 string             | `{"type":"string_","string_":"KEF LSX II LT"}`                   |
+| `bool_`               | boolean                  | `{"type":"bool_","bool_":false}`                                 |
+| `kefPhysicalSource`   | active input enum        | `{"type":"kefPhysicalSource","kefPhysicalSource":"wifi"}`        |
+| `kefSpeakerStatus`    | power state enum         | `{"type":"kefSpeakerStatus","kefSpeakerStatus":"powerOn"}`       |
+| `kefWakeUpSource`     | wake-up source enum      | `{"type":"kefWakeUpSource","kefWakeUpSource":"wakeup_default"}`  |
+| `playerPlayMode`      | player play-mode enum    | `{"type":"playerPlayMode","playerPlayMode":"normal"}`            |
+| `kefSpeedTestStatus`  | speed-test status enum   | `{"type":"kefSpeedTestStatus","kefSpeedTestStatus":"idle"}`      |
+| `f32_`                | 32-bit float             | *(claimed, used for EQ values, not yet observed)*                |
 
 ## Response shape
 
-Responses to `getData` come back as a JSON array — wrapped in the same
-envelope as outgoing values. The exact wrapping convention varies by
-firmware; the baseline batch probe (`tools/batch_probe.py`) records the
-raw response for every known path so we can lock down the convention.
-
-A `getData` response observed for `player:volume` (claimed shape):
+**Observed** (firmware 2.1.86, 2026-09-11): `getData` with `roles=value`
+responds with a JSON array holding one envelope object, scalar-valued:
 
 ```json
-[
-  {
-    "type": "i32_",
-    "i32_": [60]
-  }
-]
+[{"type":"i32_","i32_":30}]
 ```
 
-**This shape MUST be verified against the LSX II LT.** Replace with
-captured response in `docs/api/paths/player-volume.md` once the baseline
-run is complete.
+See `docs/api/paths/player-volume.md` for the captured response.
 
 ## Errors
 
-- **404** — unknown path. Some community libraries use this to detect
-  unsupported features on older firmware.
-- **400** — malformed envelope or wrong type for the path.
-- **Empty body / 200** — observed for some setData calls; success is
-  signalled by the absence of an error rather than a body.
+**Observed** (firmware 2.1.86, 2026-09-11): an unknown path returns
+**HTTP 500**, not 404:
 
-These error behaviours are claimed, not yet verified.
+```json
+{"error":{"actionReply":{},"title":"Error","name":"CMAbstractWorker::invalidPath","data":{},"message":"Node at path '<p>' does not exist"}}
+```
+
+Several paths listed by community libraries do not exist on this
+firmware and return this error — see the `broken` rows in
+`docs/api/endpoints.md` and the quirks entry "non-existent paths listed
+by community libraries" in `docs/quirks.md`.
+
+- **500** `CMAbstractWorker::invalidPath` — unknown path (observed).
+- **400** — malformed envelope or wrong type for the path (claimed, not
+  yet observed).
+- **200 with body `true`** — observed success response for `setData`.
 
 ## Verification protocol
 

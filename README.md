@@ -4,10 +4,11 @@ A knowledgebase and probe toolkit for the (undocumented) KEF speaker
 HTTP API. Built around a pair of KEF LSX II LT speakers; the same
 protocol reportedly runs on LSX II, LS50 Wireless II, and LS60.
 
-Status: foundation only. The docs/ tree describes the API shape from
-community sources and a few seed paths. The actual verified content
-gets filled in by running the tools against a real speaker — that's the
-next step.
+Status: baseline run complete. A baseline run against a real KEF LSX II
+LT on firmware 2.1.86 happened on 2026-09-11, verifying most of the
+paths this repo cares about (and finding several paths from community
+sources that don't exist on this firmware). Verified vs. broken vs.
+still-rumored paths are marked in `docs/api/endpoints.md`.
 
 ## Quickstart
 
@@ -22,6 +23,7 @@ source .venv/bin/activate
 pip install -r tools/requirements.txt
 
 # 3. smoke test the speaker is reachable
+# response is a JSON array with one scalar-valued envelope, e.g. [{"type":"i32_","i32_":30}]
 curl -sS "http://$(grep KEF_IP .env | cut -d= -f2)/api/getData?path=player:volume&roles=value"
 
 # 4. sweep all known paths and write a capture log
@@ -42,9 +44,17 @@ python tools/watch.py player:volume
   every known path with verification status and source.
 - **[docs/quirks.md](docs/quirks.md)** — cross-cutting weirdness as we
   find it.
+- **[docs/api/events.md](docs/api/events.md)** — the event queue used
+  for real-time sync, including that own writes echo back.
+- **[apps/macos/](apps/macos/README.md)** — KEF Now, the macOS menu bar
+  app (now playing, transport, volume) built on this API.
 - **[docs/ideas/os-volume-sync.md](docs/ideas/os-volume-sync.md)** —
   parked idea: make the macOS/Windows volume slider drive the speaker's
   master volume over the network, in sync with the IR remote.
+- **[docs/ideas/macos-widget.md](docs/ideas/macos-widget.md)** — parked
+  idea: a desktop widget for KEF Now. Spike done 2026-09-15; records what
+  was verified (intents run in the app, App Group data path, no refresh
+  throttling) and the packaging it needs.
 
 ## How to add a new endpoint to the knowledgebase
 

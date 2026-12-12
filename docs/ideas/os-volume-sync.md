@@ -4,6 +4,15 @@ Status: **idea, not started**. Written 2026-09-10 after a desk-research
 spike. Nothing below has been exercised against the speaker yet; every
 claim is tagged **claimed** (community source) or **to verify**.
 
+**Partly answered since (2026-09-16).** KEF Now now has optional volume
+hotkeys: a Carbon chord and an event tap that swallows the keyboard's
+volume keys, both writing `player:volume` (see
+`apps/macos/README.md`, "Volume hotkeys"). That is the macOS version of
+the no-driver fallback listed as Windows option 3 below — the keys
+control the master volume, but the OS slider still does not follow, and
+a change from the remote does not move it either. The virtual-device
+design below is what would close that gap; it is untouched.
+
 ## The problem
 
 Goal: use the LSX II LT over USB for audio, but make the OS volume

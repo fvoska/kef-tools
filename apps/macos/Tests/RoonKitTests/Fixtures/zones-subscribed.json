@@ -1,0 +1,110 @@
+{
+  "zones": [
+    {
+      "zone_id": "160186516d8f435ce00790d2034e00fdbf59",
+      "display_name": "KEF",
+      "outputs": [
+        {
+          "output_id": "170186516d8f435ce00790d2034e00fdbf59",
+          "zone_id": "160186516d8f435ce00790d2034e00fdbf59",
+          "display_name": "KEF",
+          "volume": {
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "value": 40,
+            "step": 1,
+            "is_muted": false,
+            "hard_limit_min": 0,
+            "hard_limit_max": 100,
+            "soft_limit": 100
+          },
+          "source_controls": [
+            {
+              "control_key": "1",
+              "display_name": "KEF LSX II LT",
+              "supports_standby": false,
+              "status": "indeterminate"
+            }
+          ]
+        }
+      ],
+      "state": "paused",
+      "is_next_allowed": true,
+      "is_previous_allowed": true,
+      "is_pause_allowed": false,
+      "is_play_allowed": true,
+      "is_seek_allowed": true,
+      "queue_items_remaining": 6,
+      "queue_time_remaining": 860,
+      "settings": {
+        "loop": "disabled",
+        "shuffle": false,
+        "auto_radio": true
+      },
+      "now_playing": {
+        "seek_position": 39,
+        "length": 186,
+        "one_line": {
+          "line1": "Cat - C418"
+        },
+        "two_line": {
+          "line1": "Cat",
+          "line2": "C418"
+        },
+        "three_line": {
+          "line1": "Cat",
+          "line2": "C418",
+          "line3": "Minecraft Volume Alpha"
+        },
+        "image_key": "8f78b7c78c54c1d89b346a9904675a0a",
+        "artist_image_keys": [
+          "270886eb4962ca4ae97757a934ee0695"
+        ]
+      }
+    },
+    {
+      "zone_id": "16015f0e4f77842cca09e21b5048222ebc17",
+      "display_name": "Dining Room",
+      "outputs": [
+        {
+          "output_id": "17015f0e4f77842cca09e21b5048222ebc17",
+          "zone_id": "16015f0e4f77842cca09e21b5048222ebc17",
+          "display_name": "Dining Room",
+          "volume": {
+            "type": "number",
+            "min": 1,
+            "max": 100,
+            "value": 25,
+            "step": 1,
+            "is_muted": false,
+            "hard_limit_min": 1,
+            "hard_limit_max": 100,
+            "soft_limit": 100
+          },
+          "source_controls": [
+            {
+              "control_key": "1",
+              "display_name": "Move (Move)",
+              "supports_standby": false,
+              "status": "indeterminate"
+            }
+          ]
+        }
+      ],
+      "state": "stopped",
+      "is_next_allowed": false,
+      "is_previous_allowed": true,
+      "is_pause_allowed": false,
+      "is_play_allowed": false,
+      "is_seek_allowed": false,
+      "queue_items_remaining": 0,
+      "queue_time_remaining": 0,
+      "settings": {
+        "loop": "disabled",
+        "shuffle": false,
+        "auto_radio": false
+      }
+    }
+  ]
+}

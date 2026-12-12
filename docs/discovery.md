@@ -66,3 +66,54 @@ KEF speakers reportedly use hostnames like `KEF-LSX-<last 6 of MAC>` or
 similar. When verified against the real speaker, document the exact
 pattern here so future setups can `curl http://KEF-LSX-XXXXXX.local/...`
 without needing to find the IP at all.
+
+## Observed Bonjour services (LSX II LT, firmware 2.1.86, 2026-09-11)
+
+```bash
+dns-sd -B _airplay._tcp
+```
+
+shows the speaker as "KEF LSX II LT". The same speaker also advertises:
+
+- `_airplay._tcp` — "KEF LSX II LT"
+- `_raop._tcp` — `8417150A062B@KEF LSX II LT`
+- `_googlecast._tcp` — `LSX-II-LT-0c1f...`
+- `_http._tcp` — "KEF LSX II LT"
+- `_spotify-connect._tcp` — `lsxlite-7df0cf7d-...`
+
+`dns-sd -L "KEF LSX II LT" _airplay._tcp` resolves to host
+`lsxlite-8417150a062b.local.`, port 7000, with TXT record fields:
+
+```
+manufacturer=KEF
+model=LSX II LT
+fv=p20.2.1.86.0xdc74e88
+deviceid=84:17:15:0A:06:2B
+```
+
+`fv` carries the firmware version (`2.1.86.0xdc74e88`, matching
+`settings:/version`); `deviceid` is the speaker's MAC.
+
+**Quirk:** resolving the AirPlay service and connecting to it (e.g. via
+`NWConnection` on macOS) defaults to the advertised IPv6 link-local
+address (`fe80::...%en0`) rather than IPv4, unless IPv4 is explicitly
+forced. See `docs/quirks.md`: "Bonjour resolve defaults to IPv6
+link-local".
+
+## Confirm over HTTP, not just Bonjour
+
+Bonjour tells you a KEF speaker exists and its name/port, but not that
+the `/api/` HTTP surface this repo talks to is reachable at a given IP —
+that only the API itself can confirm. After resolving a candidate IP
+(from any option above), confirm it the same way `docs/verification.md`
+does:
+
+```bash
+curl -sS "http://<candidate-ip>/api/getData?path=settings:/deviceName&roles=value"
+```
+
+A `200` with a `string_` envelope confirms the IP is this speaker's API
+surface; anything else (connection refused, wrong device name) means
+keep looking. KEF Now's setup screen follows the same pattern — it
+resolves candidates via Bonjour, then probes each one over HTTP before
+offering it as a choice, rather than trusting the mDNS name alone.
