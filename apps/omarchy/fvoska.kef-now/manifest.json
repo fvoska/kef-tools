@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "fvoska.kef-now",
+  "name": "KEF Now",
+  "version": "0.1.0",
+  "author": "fvoska",
+  "description": "Now playing, transport, volume, power and inputs for a KEF LSX II / LS50 Wireless II / LS60 over its local HTTP API.",
+  "kinds": ["service", "bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "KEF Now",
+    "description": "KEF speaker: now playing, volume, power and inputs",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

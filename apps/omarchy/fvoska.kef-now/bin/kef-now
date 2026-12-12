@@ -1,0 +1,31 @@
+#!/bin/bash
+# KEF Now hotkey helper: drives the speaker's master volume through the
+# fvoska.kef-now shell plugin. When the speaker cannot take the key (no
+# speaker set, connection down, standby), volume keys fall through to the
+# system output volume, so the desktop is never left without volume control.
+#
+#   kef-now up | down | mute | play-pause | next | previous | power | status | open
+
+set -euo pipefail
+
+action="${1:-}"
+
+# Not -q: that also silences the answer this reads.
+call() { omarchy-shell kef-now "$1" 2>/dev/null || true; }
+
+case "$action" in
+  up)         [[ $(call volumeUp) == ok ]] || omarchy-audio-output-volume raise ;;
+  down)       [[ $(call volumeDown) == ok ]] || omarchy-audio-output-volume lower ;;
+  mute)       [[ $(call mute) == ok ]] || omarchy-audio-output-volume mute-toggle ;;
+  # Not the speaker's (a desktop player on USB, standby, unreachable): Omarchy's media service.
+  play-pause) [[ $(call playPause) == ok ]] || omarchy-shell -q media playPause ;;
+  next)       [[ $(call next) == ok ]] || omarchy-shell -q media next ;;
+  previous)   [[ $(call previous) == ok ]] || omarchy-shell -q media previous ;;
+  power)      call power >/dev/null ;;
+  status)     omarchy-shell kef-now status ;;
+  open)       omarchy-shell -q fvoska.kef-now toggle ;;
+  *)
+    echo "Usage: kef-now <up|down|mute|play-pause|next|previous|power|status|open>" >&2
+    exit 1
+    ;;
+esac

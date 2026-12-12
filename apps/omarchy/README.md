@@ -1,0 +1,266 @@
+# KEF Now for Omarchy
+
+The KEF Now macOS menu bar app (`../macos`) as an Omarchy shell plugin: a
+speaker icon in the bar that opens a floating card showing what the KEF LSX II
+LT is playing. From the card you control transport, volume and mute, power, and
+the input. It talks to the speaker's local HTTP API, like the macOS app.
+
+## Install
+
+```bash
+make omarchy-install       # from the repo root
+```
+
+`scripts/install.sh` links `fvoska.kef-now/` into
+`~/.config/omarchy/plugins/`, links `bin/kef-now` into `~/.local/bin`, and
+enables the plugin. That one step adds the bar widget (right section) and
+starts the service. It also offers to hand the volume keys to the speaker (see
+[Volume hotkeys](#volume-hotkeys)). `make omarchy-uninstall` undoes all of it,
+except your settings. The plugin is linked, but the shell caches its compiled
+QML, and neither re-enabling the plugin nor `omarchy-shell shell
+reloadPlugins` reliably replaces it. After you change any `.qml` or `Model.js`,
+run `omarchy restart shell`.
+
+On first open, the card searches the network for KEF speakers
+(`avahi-browse -tpr _airplay._tcp`, keeping entries whose TXT record says
+`manufacturer=KEF`, as the macOS app's Bonjour search does). You can also
+enter the address by hand. Settings are kept in
+`~/.config/kef-now/settings.json` (`$XDG_CONFIG_HOME/kef-now`). The service
+watches the file, so hand edits apply straight away:
+
+```json
+{ "host": "192.168.1.22", "volumeStep": 2, "limitMin": -1, "limitMax": -1, "cliamp": true, "barCover": true }
+```
+
+`barCover` (Settings → "Cover art in the bar", on by default) swaps the bar
+icon for the playing track's cover, as the macOS menu bar does. The speaker
+mark stays until the cover has loaded, and comes back when playback stops.
+
+Settings is grouped into sections that open and close: Speaker and General
+(open by default), then Music Assistant and Log. Speaker can't be closed while
+no speaker is set.
+
+`limitMin` / `limitMax` (-1 = off) are the optional volume limits from the
+macOS app. The slider, the wheel and the hotkeys stop at them. They have no UI
+yet; edit the file and the service picks it up.
+
+## cliamp
+
+[cliamp](https://github.com/bjarneo/cliamp), the terminal music player, plays
+on the PC. When its audio reaches the speaker over USB (or optical, HDMI…), the
+speaker only knows "USB input". So while cliamp plays or is paused and the
+speaker is on a wired input, the card shows cliamp's track instead: title,
+artist, album, cover, and its station for internet radio. The transport
+buttons, `kef-now play-pause | next | previous`, and a click on the progress
+bar (seek) then drive cliamp.
+
+- The plugin reads cliamp over MPRIS (`org.mpris.MediaPlayer2.cliamp`) through
+  Quickshell's MPRIS service, so changes arrive as they happen, with no polling.
+  The station name isn't in MPRIS, so `cliamp status --json` is read once per
+  track.
+- If the speaker plays a network source (AirPlay, Cast, Spotify Connect), that
+  source's own track is shown, even while cliamp plays elsewhere. Standby
+  shows the speaker.
+- A paused cliamp stays in the card, so it can be resumed from there. A
+  stopped or closed cliamp hands the card back to the speaker.
+- If more than one cliamp runs, a playing one wins, then a paused one.
+- Settings → "Show cliamp's track" turns it off (`"cliamp": false` in
+  `settings.json`).
+- Internet radio has no length, so there's no progress bar for it. Tracks with
+  a length can be seeked by clicking the bar, or with `omarchy-shell kef-now seek <seconds>`.
+
+`tests/fake-cliamp-mpris.py` stands in for cliamp on the session bus without
+playing anything. Pass `--name org.mpris.MediaPlayer2.cliamp.fake` when a real
+cliamp is running.
+
+## Using it
+
+| Where | What |
+|---|---|
+| Bar icon: left click | Open or close the card |
+| Bar icon: scroll | Speaker volume, one step per notch |
+| Bar icon: middle click | Mute |
+| Bar icon: right click | Play/pause |
+| Card: ←/→ (or ↑/↓) | Volume |
+| Card: Space | Play/pause |
+| Card: M, N, P | Mute, next, previous |
+| Card: S | Settings (speaker, volume step) |
+| Card: Esc | Close |
+| Card: Tab | Move to the neighbouring bar panel |
+
+The icon is dimmed while the speaker is not connected, and shows a crossed-out
+speaker in standby. In the card, the dot on the speaker glyph is the speaker's LED:
+the colour of the active input, amber in standby.
+
+## Volume hotkeys
+
+The system volume keys change the PC's output level. Over USB, that's the
+speaker's input gain, not the master volume the remote and KEF Connect
+change. `kef-now` writes the master volume (`player:volume`) instead. It shows
+the level in Omarchy's own OSD, because the system volume doesn't move.
+
+```bash
+kef-now up | down | mute     # falls back to the system volume when the speaker can't take it
+kef-now play-pause | next | previous | power | status | open
+```
+
+If no speaker is set, the connection is down, or the speaker is in standby,
+`up`, `down` and `mute` change the system volume instead
+(`omarchy-audio-output-volume`), so you always have volume control. This
+mirrors the macOS app's fall-through.
+
+The media keys (play/pause, next, previous) drive the speaker while it is the
+player: a network source (AirPlay, Cast, Spotify Connect) or cliamp feeding
+it. Otherwise, such as a desktop player on USB, standby or no speaker, they go
+on to Omarchy's media service (`omarchy-shell media playPause | next |
+previous`), as they would without the plugin.
+
+### The keyboard's volume keys
+
+`make omarchy-install` asks whether the volume keys should drive the speaker
+(`ARGS=--volume-keys` or `ARGS=--no-volume-keys` answers without asking).
+On yes, it adds one guarded block to the end of `~/.config/hypr/bindings.lua`,
+after backing the file up:
+
+```lua
+-- >>> kef-now (managed by kef-tools apps/omarchy/scripts/install.sh)
+local kef_now_bindings = os.getenv("HOME") .. "/.config/omarchy/plugins/fvoska.kef-now/hypr/bindings.lua"
+if loadfile(kef_now_bindings) then dofile(kef_now_bindings) end
+-- <<< kef-now
+```
+
+The bindings themselves live in the plugin, in
+[`fvoska.kef-now/hypr/bindings.lua`](fvoska.kef-now/hypr/bindings.lua). They
+`o.rebind` the volume up, volume down and mute keys (Omarchy's defaults were
+`{ audio = "raise" / "lower" / "mute-toggle" }`). So a plugin update changes
+the bindings without touching the user's config again, after the next
+`hyprctl reload`. If the plugin is removed, the guard loads nothing and
+Omarchy's default volume keys come back. Re-running the install keeps the
+earlier answer and never adds the block twice. `make omarchy-uninstall` (or
+`install.sh --no-volume-keys`) removes the block and checks the config with
+`hyprctl configerrors`.
+
+Omarchy has no way for a plugin to declare keybindings, and runtime
+`hyprctl` binds don't survive a Hyprland reload. A guarded line in the user's
+own bindings file is what's left.
+
+For a chord instead, as in the macOS app's ⌃⌥↑/↓, add your own bindings:
+
+```lua
+o.bind("CTRL + ALT + UP", "KEF volume up", "kef-now up", { repeating = true })
+o.bind("CTRL + ALT + DOWN", "KEF volume down", "kef-now down", { repeating = true })
+```
+
+Holding a key doesn't flood the speaker: volume writes are coalesced to one
+every 100 ms, newest value wins.
+
+The underlying IPC is `omarchy-shell kef-now <volumeUp|volumeDown|mute|playPause|next|previous|power|setVolume N|seek S|status|reload>`.
+`omarchy-shell fvoska.kef-now <open|close|toggle>` drives the card.
+
+## Music Assistant (AirPlay pause)
+
+Over AirPlay the speaker can only `stop`: it drops the stream, and the sender
+(Music Assistant, Roon) never hears of it, so it keeps showing "playing". With
+Music Assistant set up (Settings → Music Assistant), play/pause, next and
+previous on an AirPlay stream go to Music Assistant instead, which really
+pauses, resumes and skips.
+
+- By default the plugin finds Music Assistant's player for the speaker by its
+  IP address. Settings → Music Assistant → Player can pick another of Music
+  Assistant's players instead (`musicAssistant.player` in `settings.json`).
+  If that player isn't playing or paused (or Music Assistant can't be
+  reached), the buttons fall back to the speaker's own `stop`.
+- It asks Music Assistant only when a button or media key is pressed, and when
+  Settings shows the status: no polling.
+- Address: "Find" looks for `_mass._tcp` on the network, or type it
+  (`http://host:8095`). Saved in `settings.json` as `musicAssistant.url`.
+- Token: in Music Assistant, profile → Security → Long-lived access tokens →
+  Create new token. It's kept in the desktop keyring (the Secret Service:
+  gnome-keyring on Omarchy) as "KEF Now: Music Assistant token", never in a
+  file, so `settings.json` stays safe to share. A token from an older version
+  (`~/.config/kef-now/music-assistant.token`) is moved into the keyring and the
+  file deleted. If no keyring is reachable, Settings says so; there is no
+  plain-text fallback. To look at or delete it by hand:
+  `secret-tool lookup service kef-now key music-assistant-token`,
+  `secret-tool clear service kef-now key music-assistant-token`.
+
+## Roon
+
+The same AirPlay fix for Roon: with Settings → Roon → "Use Roon" on,
+play/pause, next and previous on AirPlay go to the Roon zone that plays to the
+speaker, which really pauses, resumes and skips. Roon is asked first (its zone
+state is live), then Music Assistant, then the speaker's own `stop`.
+
+- Roon's API is a websocket, which the shell can't open. `bin/kef-now-roon`
+  (Python, standard library only) talks to the Core: SOOD discovery, MOO over
+  the websocket, registration, `subscribe_zones`, `transport:2/control`. The
+  service starts it while Roon is on and talks to it in JSON lines (see the
+  helper's docstring).
+- First connection: enable "KEF Now (Omarchy)" in Roon → Settings →
+  Extensions. Roon's pairing token is kept in the keyring
+  (`secret-tool … service kef-now key roon-token-<core id>`).
+- Zone: by default the zone named like the speaker; Settings → Roon → Zone
+  picks another (`roon.zone` in `settings.json`).
+- Discovery and the firewall: Omarchy's `ufw` blocks incoming traffic, and a
+  Core's reply to the network-wide search looks unsolicited to it, so "Find"
+  usually comes back empty on Omarchy (macOS has no such block). Enter the
+  Core's address instead (`roon.address`); asking that host directly gets its
+  reply through. To make the search work, allow the replies:
+  `sudo ufw allow proto udp from 192.168.0.0/16 port 9003`.
+
+## Log
+
+The service keeps a log in `~/.local/state/kef-now/kef-now.log`
+(`$XDG_STATE_HOME/kef-now`). It records each write to the speaker with the
+speaker's answer, connection changes, input, status and track changes, button
+and key actions, and errors. It keeps the newest 2000 lines across restarts.
+Settings → Log opens it in the default editor (`omarchy launch editor`) or
+copies it all to the clipboard (`wl-copy`). Both work over IPC too:
+`omarchy-shell kef-now openLog | copyLog | logPath`.
+
+## Layout
+
+```
+fvoska.kef-now/
+├── manifest.json   service + bar-widget
+├── Service.qml     the one speaker connection: event queue long-poll, state, writes, IPC "kef-now"
+├── Panel.qml       bar icon + KeyboardPanel card (player and settings pages), IPC "fvoska.kef-now"
+├── Model.js        pure logic ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing, cliamp resolver
+├── i18n/en.json    strings (other languages fall back to English)
+├── bin/kef-now     hotkey helper
+├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
+└── tests/          node --test (the macOS app's speaker fixtures), fake-cliamp-mpris.py
+```
+
+The service is a `service` plugin, so every monitor's bar shares one
+connection. Each bar builds its own widget, and the widgets look the service up
+with `bar.shell.serviceFor("fvoska.kef-now")`. It follows `SpeakerStore`:
+
+- **Connection:** subscribe with `modifyQueue`, long-poll `pollQueue` (10 s),
+  and re-read every path on (re)connect. Backoff is 1, 2, 4, 8, 15 s.
+- **Echo suppression:** for every outstanding write to a path, the service
+  remembers the value and drops the matching echo (2 s TTL).
+- **Power and inputs:** power and input switches aren't applied optimistically;
+  the echo is the state change. After an input switch, the input row is held
+  for 2 s.
+- **AirPlay:** pause sends `stop`, and the card shows a hint to resume at the
+  source. Unmute is disabled while the AirPlay sender holds the mute.
+
+Network use: plain HTTP to the speaker's address on the LAN, and nothing else.
+While a speaker is set, one long-poll request is open at a time. Text from the
+speaker is shown as plain text, and the card only loads `http(s)` cover URLs.
+
+## Not ported (yet)
+
+- Roon zone metadata and seeking (`RoonKit`). The speaker API has no seek, so
+  the progress bar is read-only for the speaker's own sources (cliamp can seek).
+- Volume limit controls in the UI (the settings file supports them).
+- Start at login: the shell starts the plugin with the session.
+
+## Tests
+
+```bash
+make omarchy-test          # node --test on Model.js
+omarchy plugin validate apps/omarchy/fvoska.kef-now
+omarchy agent look plugin apps/omarchy/fvoska.kef-now
+```

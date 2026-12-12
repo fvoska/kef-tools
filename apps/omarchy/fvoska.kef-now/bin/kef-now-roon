@@ -1,0 +1,620 @@
+#!/usr/bin/env python3
+"""KEF Now's Roon helper: the shell can't open websockets, Roon's API is one.
+
+Finds a Roon Core (SOOD discovery, or an address given), registers as the
+"KEF Now (Omarchy)" extension, subscribes to zones and runs transport commands.
+A port of the macOS app's RoonKit (apps/macos/Sources/RoonKit).
+
+Talks JSON lines with the plugin's service, which starts it:
+
+  stdout, events:  {"event": "searching"}
+                   {"event": "connecting", "host": "..."}
+                   {"event": "awaitingApproval", "core": "..."}
+                   {"event": "registered", "core": {"id", "name", "version", "http"}}
+                   {"event": "zones", "zones": [Zone]}        full list on every change
+                   {"event": "seek", "zone": id, "seconds": n}
+                   {"event": "disconnected", "reason": "..."}
+                   {"event": "result", "id": n, "ok": bool, "status": "..."}
+                   {"event": "log", "level": "info|warn|error", "message": "..."}
+  stdin, commands: {"id": n, "cmd": "control", "zone": id, "control": "playpause|play|pause|stop|next|previous"}
+                   {"id": n, "cmd": "seek", "zone": id, "seconds": n}
+
+Zone: {id, name, state, play, pause, next, previous, seek, title, artist, album,
+       image, length, position}.
+
+Pairing tokens go to the desktop keyring (secret-tool, service kef-now, key
+roon-token-<core id>); KEF_NOW_SECRET_SERVICE overrides the service for tests.
+
+Only the standard library: socket, select, threading, json, struct, os, base64.
+"""
+
+import base64
+import json
+import os
+import random
+import select
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+import uuid
+
+EXTENSION = {
+    "extension_id": "tech.voska.kefnow.omarchy",
+    "display_name": "KEF Now (Omarchy)",
+    "display_version": "0.1.0",
+    "publisher": "KEF Now",
+    "email": "noreply@local",
+}
+TRANSPORT = "com.roonlabs.transport:2"
+REGISTRY = "com.roonlabs.registry:1"
+PING = "com.roonlabs.ping:1"
+
+SOOD_PORT = 9003
+SOOD_GROUP = "239.255.90.90"
+SOOD_BROADCAST = "255.255.255.255"
+ROON_SERVICE_ID = "00720724-5143-4a9b-abac-0e50cba674bb"
+DEFAULT_PORT = 9330
+
+CONTROLS = {"playpause", "play", "pause", "stop", "next", "previous"}
+
+_out_lock = threading.Lock()
+
+
+def emit(event, **fields):
+    fields["event"] = event
+    line = json.dumps(fields, separators=(",", ":"))
+    with _out_lock:
+        sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+
+
+def log(level, message):
+    emit("log", level=level, message=str(message)[:500])
+
+
+# ---------------------------------------------------------------- SOOD
+
+
+def sood_encode(kind, props):
+    """b"SOOD" 0x02 <kind>, then per property: 1-byte name length, name,
+    2-byte big-endian value length (0xFFFF = null), value."""
+    out = bytearray(b"SOOD\x02")
+    out += kind.encode()
+    for name, value in props:
+        n = name.encode()
+        out.append(len(n) & 0xFF)
+        out += n
+        if value is None:
+            out += b"\xff\xff"
+        else:
+            v = value.encode()
+            out += struct.pack(">H", len(v))
+            out += v
+    return bytes(out)
+
+
+def sood_parse(data):
+    if len(data) < 6 or data[:4] != b"SOOD" or data[4] != 2:
+        return None
+    kind = chr(data[5])
+    props = {}
+    pos = 6
+    while pos < len(data):
+        n = data[pos]
+        pos += 1
+        if n == 0 or pos + n > len(data):
+            return None
+        name = data[pos:pos + n].decode("utf-8", "replace")
+        pos += n
+        if pos + 2 > len(data):
+            return None
+        (length,) = struct.unpack(">H", data[pos:pos + 2])
+        pos += 2
+        if length == 0xFFFF:
+            props[name] = None
+        else:
+            if pos + length > len(data):
+                return None
+            props[name] = data[pos:pos + length].decode("utf-8", "replace")
+            pos += length
+    return kind, props
+
+
+def endpoint_from_reply(props, sender):
+    if props.get("service_id") != ROON_SERVICE_ID:
+        return None
+    try:
+        port = int(props.get("http_port") or "")
+    except ValueError:
+        return None
+    return {
+        "host": props.get("_replyaddr") or sender,
+        "port": port,
+        "id": props.get("unique_id"),
+        "name": props.get("name"),
+    }
+
+
+def sood_locate(timeout=2.0, targets=None):
+    """Roon Cores that answer. Without targets: ask the multicast group and the
+    broadcast address. A host firewall (Omarchy's ufw) drops those replies, as
+    nothing links them to the query; asking a host directly (targets) gets
+    through, because its reply comes from where the query went."""
+    found, seen = [], set()
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
+        query = sood_encode("Q", [("query_service_id", ROON_SERVICE_ID), ("_tid", str(uuid.uuid4()))])
+        for address in targets or (SOOD_GROUP, SOOD_BROADCAST):
+            try:
+                sock.sendto(query, (address, SOOD_PORT))
+            except OSError as e:
+                log("warn", "SOOD send to %s failed: %s" % (address, e))
+        deadline = time.monotonic() + timeout
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            ready, _, _ = select.select([sock], [], [], left)
+            if not ready:
+                break
+            data, (sender, _) = sock.recvfrom(65535)
+            parsed = sood_parse(data)
+            if not parsed or parsed[0] != "R":
+                continue
+            ep = endpoint_from_reply(parsed[1], sender)
+            if not ep:
+                continue
+            key = ep["id"] or "%s:%d" % (ep["host"], ep["port"])
+            if key not in seen:
+                seen.add(key)
+                found.append(ep)
+    finally:
+        sock.close()
+    return found
+
+
+def manual_endpoint(address):
+    """"192.168.1.41" or "core.local:9331"; None when it doesn't parse."""
+    a = (address or "").strip()
+    if not a:
+        return None
+    if a.count(":") == 1:
+        host, port = a.split(":")
+        if not host or not port.isdigit() or not 0 < int(port) < 65536:
+            return None
+        return {"host": host, "port": int(port), "id": None, "name": None}
+    return {"host": a, "port": DEFAULT_PORT, "id": None, "name": None}
+
+
+# ---------------------------------------------------------------- MOO
+
+
+def moo_encode(verb, name, request_id, body=None):
+    head = "MOO/1 %s %s\nRequest-Id: %d\n" % (verb, name, request_id)
+    data = b""
+    if body is not None:
+        data = json.dumps(body, separators=(",", ":")).encode()
+        head += "Content-Length: %d\nContent-Type: application/json\n" % len(data)
+    return (head + "\n").encode() + data
+
+
+def moo_parse(data):
+    """(verb, name, request_id, json body or None); None when malformed."""
+    end = data.find(b"\n\n")
+    if end < 0:
+        return None
+    lines = data[:end].decode("utf-8", "replace").split("\n")
+    first = lines[0].split(" ", 2)
+    if len(first) != 3 or first[0] != "MOO/1" or first[1] not in ("REQUEST", "COMPLETE", "CONTINUE"):
+        return None
+    headers = {}
+    for line in lines[1:]:
+        if ":" in line:
+            k, v = line.split(":", 1)
+            headers[k.strip()] = v.strip()
+    try:
+        request_id = int(headers["Request-Id"])
+    except (KeyError, ValueError):
+        return None
+    body = None
+    rest = data[end + 2:]
+    if "Content-Length" in headers:
+        try:
+            length = int(headers["Content-Length"])
+        except ValueError:
+            return None
+        if len(rest) < length:
+            return None
+        if headers.get("Content-Type") == "application/json" and length > 0:
+            try:
+                body = json.loads(rest[:length])
+            except ValueError:
+                return None
+    elif rest:
+        return None
+    return first[1], first[2], request_id, body
+
+
+# ---------------------------------------------------------------- websocket
+
+
+class WebSocket:
+    """A minimal RFC 6455 client: enough for Roon (no TLS, no extensions)."""
+
+    def __init__(self, host, port, path="/api", timeout=10):
+        self.sock = socket.create_connection((host, port), timeout=timeout)
+        key = base64.b64encode(os.urandom(16)).decode()
+        req = (
+            "GET %s HTTP/1.1\r\nHost: %s:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n" % (path, host, port, key)
+        )
+        self.sock.sendall(req.encode())
+        head = b""
+        while b"\r\n\r\n" not in head:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise ConnectionError("closed during handshake")
+            head += chunk
+            if len(head) > 65536:
+                raise ConnectionError("handshake too long")
+        status, _, self.buffer = head.partition(b"\r\n\r\n")
+        if b" 101 " not in status.split(b"\r\n")[0]:
+            raise ConnectionError("upgrade refused: %s" % status.split(b"\r\n")[0].decode("latin-1"))
+        self.sock.settimeout(None)
+        self.send_lock = threading.Lock()
+
+    def _recv_exact(self, n):
+        while len(self.buffer) < n:
+            chunk = self.sock.recv(65536)
+            if not chunk:
+                raise ConnectionError("connection closed")
+            self.buffer += chunk
+        out, self.buffer = self.buffer[:n], self.buffer[n:]
+        return out
+
+    def send(self, payload, opcode=0x2):
+        header = bytearray([0x80 | opcode])
+        n = len(payload)
+        if n < 126:
+            header.append(0x80 | n)
+        elif n < 65536:
+            header.append(0x80 | 126)
+            header += struct.pack(">H", n)
+        else:
+            header.append(0x80 | 127)
+            header += struct.pack(">Q", n)
+        mask = os.urandom(4)
+        masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+        with self.send_lock:
+            self.sock.sendall(bytes(header) + mask + masked)
+
+    def recv(self):
+        """The next data message (text or binary) as bytes. Answers pings."""
+        message = b""
+        while True:
+            b0, b1 = self._recv_exact(2)
+            fin, opcode = b0 & 0x80, b0 & 0x0F
+            n = b1 & 0x7F
+            if n == 126:
+                (n,) = struct.unpack(">H", self._recv_exact(2))
+            elif n == 127:
+                (n,) = struct.unpack(">Q", self._recv_exact(8))
+            if n > 16 * 1024 * 1024:
+                raise ConnectionError("frame too large")
+            mask = self._recv_exact(4) if b1 & 0x80 else None
+            payload = self._recv_exact(n)
+            if mask:
+                payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+            if opcode == 0x8:
+                raise ConnectionError("closed by the core")
+            if opcode == 0x9:
+                self.send(payload, 0xA)
+                continue
+            if opcode == 0xA:
+                continue
+            message += payload
+            if fin:
+                return message
+
+    def close(self):
+        try:
+            self.send(b"", 0x8)
+        except OSError:
+            pass
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+# ---------------------------------------------------------------- keyring
+
+
+def secret_service():
+    return os.environ.get("KEF_NOW_SECRET_SERVICE") or "kef-now"
+
+
+def token_for(core_id):
+    try:
+        r = subprocess.run(["secret-tool", "lookup", "service", secret_service(), "key", "roon-token-" + core_id],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        log("warn", "keyring lookup failed: %s" % e)
+        return None
+    return r.stdout.strip() or None if r.returncode == 0 else None
+
+
+def save_token(core_id, core_name, token):
+    try:
+        r = subprocess.run(["secret-tool", "store", "--label=KEF Now: Roon pairing (%s)" % core_name,
+                            "service", secret_service(), "key", "roon-token-" + core_id],
+                           input=token, text=True, capture_output=True, timeout=30)
+        if r.returncode != 0:
+            log("error", "could not keep the Roon pairing in the keyring: %s" % r.stderr.strip()[:200])
+    except (OSError, subprocess.TimeoutExpired) as e:
+        log("error", "could not keep the Roon pairing in the keyring: %s" % e)
+
+
+# ---------------------------------------------------------------- zones
+
+
+def zone_summary(z):
+    np = z.get("now_playing") or {}
+    three = np.get("three_line") or {}
+    one = np.get("one_line") or {}
+
+    def s(v, n=300):
+        return v[:n] if isinstance(v, str) else ""
+
+    def i(v):
+        return int(v) if isinstance(v, (int, float)) else 0
+
+    return {
+        "id": s(z.get("zone_id"), 200),
+        "name": s(z.get("display_name"), 120),
+        "state": s(z.get("state"), 20),
+        "play": bool(z.get("is_play_allowed")),
+        "pause": bool(z.get("is_pause_allowed")),
+        "next": bool(z.get("is_next_allowed")),
+        "previous": bool(z.get("is_previous_allowed")),
+        "seek": bool(z.get("is_seek_allowed")),
+        "title": s(three.get("line1") or one.get("line1")),
+        "artist": s(three.get("line2")),
+        "album": s(three.get("line3")),
+        "image": s(np.get("image_key"), 200),
+        "length": i(np.get("length")),
+        "position": i(np.get("seek_position")),
+    }
+
+
+class Zones:
+    def __init__(self):
+        self.by_id = {}
+
+    def subscribed(self, body):
+        self.by_id = {}
+        for z in (body or {}).get("zones") or []:
+            if isinstance(z, dict) and z.get("zone_id"):
+                self.by_id[z["zone_id"]] = zone_summary(z)
+
+    def changed(self, body):
+        """True when the zone list changed (not just positions)."""
+        body = body or {}
+        changed = False
+        for zid in body.get("zones_removed") or []:
+            if self.by_id.pop(zid, None) is not None:
+                changed = True
+        for key in ("zones_added", "zones_changed"):
+            for z in body.get(key) or []:
+                if isinstance(z, dict) and z.get("zone_id"):
+                    self.by_id[z["zone_id"]] = zone_summary(z)
+                    changed = True
+        for seek in body.get("zones_seek_changed") or []:
+            zid = seek.get("zone_id") if isinstance(seek, dict) else None
+            if zid in self.by_id and isinstance(seek.get("seek_position"), (int, float)):
+                self.by_id[zid]["position"] = int(seek["seek_position"])
+                emit("seek", zone=zid, seconds=int(seek["seek_position"]))
+        return changed
+
+    def list(self):
+        return sorted(self.by_id.values(), key=lambda z: z["name"].lower())[:100]
+
+
+# ---------------------------------------------------------------- session
+
+
+class Session:
+    def __init__(self, endpoint):
+        self.endpoint = endpoint
+        self.ws = None
+        self.next_id = 0
+        self.pending = {}  # request id -> callback(verb, name, body)
+        self.lock = threading.Lock()
+        self.zones = Zones()
+        self.registered = False
+
+    def request(self, name, body=None, callback=None):
+        with self.lock:
+            rid = self.next_id
+            self.next_id += 1
+            if callback:
+                self.pending[rid] = callback
+        self.ws.send(moo_encode("REQUEST", name, rid, body))
+        return rid
+
+    def run(self):
+        """One connection's lifetime; returns why it ended."""
+        ep = self.endpoint
+        emit("connecting", host=ep["host"])
+        try:
+            self.ws = WebSocket(ep["host"], ep["port"])
+        except (OSError, ConnectionError) as e:
+            return "connect failed: %s" % e
+        try:
+            self.request(REGISTRY + "/info", None, self.on_info)
+            while True:
+                msg = moo_parse(self.ws.recv())
+                if msg is None:
+                    log("warn", "unparsable message from the core")
+                    continue
+                self.handle(*msg)
+        except (OSError, ConnectionError) as e:
+            return str(e) or "connection closed"
+        finally:
+            self.ws.close()
+
+    def handle(self, verb, name, rid, body):
+        if verb == "REQUEST":
+            reply = "Success" if name == PING + "/ping" else "InvalidRequest"
+            self.ws.send(moo_encode("COMPLETE", reply, rid))
+            return
+        with self.lock:
+            cb = self.pending.get(rid)
+            if verb == "COMPLETE":
+                self.pending.pop(rid, None)
+        if cb:
+            cb(verb, name, body)
+
+    def on_info(self, verb, name, body):
+        if name != "Success" or not body or not body.get("core_id"):
+            raise ConnectionError("no answer to registry info")
+        core_id = str(body["core_id"])[:200]
+        self.core = {
+            "id": core_id,
+            "name": str(body.get("display_name") or self.endpoint.get("name") or self.endpoint["host"])[:120],
+            "version": str(body.get("display_version") or "")[:40],
+            "http": "http://%s:%d" % (self.endpoint["host"], self.endpoint["port"]),
+        }
+        reg = dict(EXTENSION)
+        reg.update({"required_services": [TRANSPORT], "optional_services": [], "provided_services": [PING]})
+        token = token_for(core_id)
+        if token:
+            reg["token"] = token
+        self.request(REGISTRY + "/register", reg, self.on_register)
+        # Without a token the core answers only once the user enables us.
+        threading.Timer(1.5, self.maybe_awaiting).start()
+
+    def maybe_awaiting(self):
+        if not self.registered:
+            emit("awaitingApproval", core=self.core["name"])
+
+    def on_register(self, verb, name, body):
+        if self.registered:
+            # Anything further on the register request is an unregistration.
+            raise ConnectionError("unregistered by the core")
+        if name != "Registered":
+            raise ConnectionError("registration refused: %s" % name)
+        self.registered = True
+        token = (body or {}).get("token")
+        if isinstance(token, str) and token and token != token_for(self.core["id"]):
+            save_token(self.core["id"], self.core["name"], token)
+        emit("registered", core=self.core)
+        self.request(TRANSPORT + "/subscribe_zones", {"subscription_key": 0}, self.on_zones)
+
+    def on_zones(self, verb, name, body):
+        if name == "Subscribed":
+            self.zones.subscribed(body)
+            emit("zones", zones=self.zones.list())
+        elif name == "Changed":
+            if self.zones.changed(body):
+                emit("zones", zones=self.zones.list())
+        elif verb == "COMPLETE":
+            raise ConnectionError("zone subscription ended: %s" % name)
+
+    def command(self, cmd):
+        cid = cmd.get("id")
+        zone = cmd.get("zone")
+        if not self.registered or not isinstance(zone, str):
+            emit("result", id=cid, ok=False, status="not connected")
+            return
+
+        def done(verb, name, body):
+            emit("result", id=cid, ok=name == "Success", status=name)
+
+        if cmd.get("cmd") == "control" and cmd.get("control") in CONTROLS:
+            self.request(TRANSPORT + "/control", {"zone_or_output_id": zone, "control": cmd["control"]}, done)
+        elif cmd.get("cmd") == "seek" and isinstance(cmd.get("seconds"), (int, float)):
+            self.request(TRANSPORT + "/seek", {"zone_or_output_id": zone, "how": "absolute",
+                                               "seconds": int(cmd["seconds"])}, done)
+        else:
+            emit("result", id=cid, ok=False, status="unknown command")
+
+
+# ---------------------------------------------------------------- main
+
+
+current = {"session": None}
+
+
+def read_commands():
+    for line in sys.stdin:
+        try:
+            cmd = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(cmd, dict):
+            continue
+        s = current["session"]
+        if s is None:
+            emit("result", id=cmd.get("id"), ok=False, status="not connected")
+            continue
+        try:
+            s.command(cmd)
+        except (OSError, ConnectionError) as e:
+            emit("result", id=cmd.get("id"), ok=False, status=str(e))
+    os._exit(0)  # the shell went away
+
+
+def main(argv):
+    manual = None
+    if "--discover" in argv:
+        i = argv.index("--discover")
+        targets = argv[i + 1:i + 2] or None
+        print(json.dumps(sood_locate(3.0, targets)))
+        return 0
+    if "--address" in argv:
+        i = argv.index("--address")
+        given = argv[i + 1] if i + 1 < len(argv) else ""
+        manual = manual_endpoint(given)
+        if manual and given.count(":") == 1:
+            argv = argv + ["--address-has-port"]
+        if manual is None:
+            log("error", "not an address: %r" % (argv[i + 1] if i + 1 < len(argv) else ""))
+            return 2
+    threading.Thread(target=read_commands, daemon=True).start()
+    backoff = 1
+    while True:
+        endpoint = manual
+        if manual and "--address-has-port" not in argv:
+            # Ask the host itself, to learn its API port (usually 9330).
+            found = sood_locate(2.0, [manual["host"]])
+            if found:
+                endpoint = dict(found[0], host=manual["host"])
+        while endpoint is None:
+            found = sood_locate(2.0)
+            if found:
+                endpoint = found[0]
+                break
+            emit("searching")
+            time.sleep(10)
+        session = Session(endpoint)
+        current["session"] = session
+        reason = session.run()
+        current["session"] = None
+        emit("disconnected", reason=reason[:300])
+        if session.registered:
+            backoff = 1
+        time.sleep(backoff + random.random())
+        backoff = min(backoff * 2, 15)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(0)

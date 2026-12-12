@@ -1,0 +1,59 @@
+name: Omarchy plugin
+
+# The plugin has no build: the shell loads its QML and JavaScript as they are.
+# These checks are what stands between a push and users' bars.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/omarchy/**"
+      - "apps/macos/Tests/KefKitTests/Fixtures/**"  # the logic tests read the speaker fixtures
+      - "Makefile"
+      - ".github/workflows/omarchy.yml"
+  pull_request:
+    paths:
+      - "apps/omarchy/**"
+      - "apps/macos/Tests/KefKitTests/Fixtures/**"
+      - "Makefile"
+      - ".github/workflows/omarchy.yml"
+
+permissions:
+  contents: read
+
+env:
+  PLUGIN: apps/omarchy/fvoska.kef-now
+  # Omarchy release whose `omarchy plugin validate` we run; bump with Omarchy.
+  OMARCHY_REF: v4.6.1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Logic tests (Model.js) and the Roon helper (Python)
+        run: make omarchy-test
+
+      - name: Manifest (omarchy plugin validate)
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/omacom/omarchy/${OMARCHY_REF}/bin/omarchy-plugin-validate" \
+            -o "$RUNNER_TEMP/omarchy-plugin-validate"
+          bash "$RUNNER_TEMP/omarchy-plugin-validate" "$PLUGIN"
+
+      - name: Translations are valid JSON
+        run: for f in "$PLUGIN"/i18n/*.json; do jq -e . "$f" >/dev/null || { echo "::error file=$f::invalid JSON"; exit 1; }; done
+
+      - name: Shell scripts (shellcheck)
+        run: shellcheck -S warning apps/omarchy/scripts/*.sh "$PLUGIN/bin/kef-now"
+
+      - name: Hyprland bindings parse (luac)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lua5.4 >/dev/null
+          luac5.4 -p "$PLUGIN/hypr/bindings.lua"
