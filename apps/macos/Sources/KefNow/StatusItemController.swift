@@ -42,15 +42,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     // MARK: Icon
 
-    /// Re-reads the observable state each time it changes and pushes the thumbnail (or the
-    /// speaker symbol) into the status button. Mirrors the old SwiftUI `MenuBarLabel`.
+    /// The icon is a side effect of state: each time the cover, the play state or the
+    /// setting changes, the status button is redrawn from `model.cover`, the same image the
+    /// popover shows. It loads nothing itself. The cover shows only while playing.
     private func renderIcon() {
         withObservationTracking {
-            let playback = model.playback
-            let isPlaying = playback?.nowPlaying.state == .playing
-            let coverURL = model.showsMenuBarArtwork ? playback?.nowPlaying.coverURL : nil
-            model.artwork.update(coverURL: coverURL, isPlaying: isPlaying)
-            statusItem.button?.image = model.artwork.image ?? symbol
+            let isPlaying = model.playback?.nowPlaying.state == .playing
+            let thumbnail = model.showsMenuBarArtwork && isPlaying ? model.cover.thumbnail : nil
+            statusItem.button?.image = thumbnail ?? symbol
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.renderIcon() }
         }

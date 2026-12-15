@@ -49,8 +49,9 @@ kefHost` brings the setup screen back.
 
 ## Roon (optional)
 
-Settings sections (Speaker, General, Volume, Roon) collapse and expand from their
-headers; the state is remembered (`settingsSection.*` keys). Roon starts collapsed.
+Settings sections (Speaker, General, Volume, Roon, Music Assistant, Log) collapse
+and expand from their headers; the state is remembered (`settingsSection.*` keys).
+Roon, Music Assistant and Log start collapsed.
 
 Settings → Roon has a **Zone** dropdown. Pick the Roon zone that plays to the
 speaker and the widget takes title, artist, album, cover art, progress and the
@@ -73,9 +74,18 @@ Fallback rules (`PlaybackResolver` in `Sources/RoonKit`): the speaker's own
 data is shown when no zone is selected, the Core is unreachable, the zone is
 missing (grouped, Core restarted), the speaker is on a physical input, or the
 Roon zone is paused/stopped while the speaker reports something else playing
-(Spotify Connect, another AirPlay sender). Otherwise Roon wins, including a
-paused Roon zone, which is what lets you resume an AirPlay stream that the
-speaker itself cannot resume.
+(Spotify Connect, another AirPlay sender). While Roon plays, Roon wins. When
+neither plays, the one that played last wins (`lastActive`), so a pause keeps
+the widget, and the next play, on the player that was paused: a paused Roon
+zone resumes in Roon, and a stream paused in Music Assistant resumes in Music
+Assistant, not in an idle Roon zone. Just after launch, before anything has
+played, a paused Roon zone wins, as before.
+
+The speaker forgets an AirPlay track as soon as its stream stops. So when a
+Music Assistant stream stops, KEF Now asks Music Assistant once; if its player
+is paused, the widget keeps the last track, shown as paused, and play resumes
+it there. The held track goes when anything plays again, or when a press finds
+Music Assistant no longer paused.
 
 Verified against Roon Core 2.71 (build 1683) on 2026-09-15: discovery,
 registration, zone subscription, transport controls and the cover art URL
@@ -88,6 +98,57 @@ answered. A live test runs with `ROON_LIVE=1 swift test --filter LiveRoonTests`.
 
 Settings keys: `roonZoneID`, `roonCoreAddress`, `roonTokens` (core id →
 token). Reset clears them.
+
+## Music Assistant (optional): AirPlay pause
+
+Over AirPlay the speaker can only `stop`: it drops the stream, and the sender
+(Music Assistant, Roon) never hears of it, so it keeps showing "playing". With
+Music Assistant set up (Settings → Music Assistant), play/pause, next and
+previous on an AirPlay stream go to Music Assistant instead, which really
+pauses, resumes and skips. This is the same feature as in the Omarchy plugin
+(`../omarchy`); `Sources/MassKit/MassRules.swift` is a port of its `Model.js`
+rules, so keep the two in step.
+
+- Order: the Roon zone while Roon is the source (see above), then Music
+  Assistant, then the speaker's own `stop`.
+- Player: by default, Music Assistant's player at the speaker's IP address.
+  The **Player** dropdown can pick another one. If that player isn't playing or
+  paused, or Music Assistant can't be reached, the press falls back to the
+  speaker.
+- KEF Now asks Music Assistant only when a transport button is pressed, when
+  a setting changes and when the section opens: no polling. While it is set up,
+  all three buttons are on for an AirPlay stream.
+- Address: **Find** browses `_mass._tcp` (TXT `base_url`, else the service's
+  IPv4 address and port), or type `http(s)://host[:port]`.
+- Token: in Music Assistant, profile → Security → Long-lived access tokens →
+  Create new token. It is kept in the login keychain (generic password,
+  service `tech.voska.kefnow`, account `music-assistant-token`), never in
+  `UserDefaults`. A Home Assistant token pasted by mistake is recognised and
+  explained. The bundle is signed ad hoc, so after each install macOS asks once
+  whether KEF Now may read the item; "Always Allow" holds until the next build.
+  The keychain is only read on a Mac where a Music Assistant address is saved.
+
+Settings keys: `musicAssistantURL`, `musicAssistantPlayer`. Reset clears them
+and deletes the keychain item.
+
+## Log
+
+KEF Now keeps a log in `~/Library/Logs/KEF Now/kef-now.log`, the same log as
+the Omarchy plugin's, line for line in format (`ActivityLog` in
+`Sources/KefKit`). It records:
+
+- Each write to the speaker with the speaker's answer. Volume writes are left
+  out because a drag sends many per second, but their failures are logged.
+- Connection changes, and input, status, mute and track changes.
+- Where each transport press went: Roon, Music Assistant or the speaker, and why.
+- Roon and Music Assistant status, settings changes and errors.
+
+It keeps the newest 2000 lines across restarts and writes the file a second
+after the last line. Every line also goes to the unified log (subsystem
+`tech.voska.kefnow`, category `activity`). Tokens are never logged.
+
+Settings → Log opens the file in the default app for `.log` files (Console),
+copies the whole log to the clipboard, or shows it in Finder.
 
 ## Volume hotkeys (optional)
 
@@ -160,10 +221,12 @@ Settings keys: `volumeChord`, `volumeKeys`, `volumeStep`.
 
 ## Layout
 
-- `Sources/KefKit` — API client, models, event loop, `SpeakerStore` (no UI)
+- `Sources/KefKit` — API client, models, event loop, `SpeakerStore`, `ActivityLog` (no UI)
 - `Sources/RoonKit` — Roon extension client: SOOD discovery, MOO framing over a
   WebSocket, `RoonSession` (register → subscribe zones, reconnect), `RoonStore`,
   `PlaybackResolver` (which source the widget shows)
+- `Sources/MassKit` — Music Assistant: the rules (`MassRules`), the `/api`
+  client, `MassStore`, `_mass._tcp` discovery and the keychain token store
 - `Sources/KefNow` — SwiftUI views in an `NSPopover` hung from an `NSStatusItem` (`StatusItemController`).
   The entry point is `main.swift` (AppKit lifecycle), not a SwiftUI `App`: an `App` needs at
   least one scene, and macOS opened that scene at launch, which showed a blank "KEF Now
@@ -177,6 +240,8 @@ Settings keys: `volumeChord`, `volumeKeys`, `volumeStep`.
   (observed 2026-09-16). `NSApplication.delegate` is weak, so the delegate is held by a
   global.
 - `Tests/KefKitTests` — unit tests with fixtures captured from the speaker
+- `Tests/MassKitTests` — the Omarchy plugin's Music Assistant tests, ported, and
+  `MassStore` against a fake API and secret store
 - `Tests/RoonKitTests` — protocol and session tests against a scripted Core, with a
   zone list captured from the real Core
 - `Support/Info.plist`, `scripts/bundle.sh` — app bundle packaging
@@ -194,7 +259,8 @@ these follow.
   working pause/resume over AirPlay — only `stop`. Clicking pause on an
   AirPlay stream stops it outright and shows "Paused. Resume from the
   AirPlay source."; playback must be restarted from the AirPlay sender
-  (e.g. Roon), not from KEF Now.
+  (e.g. Roon), not from KEF Now — unless Roon or Music Assistant is set up,
+  which pause and resume at the sender.
 - **Unmute over AirPlay only works at the source.** While an AirPlay
   sender holds the speaker muted, KEF Now's unmute write is accepted by
   the speaker but reverts within about a second; the widget disables

@@ -44,19 +44,46 @@ public struct PlaybackSnapshot: Equatable, Sendable {
     }
 }
 
-/// Picks the metadata source. Roon wins whenever its zone is available, except when
-/// the speaker is on a physical input (nothing Roon knows about) or when Roon is idle
-/// while the speaker reports playing (another sender, such as Spotify Connect).
+/// Picks the metadata source:
+///
+/// - the speaker when no Roon zone is available or the speaker is on a physical input
+///   (nothing Roon knows about);
+/// - Roon while its zone plays;
+/// - the speaker while it plays (another sender: Music Assistant, Spotify Connect);
+/// - when neither plays, the one that played last (`lastActive`), so a pause keeps the
+///   widget, and the next play, on the player that was paused. Roon when that is unknown.
 public enum PlaybackResolver {
-    public static func source(kef: NowPlaying, roon: RoonZone?) -> PlaybackSource {
+    public static func source(kef: NowPlaying, roon: RoonZone?, lastActive: PlaybackSource? = nil) -> PlaybackSource {
         guard let roon else { return .kef }
         if kef.isPhysicalInput { return .kef }
-        if !roon.isActive, kef.state == .playing { return .kef }
-        return .roon
+        if roon.isActive { return .roon }
+        if kef.state == .playing { return isRoonStream(kef: kef, roon: roon) ? .roon : .kef }
+        return lastActive ?? .roon
     }
 
-    public static func snapshot(kef: KefPlayback, roon: RoonZone?, core: RoonCore?) -> PlaybackSnapshot {
-        switch source(kef: kef.nowPlaying, roon: roon) {
+    /// Which source is playing right now, if any: what `lastActive` should remember.
+    public static func activeSource(kef: NowPlaying, roon: RoonZone?) -> PlaybackSource? {
+        if let roon, roon.isActive, !kef.isPhysicalInput { return .roon }
+        if kef.state == .playing {
+            if let roon, isRoonStream(kef: kef, roon: roon) { return nil }
+            return .kef
+        }
+        return nil
+    }
+
+    /// The speaker plays the track the Roon zone holds: Roon's own AirPlay stream. After a
+    /// pause in Roon, the speaker keeps reporting it as playing (observed 2026-12-14: still
+    /// "playing" 9 s after Roon said paused), so it is not another sender.
+    public static func isRoonStream(kef: NowPlaying, roon: RoonZone) -> Bool {
+        guard !kef.isPhysicalInput,
+              let speaker = kef.title?.trimmingCharacters(in: .whitespacesAndNewlines), !speaker.isEmpty,
+              let zone = roon.nowPlaying?.title?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
+        return speaker.caseInsensitiveCompare(zone) == .orderedSame
+    }
+
+    public static func snapshot(kef: KefPlayback, roon: RoonZone?, core: RoonCore?,
+                                lastActive: PlaybackSource? = nil) -> PlaybackSnapshot {
+        switch source(kef: kef.nowPlaying, roon: roon, lastActive: lastActive) {
         case .kef:
             return PlaybackSnapshot(source: .kef, nowPlaying: kef.nowPlaying, elapsedMs: kef.elapsedMs,
                                     headline: kef.headline, sourceLine: kef.sourceLine,

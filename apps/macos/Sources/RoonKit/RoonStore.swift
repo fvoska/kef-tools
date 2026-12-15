@@ -16,16 +16,40 @@ public final class RoonStore {
         case reconnecting(String)
     }
 
-    public private(set) var connection: Connection = .off
+    public private(set) var connection: Connection = .off {
+        didSet {
+            guard connection != oldValue else { return }
+            switch connection {
+            case .awaitingApproval, .connected: ActivityLog.shared.info("Roon: \(statusText)")
+            case .reconnecting: ActivityLog.shared.warn("Roon: \(statusText)")
+            case .off, .searching, .connecting: ActivityLog.shared.info("Roon: \(statusText)")
+            }
+        }
+    }
     public private(set) var core: RoonCore?
     /// Sorted by display name.
     public private(set) var zones: [RoonZone] = []
     /// The zone the user picked; persistence belongs to the caller.
     public var selectedZoneID: String?
-    public private(set) var lastError: String?
+    public private(set) var lastError: String? {
+        didSet { if let lastError, lastError != oldValue { ActivityLog.shared.error(lastError) } }
+    }
 
     @ObservationIgnored private let session: RoonSession
-    @ObservationIgnored private var zoneList = RoonZoneList()
+    @ObservationIgnored private var zoneList = RoonZoneList() {
+        didSet { logSelectedZone() }
+    }
+    @ObservationIgnored private var loggedZone = ""
+
+    /// One line each time the selected zone's state, track or controls change.
+    private func logSelectedZone() {
+        guard let id = selectedZoneID, let zone = zoneList.byID[id] else { return }
+        let line = "\(zone.displayName): \(zone.state) · \(zone.nowPlaying?.title ?? "(no track)")"
+            + " · play \(zone.isPlayAllowed ? "yes" : "no"), pause \(zone.isPauseAllowed ? "yes" : "no")"
+        guard line != loggedZone else { return }
+        loggedZone = line
+        ActivityLog.shared.info("Roon zone \(line)")
+    }
     @ObservationIgnored private var task: Task<Void, Never>?
 
     public init(session: RoonSession) {
@@ -38,7 +62,9 @@ public final class RoonStore {
     /// is the signal for the widget to fall back to the speaker's own metadata.
     public var selectedZone: RoonZone? {
         guard case .connected = connection, let selectedZoneID else { return nil }
-        return zoneList.byID[selectedZoneID]
+        // From `zones`, which observation tracks, not from `zoneList`, which it ignores: a zone
+        // change (playing → paused) must redraw the widget's button and the menu bar icon.
+        return zones.first { $0.id == selectedZoneID }
     }
 
     public var statusText: String {
@@ -135,8 +161,10 @@ public final class RoonStore {
             lastError = "Roon \(command) failed: no zone available"
             return
         }
+        ActivityLog.shared.info("\(command) -> Roon (\(zone.displayName))")
         do {
             try await session.control(zoneID: zone.id, command: command)
+            ActivityLog.shared.info("  -> ok")
             lastError = nil
         } catch {
             lastError = "Roon \(command) failed: \(Self.describe(error))"

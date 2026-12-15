@@ -21,6 +21,7 @@
     <key>NSBonjourServices</key>
     <array>
         <string>_airplay._tcp</string>
+        <string>_mass._tcp</string>
     </array>
     <key>NSAppTransportSecurity</key>
     <dict>

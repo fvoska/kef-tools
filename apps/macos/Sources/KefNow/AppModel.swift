@@ -1,8 +1,10 @@
+import AppKit
 import Foundation
 import Observation
 import ServiceManagement
 import KefKit
 import RoonKit
+import MassKit
 
 @MainActor
 @Observable
@@ -17,6 +19,8 @@ final class AppModel {
     static let roonZoneKey = "roonZoneID"
     static let roonCoreAddressKey = "roonCoreAddress"
     static let roonTokensKey = "roonTokens"
+    static let massURLKey = "musicAssistantURL"
+    static let massPlayerKey = "musicAssistantPlayer"
 
     /// nil until the user picks or enters a speaker (first-run setup screen).
     var host: String? {
@@ -27,15 +31,27 @@ final class AppModel {
             } else {
                 UserDefaults.standard.removeObject(forKey: Self.hostKey)
             }
+            ActivityLog.shared.info("speaker \(host ?? "(none)")")
             restart()
+            mass.host = host
         }
     }
 
     /// nil while no host is configured.
     private(set) var store: SpeakerStore?
 
-    /// Menu bar thumbnail of the current cover art.
-    let artwork = MenuBarArtwork()
+    /// The cover of what plays: one image for both the popover and the menu bar icon.
+    let cover = CoverArt()
+
+    /// Feeds `cover` the cover URL of whatever `playback` resolved to (Roon or the speaker),
+    /// again each time it changes. The only place a cover is asked for.
+    private func followCover() {
+        withObservationTracking {
+            cover.show(playback?.nowPlaying.coverURL)
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.followCover() }
+        }
+    }
 
     // MARK: Roon
 
@@ -49,6 +65,7 @@ final class AppModel {
         didSet {
             guard roonZoneID != oldValue else { return }
             Self.store(roonZoneID, forKey: Self.roonZoneKey)
+            ActivityLog.shared.info("Roon zone: \(roonZoneID ?? "off")")
             roon.selectedZoneID = roonZoneID
             updateRoonActivity()
         }
@@ -59,6 +76,7 @@ final class AppModel {
         didSet {
             guard roonCoreAddress != oldValue else { return }
             Self.store(roonCoreAddress, forKey: Self.roonCoreAddressKey)
+            ActivityLog.shared.info("Roon Core: \(roonCoreAddress ?? "discovery")")
             if roon.isActive { roon.restart(manualAddress: roonCoreAddress) }
         }
     }
@@ -77,26 +95,188 @@ final class AppModel {
         }
     }
 
-    // MARK: Playback (Roon zone or the speaker)
+    // MARK: Music Assistant
+
+    /// Transport for AirPlay streams that Music Assistant sends to the speaker. The speaker
+    /// can only `stop` those, and MA never hears of it; MA itself can pause, resume and skip.
+    let mass: MassStore
+
+    /// `http(s)://host[:port]` of Music Assistant; "" = not set up. Callers pass a value
+    /// `MassRules.isValidURL` accepts, or "".
+    var massURL: String {
+        get { mass.url }
+        set {
+            guard newValue != mass.url else { return }
+            Self.store(newValue.isEmpty ? nil : newValue, forKey: Self.massURLKey)
+            ActivityLog.shared.info("Music Assistant: \(newValue.isEmpty ? "(none)" : newValue)")
+            let first = mass.url.isEmpty && !mass.hasToken
+            mass.url = newValue
+            if first { mass.loadToken() }
+        }
+    }
+
+    /// The Music Assistant player transport goes to; "" = the one at the speaker's address.
+    var massPlayerID: String {
+        get { mass.playerID }
+        set {
+            guard newValue != mass.playerID else { return }
+            Self.store(newValue.isEmpty ? nil : newValue, forKey: Self.massPlayerKey)
+            ActivityLog.shared.info("Music Assistant player: \(newValue.isEmpty ? "matched by IP" : newValue)")
+            mass.playerID = newValue
+        }
+    }
+
+    /// True while Music Assistant may take the transport: set up, and the speaker plays a
+    /// network stream it cannot pause itself (AirPlay).
+    var massOffersTransport: Bool {
+        guard let store, playback?.source == .kef else { return false }
+        return mass.offersTransport(source: store.source, nowPlaying: store.nowPlaying)
+    }
+
+    // MARK: Playback (Roon zone, Music Assistant or the speaker)
+
+    /// The source that played last. When nothing plays, the widget (and the next play) stays
+    /// on it: a pause in Music Assistant must not hand the widget to an idle Roon zone.
+    private(set) var lastActiveSource: PlaybackSource?
+
+    /// The last track of a sender stream (Music Assistant over AirPlay), shown as paused
+    /// while Music Assistant says its player is paused. The speaker forgets the track as
+    /// soon as the stream stops, so without this the widget would show nothing to resume.
+    private(set) var heldTrack: KefPlayback?
+
+    /// The sender-stream track while it plays; becomes `heldTrack` when MA pauses it.
+    @ObservationIgnored private var lastSenderTrack: KefPlayback?
+    @ObservationIgnored private var wasSenderPlaying = false
+    /// True while a command of ours is on its way to Music Assistant. Asking MA for its state
+    /// then gives the state from before the command (observed 2026-12-14: "playing" 40 ms
+    /// after our pause), so the hold decision waits for the command's own answer.
+    @ObservationIgnored private var massCommandInFlight = false
+
+    /// Watches the speaker and the Roon zone, and keeps `lastActiveSource` and `heldTrack`
+    /// up to date. Asks Music Assistant once when its stream stops: no polling.
+    private func followPlayers() {
+        withObservationTracking {
+            let nowPlaying = store?.nowPlaying ?? .empty
+            let zone = roon.selectedZone
+            if let active = PlaybackResolver.activeSource(kef: nowPlaying, roon: zone), active != lastActiveSource {
+                lastActiveSource = active
+                ActivityLog.shared.info("last active player: \(active == .roon ? "Roon" : "the speaker")")
+            }
+            guard let store else { return }
+            // Roon's own stream is not Music Assistant's: never hold it.
+            let roonStream = zone.map { PlaybackResolver.isRoonStream(kef: nowPlaying, roon: $0) } ?? false
+            let senderStream = MassRules.isSenderStream(source: store.source, nowPlaying: nowPlaying) && !roonStream
+            if nowPlaying.state == .playing {
+                if heldTrack != nil { heldTrack = nil }
+                wasSenderPlaying = senderStream
+                lastSenderTrack = senderStream && nowPlaying.title != nil
+                    ? KefPlayback(nowPlaying: nowPlaying, elapsedMs: store.playTimeMs,
+                                  headline: store.headline, sourceLine: store.sourceLine)
+                    : nil
+            } else if wasSenderPlaying {
+                wasSenderPlaying = false
+                checkHeldTrack()
+            }
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.followPlayers() }
+        }
+    }
+
+    /// Seconds to wait before each check. The speaker reports the stop before Music Assistant
+    /// reports the pause (observed 2026-12-14: MA still "playing" 50 ms after the stop).
+    private static let holdCheckDelays: [Double] = [1.5, 2]
+
+    /// The sender stream just stopped: hold its track if Music Assistant paused it.
+    private func checkHeldTrack() {
+        guard mass.isConfigured, !massCommandInFlight, let track = lastSenderTrack else { return }
+        Task {
+            var player: MassPlayer?
+            for delay in Self.holdCheckDelays {
+                try? await Task.sleep(for: .seconds(delay))
+                // Something plays again, or our own command decides: nothing to check.
+                guard store?.nowPlaying.state != .playing, !massCommandInFlight, heldTrack == nil else { return }
+                player = await mass.find()
+                if player?.state != "playing" { break }
+            }
+            guard player?.state == "paused", store?.nowPlaying.state != .playing else {
+                ActivityLog.shared.info("not holding \"\(track.headline)\": Music Assistant player state is \(player?.state ?? "unknown")")
+                return
+            }
+            var paused = track
+            paused.nowPlaying.state = .paused
+            heldTrack = paused
+            ActivityLog.shared.info("holding \"\(track.headline)\": paused in Music Assistant (\(player?.name ?? ""))")
+        }
+    }
 
     /// What the now-playing block and transport row show. nil while no speaker is configured.
     var playback: PlaybackSnapshot? {
         guard let store else { return nil }
-        let kef = KefPlayback(nowPlaying: store.nowPlaying, elapsedMs: store.playTimeMs,
+        var kef = KefPlayback(nowPlaying: store.nowPlaying, elapsedMs: store.playTimeMs,
                               headline: store.headline, sourceLine: store.sourceLine)
-        return PlaybackResolver.snapshot(kef: kef, roon: roon.selectedZone, core: roon.core)
+        if let heldTrack, store.nowPlaying.state != .playing { kef = heldTrack }
+        var snapshot = PlaybackResolver.snapshot(kef: kef, roon: roon.selectedZone, core: roon.core,
+                                                 lastActive: lastActiveSource)
+        // With Music Assistant set up, all three buttons work on AirPlay: a press asks MA,
+        // and falls back to the speaker when MA isn't the one playing.
+        if snapshot.source == .kef, mass.offersTransport(source: store.source, nowPlaying: store.nowPlaying) {
+            snapshot.transport = TransportAvailability(previous: true, next: true, playPause: true)
+        }
+        return snapshot
     }
 
+    // Each goes to the Roon zone while Roon is the source, else to Music Assistant while it
+    // plays to the speaker over AirPlay, else to the speaker.
+
     func playPause() async {
-        if playback?.source == .roon { await roon.playPause() } else { await store?.playPause() }
+        if playback?.source == .roon { await roon.playPause(); return }
+        let pausing = store?.nowPlaying.state == .playing
+        let track = lastSenderTrack
+        if await viaMusicAssistant(.playPause) {
+            // Our own pause went through: hold the track now. The speaker forgets it at once.
+            if pausing, let track {
+                var paused = track
+                paused.nowPlaying.state = .paused
+                heldTrack = paused
+                ActivityLog.shared.info("holding \"\(track.headline)\": paused in Music Assistant from KEF Now")
+            }
+            return
+        }
+        guard let store else { return }
+        let available = store.nowPlaying.transport.playPause
+        ActivityLog.shared.info("play/pause -> speaker" + (available ? "" : " (not available)"))
+        if available { await store.playPause() }
     }
 
     func next() async {
-        if playback?.source == .roon { await roon.next() } else { await store?.next() }
+        if playback?.source == .roon { await roon.next(); return }
+        if await viaMusicAssistant(.next) { return }
+        guard let store else { return }
+        let available = store.nowPlaying.transport.next
+        ActivityLog.shared.info("next -> speaker" + (available ? "" : " (not available)"))
+        if available { await store.next() }
     }
 
     func previous() async {
-        if playback?.source == .roon { await roon.previous() } else { await store?.previous() }
+        if playback?.source == .roon { await roon.previous(); return }
+        if await viaMusicAssistant(.previous) { return }
+        guard let store else { return }
+        let available = store.nowPlaying.transport.previous
+        ActivityLog.shared.info("previous -> speaker" + (available ? "" : " (not available)"))
+        if available { await store.previous() }
+    }
+
+    private func viaMusicAssistant(_ command: MassCommand) async -> Bool {
+        guard let store else { return false }
+        massCommandInFlight = true
+        let taken = await mass.send(command, source: store.source, nowPlaying: store.nowPlaying)
+        massCommandInFlight = false
+        // MA no longer has the held track paused (stopped elsewhere, another queue): let go.
+        if !taken, heldTrack != nil {
+            heldTrack = nil
+            ActivityLog.shared.info("released the held track: Music Assistant isn't paused on it")
+        }
+        return taken
     }
 
     /// Only Roon can seek; the speaker API has no seek path.
@@ -172,6 +352,29 @@ final class AppModel {
                  limits: volumeLimits, deviceName: store.deviceName)
     }
 
+    // MARK: Log
+
+    /// `~/Library/Logs/KEF Now/kef-now.log`; see `ActivityLog`.
+    var logFile: URL { ActivityLog.shared.fileURL ?? ActivityLog.defaultFile }
+
+    /// Opens the log in the app for `.log` files (Console, unless the user picked another).
+    func openLog() {
+        ActivityLog.shared.info("log opened")
+        ActivityLog.shared.flush()
+        NSWorkspace.shared.open(logFile)
+    }
+
+    func revealLog() {
+        ActivityLog.shared.flush()
+        NSWorkspace.shared.activateFileViewerSelecting([logFile])
+    }
+
+    func copyLog() {
+        ActivityLog.shared.info("log copied to the clipboard")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(ActivityLog.shared.text, forType: .string)
+    }
+
     // MARK: Start at login
 
     /// Mirrors `SMAppService.mainApp.status`; re-read with `refreshLaunchAtLogin()` because the
@@ -214,6 +417,9 @@ final class AppModel {
     }
 
     init() {
+        ActivityLog.shared.attach(file: ActivityLog.defaultFile)
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        ActivityLog.shared.info("KEF Now started (\(appVersion))")
         let saved = UserDefaults.standard.string(forKey: Self.hostKey)?.trimmingCharacters(in: .whitespaces)
         // Assign the @Observable macro's backing storage directly: going through `host`'s
         // generated setter would fire `didSet` here (calling `restart()` once), and then the
@@ -229,12 +435,24 @@ final class AppModel {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         roon = RoonStore(session: RoonSession(extension: .kefNow(version: version),
                                               tokens: UserDefaultsRoonTokenStore(key: Self.roonTokensKey)))
+        mass = MassStore(secrets: KeychainSecretStore(service: "tech.voska.kefnow", account: "music-assistant-token",
+                                                      label: "KEF Now: Music Assistant token"))
         _roonZoneID = UserDefaults.standard.string(forKey: Self.roonZoneKey)
         let address = UserDefaults.standard.string(forKey: Self.roonCoreAddressKey)?.trimmingCharacters(in: .whitespaces)
         _roonCoreAddress = address?.isEmpty == false ? address : nil
         roon.selectedZoneID = roonZoneID
+        mass.host = _host
+        mass.playerID = UserDefaults.standard.string(forKey: Self.massPlayerKey) ?? ""
+        let massURL = UserDefaults.standard.string(forKey: Self.massURLKey) ?? ""
+        if MassRules.isValidURL(massURL) {
+            mass.url = massURL
+            // Only a Mac that set up Music Assistant is asked for keychain access.
+            mass.loadToken()
+        }
         restart()
         updateRoonActivity()
+        followCover()
+        followPlayers()
 
         hotkeys.onPress = { [weak self] press in self?.handleHotkey(press) ?? false }
         hotkeys.setChordEnabled(usesVolumeChord)
@@ -249,6 +467,7 @@ final class AppModel {
 
     /// Clears every stored preference and returns to the first-run setup screen.
     func reset() {
+        ActivityLog.shared.info("reset: every setting cleared")
         let domain = Bundle.main.bundleIdentifier ?? "tech.voska.kefnow"
         UserDefaults.standard.removePersistentDomain(forName: domain)
         UserDefaults.standard.removeObject(forKey: Self.hostKey)
@@ -260,6 +479,7 @@ final class AppModel {
         roonZoneID = nil
         roonCoreAddress = nil
         roon.stop()
+        mass.reset()
         try? SMAppService.mainApp.unregister()
         refreshLaunchAtLogin()
         host = nil
