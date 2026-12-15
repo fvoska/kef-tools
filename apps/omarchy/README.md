@@ -40,9 +40,12 @@ Settings is grouped into sections that open and close: Speaker and General
 (open by default), then Music Assistant and Log. Speaker can't be closed while
 no speaker is set.
 
-`limitMin` / `limitMax` (-1 = off) are the optional volume limits from the
-macOS app. The slider, the wheel and the hotkeys stop at them. They have no UI
-yet; edit the file and the service picks it up.
+`limitMin` / `limitMax` (-1 = off) are the optional volume limits, set in
+Settings → General → Volume limits (Lowest, Highest), as in the macOS app. The
+slider, the wheel and the hotkeys stop at them; the lowest stays under the
+highest. The volume bar marks each limit with a notch and dims the track beyond
+it (`LimitSlider.qml`: the shell's `PanelSlider` with that layer added; keep the
+two in step). A limit switched off comes back at its last value while the card is open.
 
 ## cliamp
 
@@ -168,10 +171,11 @@ pauses, resumes and skips.
 - By default the plugin finds Music Assistant's player for the speaker by its
   IP address. Settings → Music Assistant → Player can pick another of Music
   Assistant's players instead (`musicAssistant.player` in `settings.json`).
-  If that player isn't playing or paused (or Music Assistant can't be
-  reached), the buttons fall back to the speaker's own `stop`.
-- It asks Music Assistant only when a button or media key is pressed, and when
-  Settings shows the status: no polling.
+  If Music Assistant isn't what feeds the speaker (or can't be reached), the
+  buttons fall back to the speaker's own `stop`.
+- It asks Music Assistant when a button or media key is pressed, when Settings
+  shows the status, on each track change, and every 5 s while the speaker
+  plays or is paused on such a stream (the shell can't open its websocket).
 - Address: "Find" looks for `_mass._tcp` on the network, or type it
   (`http://host:8095`). Saved in `settings.json` as `musicAssistant.url`.
 - Token: in Music Assistant, profile → Security → Long-lived access tokens →
@@ -188,8 +192,35 @@ pauses, resumes and skips.
 
 The same AirPlay fix for Roon: with Settings → Roon → "Use Roon" on,
 play/pause, next and previous on AirPlay go to the Roon zone that plays to the
-speaker, which really pauses, resumes and skips. Roon is asked first (its zone
-state is live), then Music Assistant, then the speaker's own `stop`.
+speaker, which really pauses, resumes and skips.
+
+### Which sender: Roon or Music Assistant
+
+With both set up, the card and the buttons follow the sender that feeds the
+speaker (`sender` in `kef-now status`):
+
+- While the speaker plays, that's the one that plays too; when both do, the one
+  whose title is the speaker's, else the one that fed it before. A sender that
+  merely has something paused never takes over: its `next` would start it.
+- Paused or stopped, the sender stays as it was. (Music Assistant's AirPlay
+  player says "idle" once paused; another sender's paused zone says nothing.)
+  It's kept in memory only, so a shell restart while stopped forgets it.
+- The source line names it ("Music Assistant · AirPlay · Ethernet"), and the
+  play button shows pause, not stop: the sender resumes it. Bare AirPlay
+  (neither set up, or another sender) keeps stop and "resume from the source".
+- On a pause Music Assistant's AirPlay stream ends, and on resume it sends only
+  "cliairplay" as the title. While the speaker has no more than a title, the
+  card shows the sender's track (Music Assistant's with its cover; Roon gives
+  no picture URL).
+- Mute and unmute go to the sender too (Roon `transport:2/mute` on the zone's
+  outputs, Music Assistant `players/cmd/volume_mute`). While an AirPlay
+  sender plays, the speaker's own unmute snaps back (docs/quirks.md, "AirPlay
+  sender owns mute"), so with bare AirPlay the button stays disabled with
+  "Unmute from the AirPlay source".
+- Seeking: click or drag along the progress bar (or `omarchy-shell kef-now seek
+  <seconds>`). It goes to the sender (`transport/seek`, `players/cmd/seek`),
+  and the bar shows the sender's position, while its track is the speaker's.
+  Music Assistant seeks while its player plays or is paused.
 
 - Roon's API is a websocket, which the shell can't open. `bin/kef-now-roon`
   (Python, standard library only) talks to the Core: SOOD discovery, MOO over

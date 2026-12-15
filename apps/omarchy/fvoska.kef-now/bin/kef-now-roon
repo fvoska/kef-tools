@@ -18,9 +18,10 @@ Talks JSON lines with the plugin's service, which starts it:
                    {"event": "log", "level": "info|warn|error", "message": "..."}
   stdin, commands: {"id": n, "cmd": "control", "zone": id, "control": "playpause|play|pause|stop|next|previous"}
                    {"id": n, "cmd": "seek", "zone": id, "seconds": n}
+                   {"id": n, "cmd": "mute", "zone": id, "muted": bool}   every output of the zone
 
 Zone: {id, name, state, play, pause, next, previous, seek, title, artist, album,
-       image, length, position}.
+       image, length, position, outputs: [output id], muted}.
 
 Pairing tokens go to the desktop keyring (secret-tool, service kef-now, key
 roon-token-<core id>); KEF_NOW_SECRET_SERVICE overrides the service for tests.
@@ -365,6 +366,10 @@ def save_token(core_id, core_name, token):
 
 def zone_summary(z):
     np = z.get("now_playing") or {}
+    raw = z.get("outputs") if isinstance(z.get("outputs"), list) else []
+    outs = [o for o in raw if isinstance(o, dict) and isinstance(o.get("output_id"), str)][:20]
+    outputs = [o["output_id"][:200] for o in outs]
+    muted = any(isinstance(o.get("volume"), dict) and o["volume"].get("is_muted") is True for o in outs)
     three = np.get("three_line") or {}
     one = np.get("one_line") or {}
 
@@ -389,7 +394,15 @@ def zone_summary(z):
         "image": s(np.get("image_key"), 200),
         "length": i(np.get("length")),
         "position": i(np.get("seek_position")),
+        "outputs": outputs,
+        "muted": muted,
     }
+
+
+def mute_requests(zone, muted):
+    """Roon mutes per output: one transport:2/mute request for each of the zone's."""
+    how = "mute" if muted else "unmute"
+    return [(TRANSPORT + "/mute", {"output_id": o, "how": how}) for o in zone.get("outputs") or []]
 
 
 class Zones:
@@ -538,6 +551,21 @@ class Session:
 
         if cmd.get("cmd") == "control" and cmd.get("control") in CONTROLS:
             self.request(TRANSPORT + "/control", {"zone_or_output_id": zone, "control": cmd["control"]}, done)
+        elif cmd.get("cmd") == "mute" and isinstance(cmd.get("muted"), bool):
+            reqs = mute_requests(self.zones.by_id.get(zone) or {}, cmd["muted"])
+            if not reqs:
+                emit("result", id=cid, ok=False, status="zone has no outputs")
+                return
+            left = {"n": len(reqs), "ok": True, "status": "Success"}
+
+            def one(verb, name, body):
+                left["n"] -= 1
+                if name != "Success":
+                    left["ok"], left["status"] = False, name
+                if left["n"] == 0:
+                    emit("result", id=cid, ok=left["ok"], status=left["status"])
+            for path, body in reqs:
+                self.request(path, body, one)
         elif cmd.get("cmd") == "seek" and isinstance(cmd.get("seconds"), (int, float)):
             self.request(TRANSPORT + "/seek", {"zone_or_output_id": zone, "how": "absolute",
                                                "seconds": int(cmd["seconds"])}, done)

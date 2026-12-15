@@ -80,6 +80,12 @@ speaker, then `setData settings:/mediaPlayer/mute=false` and re-read
 within ~2 s — it reads back `true` again. Stop the AirPlay stream and
 repeat — the write now sticks.
 **Status:** explained (mechanism unverified, symptom reproduced).
+**Workaround (Omarchy plugin, 2026-12-15):** while Roon or Music Assistant is
+the AirPlay sender, mute goes to the sender's API instead of the speaker —
+Roon `transport:2/mute` (per output of the zone, `how: mute|unmute`), Music
+Assistant `players/cmd/volume_mute {player_id, muted}` — so it can unmute.
+With any other AirPlay sender (or neither set up) the plugin disables its mute
+button and says "Unmute from the AirPlay source."
 
 ---
 

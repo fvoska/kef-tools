@@ -255,8 +255,10 @@ function playPauseCommand(np) {
   return np && np.controls ? "pause" : "stop"
 }
 
-// While an AirPlay sender plays, it owns the mute and re-asserts it.
-function muteHeldBySource(muted, np) {
+// While an AirPlay sender plays, it owns the mute and re-asserts it. Not when
+// that sender is Roon or Music Assistant (`sender`): the mute goes to it.
+function muteHeldBySource(muted, np, sender) {
+  if (sender) return false
   return !!muted && !!np && np.serviceID === "airplay" && !np.controls && np.state === "playing"
 }
 
@@ -424,11 +426,7 @@ function massMatchPlayer(players, host) {
     if (rank > bestRank) { best = p; bestRank = rank }
   })
   if (!best) return null
-  return {
-    id: best.player_id.slice(0, 200),
-    name: String(best.display_name || best.name || best.player_id).slice(0, 80),
-    state: String(best.playback_state || best.state || "idle").slice(0, 20)
-  }
+  return massPlayerSummary(best)
 }
 
 // A Home Assistant long-lived token pasted by mistake: a JWT whose claims are
@@ -451,7 +449,44 @@ function massPlayerSummary(p) {
   return {
     id: p.player_id.slice(0, 200),
     name: String(p.display_name || p.name || p.player_id).slice(0, 80),
-    state: String(p.playback_state || p.state || "idle").slice(0, 20)
+    state: String(p.playback_state || p.state || "idle").slice(0, 20),
+    title: massMedia(p).title,
+    media: massMedia(p),
+    // How far into the track, and when MA stamped that (ms since the epoch, its clock).
+    elapsedMs: massElapsed(p).ms,
+    elapsedAt: massElapsed(p).at
+  }
+}
+
+// current_media's elapsed time counts from the track's start; the player's
+// own, over AirPlay, from the stream's, which MA restarts on every seek. So
+// current_media's wins, the player's only when it has none.
+function massElapsed(p) {
+  var m = p && isObject(p.current_media) ? p.current_media : {}
+  var src = typeof m.elapsed_time === "number" ? m : (p || {})
+  return {
+    ms: Math.max(0, Math.round((Number(src.elapsed_time) || 0) * 1000)),
+    at: Math.max(0, Math.round((Number(src.elapsed_time_last_updated) || 0) * 1000))
+  }
+}
+
+// MA stamps elapsed time with its own clock, and stamps current_media's only
+// when a track starts or after a seek, so the stamp's age says nothing about
+// skew. The skew comes from its reply's Date header (`serverMs`, whole
+// seconds): over 5 s off this machine's clock, the stamp is moved by it.
+function massClock(player, nowMs, serverMs) {
+  if (!player || !player.elapsedAt || !isFinite(serverMs)) return player
+  var skew = serverMs - nowMs
+  if (Math.abs(skew) <= 5000) return player
+  return Object.assign({}, player, { elapsedAt: player.elapsedAt - skew })
+}
+
+// What an MA player plays or last played, from its current_media.
+function massMedia(p) {
+  var m = p && isObject(p.current_media) ? p.current_media : {}
+  return {
+    title: str(m.title, 300), artist: str(m.artist, 300), album: str(m.album, 300),
+    imageUrl: str(m.image_url, 2000), durationMs: Math.max(0, Math.round((Number(m.duration) || 0) * 1000))
   }
 }
 
@@ -532,6 +567,118 @@ function senderTakesTransport(source, np, senderState) {
   return senderState === "playing" || senderState === "paused"
 }
 
+// Which sender gets a transport command when both Roon and Music Assistant
+// could have the speaker: "roon", "mass" or "" (neither). Playing beats
+// paused, since a paused sender would start over on `next`; between equals,
+// `last` (the sender last seen playing) wins, else Roon.
+function pickSender(roonState, massState, last) {
+  var rank = function(st) { return st === "playing" ? 2 : st === "paused" ? 1 : 0 }
+  var r = rank(roonState)
+  var m = rank(massState)
+  if (!r && !m) return ""
+  if (r !== m) return r > m ? "roon" : "mass"
+  return last === "mass" ? "mass" : "roon"
+}
+
+// Which sender feeds the speaker, for the card and for transport: "roon",
+// "mass" or "". `roon`/`mass` are { state, title } or null (not set up),
+// `held` the sender this returned while the speaker last played.
+// While the speaker plays, a sender counts when it plays too; when both do,
+// the one whose title is the speaker's wins (titles only break ties: AirPlay
+// metadata can lag the sender's), else pickSender.
+// Paused or stopped, the held sender stays: once it pauses, Music Assistant's
+// AirPlay player reports idle, and another sender's paused zone says nothing
+// about who fed the speaker.
+function nowPlayingSender(source, np, roon, mass, held) {
+  if (!np || !senderTakesTransport(source, np, "playing")) return ""
+  if (np.state !== "playing") return (held === "roon" && roon) || (held === "mass" && mass) ? held : ""
+  var title = String(np.title || "").trim().toLowerCase()
+  var judge = function(sender) {
+    if (!sender || sender.state !== "playing") return { state: "", matched: false }
+    var t = String(sender.title || "").trim().toLowerCase()
+    return { state: "playing", matched: !!title && t === title }
+  }
+  var r = judge(roon)
+  var m = judge(mass)
+  if (r.state && m.state && r.matched !== m.matched) return r.matched ? "roon" : "mass"
+  // Just resumed: the speaker plays before a sender's state catches up (MA is
+  // polled), its metadata not in yet or a placeholder: keep the held one.
+  if (!r.state && !m.state && placeholderMetadata(np)) return (held === "roon" && roon) || (held === "mass" && mass) ? held : ""
+  return pickSender(r.state, m.state, held)
+}
+
+// The speaker has no real metadata: nothing, or only a title, which over
+// AirPlay is then the sending program's name (MA's "cliairplay" on resume).
+function placeholderMetadata(np) {
+  return !np || !np.title || (!np.artist && !np.album)
+}
+
+// What `sender` plays or last played, for the card while the speaker has no
+// metadata of its own: { title, artist, album, coverUrl, durationMs } or null.
+// Roon gives no picture URL, only an image key.
+function senderTrack(sender, roonZone, massPlayer) {
+  var t = null
+  if (sender === "roon" && roonZone) {
+    t = { title: str(roonZone.title, 300), artist: str(roonZone.artist, 300), album: str(roonZone.album, 300),
+          coverUrl: "", durationMs: Math.max(0, Math.round(Number(roonZone.length) || 0) * 1000) }
+  } else if (sender === "mass" && massPlayer && massPlayer.media) {
+    var m = massPlayer.media
+    t = { title: m.title, artist: m.artist, album: m.album, coverUrl: safeArtUrl(m.imageUrl), durationMs: m.durationMs }
+  }
+  return t && t.title ? t : null
+}
+
+// Where the sender is in its track, in ms, at `nowMs`; -1 when unknown.
+// Roon's position is as of `roonAtMs` (when it was last heard); both run on
+// while playing.
+function senderPositionMs(sender, roonZone, roonAtMs, massPlayer, nowMs) {
+  if (sender === "roon" && roonZone && typeof roonZone.position === "number") {
+    var run = roonZoneState(roonZone) === "playing" && roonAtMs > 0 ? Math.max(0, nowMs - roonAtMs) : 0
+    return roonZone.position * 1000 + run
+  }
+  if (sender === "mass" && massPlayer && typeof massPlayer.elapsedMs === "number") {
+    var runs = massPlayer.state === "playing" && massPlayer.elapsedAt > 0 ? Math.max(0, nowMs - massPlayer.elapsedAt) : 0
+    return massPlayer.elapsedMs + runs
+  }
+  return -1
+}
+
+// Whether the sender can seek: Roon says so per zone; MA while its player
+// plays or is paused (idle, after an AirPlay pause, it has no stream to seek).
+function senderCanSeek(sender, roonZone, massPlayer) {
+  if (sender === "roon") return !!roonZone && roonZone.seek === true
+  if (sender === "mass") return !!massPlayer && (massPlayer.state === "playing" || massPlayer.state === "paused")
+  return false
+}
+
+// Whether the progress bar follows the sender's track (from senderTrack)
+// rather than the speaker's: it has a length, and is what the speaker plays,
+// or the speaker only has a placeholder.
+function senderTimes(np, track) {
+  if (!track || !(track.durationMs > 0)) return false
+  if (placeholderMetadata(np)) return true
+  return String(np.title || "").trim().toLowerCase() === String(track.title || "").trim().toLowerCase()
+}
+
+// Settings' volume limits after turning one on, off (-1) or changing it:
+// within 0..hardMax, the lowest always under the highest.
+function editLimit(limits, which, value, hardMax) {
+  var min = limits && limits.min >= 0 ? limits.min : -1
+  var max = limits && limits.max >= 0 ? limits.max : -1
+  var top = Math.max(1, hardMax || 100)
+  var v = Number(value)
+  if (!isFinite(v) || v < 0) v = -1
+  else v = Math.max(0, Math.min(Math.round(v), top))
+  if (which === "min") {
+    if (v >= 0) v = Math.max(0, Math.min(v, max >= 0 ? max - 1 : top - 1))
+    min = v
+  } else {
+    if (v >= 0) v = Math.min(top, Math.max(v, min >= 0 ? min + 1 : 1))
+    max = v
+  }
+  return { min: min, max: max }
+}
+
 function decodeAvahi(s) {
   return String(s || "").replace(/\\(\d{3})/g, function(_, d) { return String.fromCharCode(parseInt(d, 10)) })
 }
@@ -568,7 +715,7 @@ if (typeof module !== "undefined") {
     clampStep: clampStep, stepVolume: stepVolume, limitRange: limitRange, clampToLimits: clampToLimits,
     mediaKeyOwner: mediaKeyOwner,
     parseMassAvahi: parseMassAvahi, isMassUrl: isMassUrl, massMatchPlayer: massMatchPlayer,
-    senderTakesTransport: senderTakesTransport, isHomeAssistantToken: isHomeAssistantToken,
+    senderTakesTransport: senderTakesTransport, pickSender: pickSender, nowPlayingSender: nowPlayingSender, senderTrack: senderTrack, placeholderMetadata: placeholderMetadata, massClock: massClock, senderPositionMs: senderPositionMs, senderCanSeek: senderCanSeek, senderTimes: senderTimes, editLimit: editLimit, massPlayerSummary: massPlayerSummary, isHomeAssistantToken: isHomeAssistantToken,
     massPlayerOptions: massPlayerOptions, massPickPlayer: massPickPlayer,
     roonZoneState: roonZoneState, roonPickZone: roonPickZone, roonControl: roonControl, isRoonAddress: isRoonAddress,
     parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost,

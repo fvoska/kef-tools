@@ -31,6 +31,12 @@ Panel {
   readonly property bool live: hasService && kef.connected
   readonly property bool setupNeeded: hasService && kef.settingsLoaded && kef.host === ""
   readonly property var np: hasService ? kef.nowPlaying : Model.emptyNowPlaying()
+  // Pause, not stop: cliamp, a stream with controls of its own, or one whose
+  // sender (Roon, Music Assistant) pauses and resumes it. Bare AirPlay can
+  // only be stopped here and resumed at its source.
+  // Limits switched off keep their last value, to come back to when switched on.
+  property var lastLimits: ({})
+  readonly property bool pausable: hasService && (fromCliamp || !!np.controls || kef.sender !== "")
   // What the card shows: the speaker's own, or cliamp's while it feeds a wired input.
   readonly property var pb: hasService ? kef.playback
     : ({ origin: "kef", title: "", artist: "", album: "", coverUrl: "", durationMs: 0, playing: false,
@@ -196,7 +202,7 @@ Panel {
 
   function headlineText() {
     if (!hasService) return "KEF Now"
-    if (fromCliamp) return pb.title
+    if (fromCliamp || pb.fromSender) return pb.title
     var h = Model.headline(np, kef.source, kef.networkMedium)
     if (h.key === "headline.input") return strings.t("headline.input").arg(sourceLabel(kef.source))
     if (h.key === "headline.nothing") return strings.t("headline.nothing")
@@ -215,6 +221,7 @@ Panel {
     if (fromCliamp) return ["cliamp", kef.cliampStation, sourceLabel(kef.source)].filter(function(p) { return p !== "" }).join(" · ")
     if (kef.isPhysicalInput) return kef.playing ? strings.t("input.receiving") : strings.t("input.idle")
     var parts = []
+    if (kef.sender) parts.push(strings.t("sender." + kef.sender))
     if (np.serviceName) parts.push(np.serviceName)
     parts.push(sourceLabel(kef.source))
     return parts.join(" · ")
@@ -535,31 +542,22 @@ Panel {
             width: parent.width
             spacing: Style.space(4)
 
-            Rectangle {
-              id: track
+            // The volume bar's slider: the knob grows on hover; click, drag or
+            // scroll to seek. cliamp, Roon and Music Assistant can seek; the
+            // speaker itself cannot, and then there's no knob, just the bar.
+            PanelSlider {
+              id: seekSlider
               width: parent.width
-              height: Math.max(3, Style.space(4))
-              radius: height / 2
-              color: Style.selectedFillFor(root.foreground, Commons.Color.accent)
-              // cliamp can seek: click or drag along the bar. The speaker cannot.
-              MouseArea {
-                anchors.fill: parent
-                anchors.topMargin: -Style.space(6)
-                anchors.bottomMargin: -Style.space(6)
-                enabled: root.pb.canSeek
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onReleased: function(mouse) {
-                  var f = Math.max(0, Math.min(1, mouse.x / Math.max(1, track.width)))
-                  root.kef.seekTo(Math.round(f * root.pb.durationMs))
-                }
-              }
-              Rectangle {
-                height: parent.height
-                radius: parent.radius
-                color: root.foreground
-                width: parent.width * Math.min(1, root.elapsedMs() / Math.max(1, root.pb.durationMs))
-                Behavior on width { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
-              }
+              bar: root.bar
+              enabled: root.pb.canSeek
+              knobSize: enabled ? Math.max(14, Math.round(Style.spacing.controlHeight * 0.38)) : 0
+              minimum: 0
+              maximum: Math.max(1, root.pb.durationMs)
+              step: 10000
+              value: root.pendingSeekMs >= 0 ? root.pendingSeekMs : root.elapsedMs()
+              onDraggingChanged: root.seekDragging = dragging
+              onMoved: function(v) { root.seekDragMs = v }
+              onReleased: function(v) { root.seekSoon(v) }
             }
 
             Item {
@@ -569,8 +567,8 @@ Panel {
                 id: elapsedLabel
                 anchors.left: parent.left
                 text: root.countsDown
-                  ? "-" + Model.formatTime(root.pb.durationMs - root.elapsedMs())
-                  : Model.formatTime(root.elapsedMs())
+                  ? "-" + Model.formatTime(root.pb.durationMs - root.shownElapsedMs())
+                  : Model.formatTime(root.shownElapsedMs())
                 color: root.dim
                 font.pixelSize: Style.font.caption
                 MouseArea {
@@ -612,14 +610,14 @@ Panel {
               }
               Button {
                 anchors.verticalCenter: parent.verticalCenter
-                iconText: root.pb.playing ? (root.fromCliamp || root.np.controls ? "\u{F03E4}" : "\u{F04DB}") : "\u{F040A}"
+                iconText: root.pb.playing ? (root.pausable ? "\u{F03E4}" : "\u{F04DB}") : "\u{F040A}"
                 foreground: root.foreground
                 iconSize: Style.font.iconLarge
                 horizontalPadding: Style.spacing.panelGap
                 enabled: (root.live || root.fromCliamp) && root.pb.transport.playPause
                 opacity: enabled ? 1 : 0.4
                 tooltipText: root.pb.playing
-                  ? (root.fromCliamp || root.np.controls ? strings.t("transport.pause") : strings.t("transport.stop"))
+                  ? (root.pausable ? strings.t("transport.pause") : strings.t("transport.stop"))
                   : strings.t("transport.play")
                 onClicked: root.kef.playPause()
               }
@@ -670,7 +668,7 @@ Panel {
                 onClicked: root.kef.toggleMute()
               }
 
-              PanelSlider {
+              LimitSlider {
                 id: slider
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - muteButton.width - volumeLabel.width - parent.spacing * 2
@@ -680,6 +678,8 @@ Panel {
                 integer: true
                 step: 1
                 value: root.kef ? root.kef.volume : 0
+                limitLow: root.kef && root.kef.limitMin >= 0 ? root.kef.limitRange.min : NaN
+                limitHigh: root.kef && root.kef.limitMax >= 0 ? root.kef.limitRange.max : NaN
                 onMoved: function(v) {
                   var r = root.kef.limitRange
                   root.kef.setVolume(Math.min(Math.max(Math.round(v), r.min), r.max))
@@ -1009,6 +1009,80 @@ Panel {
             PlainLabel {
               visible: !root.setupNeeded
               width: parent.width
+              text: strings.t("settings.limits")
+            }
+
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: strings.t("settings.limitsHint")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+
+            Repeater {
+              model: root.setupNeeded ? [] : ["min", "max"]
+
+              Item {
+                id: limitRow
+                required property string modelData
+                readonly property int current: root.kef ? (modelData === "min" ? root.kef.limitMin : root.kef.limitMax) : -1
+                readonly property bool on: current >= 0
+                readonly property int hardMax: root.kef ? root.kef.maxVolume : 100
+                width: parent.width
+                implicitHeight: Math.max(limitLabel.implicitHeight, limitField.implicitHeight, limitSwitch.implicitHeight)
+
+                function apply(v) {
+                  var r = Model.editLimit({ min: root.kef.limitMin, max: root.kef.limitMax }, modelData, v, hardMax)
+                  var kept = modelData === "min" ? r.min : r.max
+                  if (kept >= 0) root.lastLimits[modelData] = kept
+                  root.kef.setLimits(r.min, r.max)
+                }
+
+                PlainLabel {
+                  id: limitLabel
+                  anchors.left: parent.left
+                  anchors.right: limitField.left
+                  anchors.rightMargin: Style.space(10)
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: strings.t(limitRow.modelData === "min" ? "settings.limitMin" : "settings.limitMax")
+                  wrapMode: Text.Wrap
+                }
+
+                NumberField {
+                  id: limitField
+                  fieldWidth: Style.space(96)
+                  anchors.right: limitSwitch.left
+                  anchors.rightMargin: Style.space(10)
+                  anchors.verticalCenter: parent.verticalCenter
+                  enabled: limitRow.on
+                  opacity: enabled ? 1 : 0.4
+                  from: limitRow.modelData === "min" ? 0 : (root.kef && root.kef.limitMin >= 0 ? root.kef.limitMin + 1 : 1)
+                  to: limitRow.modelData === "min"
+                    ? (root.kef && root.kef.limitMax >= 0 ? root.kef.limitMax - 1 : limitRow.hardMax - 1)
+                    : limitRow.hardMax
+                  value: limitRow.on ? limitRow.current : (root.lastLimits[limitRow.modelData] !== undefined
+                    ? root.lastLimits[limitRow.modelData] : (limitRow.modelData === "min" ? 0 : limitRow.hardMax))
+                  foreground: root.foreground
+                  fontFamily: root.fontFamily
+                  onModified: function(v) { limitRow.apply(v) }
+                }
+
+                ToggleSwitch {
+                  id: limitSwitch
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  checked: limitRow.on
+                  foreground: root.foreground
+                  onToggled: limitRow.apply(limitRow.on ? -1 : limitField.value)
+                }
+              }
+            }
+
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
               wrapMode: Text.Wrap
               text: strings.t("settings.keys")
               color: root.dim
@@ -1283,9 +1357,33 @@ Panel {
   function elapsedMs() {
     if (!hasService) return 0
     if (fromCliamp) return Math.min(kef.cliampElapsedMs(), pb.durationMs)
+    if (pb.positionFromSender) return Math.max(0, Math.min(kef.senderPositionMs(clockNow), pb.durationMs))
     var base = kef.playTimeMs
     if (kef.playing && kef.playTimeAt > 0) base += Math.max(0, Math.min(2000, clockNow - kef.playTimeAt))
     return Math.min(base, pb.durationMs)
+  }
+
+  // Where the bar points: the drag while dragging, a seek about to be sent,
+  // else playback.
+  function shownElapsedMs() {
+    if (seekDragging) return seekDragMs
+    return pendingSeekMs >= 0 ? pendingSeekMs : elapsedMs()
+  }
+
+  // A seek waits 300 ms for the next: scrolling sends a seek per notch, and
+  // Music Assistant restarts the AirPlay stream on each.
+  property double pendingSeekMs: -1
+  // The seek bar's drag, which it reports here (it sits in the card's own scope).
+  property bool seekDragging: false
+  property double seekDragMs: 0
+  function seekSoon(ms) { pendingSeekMs = Math.round(ms); seekDebounce.restart() }
+  Timer {
+    id: seekDebounce
+    interval: 300
+    onTriggered: {
+      if (root.pendingSeekMs >= 0 && root.hasService) root.kef.seekTo(root.pendingSeekMs)
+      root.pendingSeekMs = -1
+    }
   }
 
   function ready() { return hasService && kef.ready }

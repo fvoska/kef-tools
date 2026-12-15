@@ -185,7 +185,7 @@ test("Music Assistant: discovery, URL check, player match", () => {
   const players = [kef("ap1", "protocol", "idle"), kef("merged", "player", "idle"), kef("other", "player", "playing", "192.168.1.30")]
   assert.equal(M.massMatchPlayer(players, "192.168.1.22").id, "merged")
   players[0].playback_state = "playing"
-  assert.deepEqual(M.massMatchPlayer(players, "192.168.1.22"), { id: "ap1", name: "ap1", state: "playing" })
+  { const p = M.massMatchPlayer(players, "192.168.1.22"); assert.deepEqual([p.id, p.name, p.state], ["ap1", "ap1", "playing"]) }
   assert.equal(M.massMatchPlayer(players, "192.168.1.99"), null)
   assert.equal(M.massMatchPlayer("nope", "192.168.1.22"), null)
 })
@@ -200,6 +200,140 @@ test("the sender takes AirPlay transport only while it plays or is paused", () =
   // Cast passes the speaker's controls on to the sender itself.
   assert.equal(M.senderTakesTransport("wifi", cast, "playing"), false)
   assert.equal(M.senderTakesTransport("usb", usb, "playing"), false)
+})
+
+test("with Roon and Music Assistant both set up, the one playing takes transport", () => {
+  // MA plays, Roon's zone sits paused: next must not wake Roon up.
+  assert.equal(M.pickSender("paused", "playing", ""), "mass")
+  assert.equal(M.pickSender("paused", "playing", "roon"), "mass")
+  assert.equal(M.pickSender("playing", "paused", "mass"), "roon")
+  // Both paused (or both playing): the one that played last.
+  assert.equal(M.pickSender("paused", "paused", "mass"), "mass")
+  assert.equal(M.pickSender("paused", "paused", "roon"), "roon")
+  assert.equal(M.pickSender("playing", "playing", "mass"), "mass")
+  assert.equal(M.pickSender("paused", "paused", ""), "roon")
+  // Only one of them has the speaker.
+  assert.equal(M.pickSender("paused", "idle", "mass"), "roon")
+  assert.equal(M.pickSender("idle", "paused", "roon"), "mass")
+  assert.equal(M.pickSender("", "", "roon"), "")
+  assert.equal(M.pickSender("idle", "", ""), "")
+})
+
+test("the source line names Roon or Music Assistant as the sender, even over AirPlay", () => {
+  const airplay = M.parseNowPlaying(fixture("player-data-airplay.json"))
+  const cast = M.parseNowPlaying(fixture("player-data-googlecast.json"))
+  const np = (state, title) => ({ ...airplay, state, title })
+  const s = (state, title = "") => ({ state, title })
+  // While the speaker plays: the sender that plays too.
+  assert.equal(M.nowPlayingSender("wifi", np("playing", "A"), s("paused"), s("playing"), ""), "mass")
+  assert.equal(M.nowPlayingSender("wifi", np("playing", "A"), s("playing"), s("idle"), ""), "roon")
+  // Both say they play: the title settles it, else the one held.
+  assert.equal(M.nowPlayingSender("wifi", np("playing", "Song"), s("playing", "Other"), s("playing", "song"), "roon"), "mass")
+  assert.equal(M.nowPlayingSender("wifi", np("playing", "Song"), s("playing"), s("playing"), "mass"), "mass")
+  // The speaker's AirPlay title can lag: a playing sender still counts.
+  assert.equal(M.nowPlayingSender("wifi", np("playing", "Take Five"), s("playing", "Theme For Ernie"), s("idle", "Quick Trick"), ""), "roon")
+  // Speaker plays but no sender does: AirPlay from something else.
+  assert.equal(M.nowPlayingSender("wifi", np("playing", "A"), s("paused"), s("paused"), "roon"), "")
+  // Resuming: the speaker plays before MA's next poll says so, with no or
+  // placeholder metadata ("cliairplay"): the held sender stays.
+  assert.equal(M.nowPlayingSender("wifi", np("playing", ""), s("paused"), s("idle"), "mass"), "mass")
+  assert.equal(M.nowPlayingSender("wifi", { ...np("playing", "cliairplay"), artist: "", album: "" }, s("paused"), s("idle"), "mass"), "mass")
+  assert.equal(M.nowPlayingSender("wifi", { ...np("playing", "Song"), artist: "Phone", album: "" }, s("paused"), s("idle"), "mass"), "")
+  // Paused or stopped: the sender that fed it stays, whatever the others do.
+  // (MA reports its AirPlay player idle once paused; Roon's zone may sit paused.)
+  assert.equal(M.nowPlayingSender("wifi", np("stopped", ""), s("paused"), s("idle"), "mass"), "mass")
+  assert.equal(M.nowPlayingSender("wifi", np("paused", "A"), s("playing"), s("idle"), "mass"), "mass")
+  assert.equal(M.nowPlayingSender("wifi", np("stopped", ""), s("paused"), s("idle"), ""), "")
+  assert.equal(M.nowPlayingSender("wifi", np("stopped", ""), s("paused"), null, "mass"), "")  // MA gone
+  // Not a stream a sender feeds.
+  assert.equal(M.nowPlayingSender("usb", np("playing", "A"), s("playing"), s("idle"), ""), "")
+  assert.equal(M.nowPlayingSender("wifi", { ...cast, state: "playing" }, s("playing"), s("idle"), ""), "")
+  assert.equal(M.nowPlayingSender("wifi", np("playing", "A"), null, null, ""), "")
+})
+
+test("the speaker's metadata is a placeholder without artist and album", () => {
+  assert.equal(M.placeholderMetadata({ title: "", artist: "", album: "" }), true)
+  assert.equal(M.placeholderMetadata({ title: "cliairplay", artist: "", album: "" }), true)
+  assert.equal(M.placeholderMetadata({ title: "Summer Rising", artist: "Joey Alexander", album: "" }), false)
+  assert.equal(M.placeholderMetadata({ title: "Summer Rising", artist: "", album: "Warna" }), false)
+})
+
+test("what the sender played fills the card once the speaker drops the stream", () => {
+  const ma = M.massPlayerSummary({ player_id: "kef", name: "KEF", playback_state: "idle",
+    current_media: { title: "Summer Rising", artist: "Joey Alexander", album: "Warna", duration: 312,
+      image_url: "http://192.168.1.84:8095/imageproxy?path=x" } })
+  assert.deepEqual(M.senderTrack("mass", null, ma), { title: "Summer Rising", artist: "Joey Alexander", album: "Warna",
+    coverUrl: "http://192.168.1.84:8095/imageproxy?path=x", durationMs: 312000 })
+  const zone = { id: "1", name: "KEF", state: "paused", title: "Peter Gunn", artist: "Henry Mancini", album: "Best Of", length: 150 }
+  assert.deepEqual(M.senderTrack("roon", zone, ma), { title: "Peter Gunn", artist: "Henry Mancini", album: "Best Of", coverUrl: "", durationMs: 150000 })
+  assert.equal(M.senderTrack("mass", zone, null), null)
+  assert.equal(M.senderTrack("", zone, ma), null)
+  assert.equal(M.senderTrack("mass", null, M.massPlayerSummary({ player_id: "kef", current_media: { image_url: "javascript:x" } })), null)
+})
+
+test("seeking through the sender: position, length, and whether it can", () => {
+  const ma = (state, extra = {}) => M.massPlayerSummary({ player_id: "kef", playback_state: state,
+    elapsed_time: 60.4, elapsed_time_last_updated: 1000, current_media: { title: "Song", duration: 300 }, ...extra })
+  const zone = (state, extra = {}) => ({ id: "1", state, title: "Song", length: 200, position: 30, seek: true, ...extra })
+  // Position: MA's elapsed time runs on from when it was stamped while playing.
+  assert.equal(M.senderPositionMs("mass", null, 0, ma("playing"), 1000 * 1000 + 5000), 65400)
+  assert.equal(M.senderPositionMs("mass", null, 0, ma("paused"), 1000 * 1000 + 5000), 60400)
+  // Roon's from when its position was last heard.
+  assert.equal(M.senderPositionMs("roon", zone("playing"), 7000, null, 9500), 32500)
+  assert.equal(M.senderPositionMs("roon", zone("paused"), 7000, null, 9500), 30000)
+  assert.equal(M.senderPositionMs("", zone("playing"), 7000, ma("playing"), 9500), -1)
+  // After a seek MA restarts the AirPlay stream: the player's elapsed time then
+  // counts from the restart, current_media's from the track's start. The latter wins.
+  const seeked = M.massPlayerSummary({ player_id: "kef", playback_state: "playing",
+    elapsed_time: 1.07, elapsed_time_last_updated: 1000,
+    current_media: { title: "Song", duration: 248, elapsed_time: 71, elapsed_time_last_updated: 1000.5 } })
+  assert.equal(M.senderPositionMs("mass", null, 0, seeked, 1040500), 111000)
+  // MA stamps current_media's position only when a track starts or after a
+  // seek, so an old stamp is normal: it runs on from there (here 158 s later).
+  const old = M.massPlayerSummary({ player_id: "kef", playback_state: "playing",
+    current_media: { title: "Song", duration: 248, elapsed_time: 0, elapsed_time_last_updated: 1000 } })
+  assert.equal(M.senderPositionMs("mass", null, 0, M.massClock(old, 1158000, 1158000), 1158000), 158000)
+  // MA's clock (from its reply's Date header) 60 s ahead of this one: the stamp is moved back.
+  assert.equal(M.massClock(old, 1158000, 1218000).elapsedAt, 940000)
+  // A few seconds apart (the header has whole seconds), or no header: left alone.
+  assert.equal(M.massClock(old, 1158000, 1160000).elapsedAt, 1000000)
+  assert.equal(M.massClock(old, 1158000, NaN).elapsedAt, 1000000)
+  assert.equal(M.massClock(null, 1158000, 1158000), null)
+  // Can seek: Roon says so per zone; MA while it plays or is paused.
+  assert.equal(M.senderCanSeek("roon", zone("playing"), null), true)
+  assert.equal(M.senderCanSeek("roon", zone("playing", { seek: false }), null), false)
+  assert.equal(M.senderCanSeek("mass", null, ma("paused")), true)
+  assert.equal(M.senderCanSeek("mass", null, ma("idle")), false)
+  assert.equal(M.senderCanSeek("", zone("playing"), ma("playing")), false)
+  // Timing follows the sender when its track is the speaker's, or the speaker only has a placeholder.
+  const track = { title: "Song", durationMs: 300000 }
+  assert.equal(M.senderTimes({ title: "song", artist: "A" }, track), true)
+  assert.equal(M.senderTimes({ title: "cliairplay", artist: "", album: "" }, track), true)
+  assert.equal(M.senderTimes({ title: "Other", artist: "A" }, track), false)
+  assert.equal(M.senderTimes({ title: "Song", artist: "A" }, { title: "Song", durationMs: 0 }), false)
+  assert.equal(M.senderTimes({ title: "Song", artist: "A" }, null), false)
+})
+
+test("volume limits from Settings: on, off, and never crossing", () => {
+  const L = (min, max) => ({ min, max })
+  assert.deepEqual(M.editLimit(L(-1, -1), "min", 10, 100), L(10, -1))
+  assert.deepEqual(M.editLimit(L(10, -1), "max", 60, 100), L(10, 60))
+  assert.deepEqual(M.editLimit(L(10, 60), "min", -1, 100), L(-1, 60))      // off
+  assert.deepEqual(M.editLimit(L(10, 60), "min", 70, 100), L(59, 60))      // stays under the highest
+  assert.deepEqual(M.editLimit(L(10, 60), "max", 5, 100), L(10, 11))       // stays over the lowest
+  assert.deepEqual(M.editLimit(L(-1, -1), "max", 150, 100), L(-1, 100))    // within the speaker's range
+  assert.deepEqual(M.editLimit(L(-1, -1), "min", 100, 100), L(99, -1))     // leaves room for the highest
+  assert.deepEqual(M.editLimit(L(-1, -1), "max", 0, 100), L(-1, 1))
+})
+
+test("an AirPlay sender's mute: held, unless Roon or Music Assistant can change it", () => {
+  const airplay = M.parseNowPlaying(fixture("player-data-airplay.json"))
+  const playing = { ...airplay, state: "playing" }
+  assert.equal(M.muteHeldBySource(true, playing, ""), true)        // bare AirPlay: unmute at the source
+  assert.equal(M.muteHeldBySource(true, playing, "mass"), false)   // MA can unmute
+  assert.equal(M.muteHeldBySource(true, playing, "roon"), false)
+  assert.equal(M.muteHeldBySource(false, playing, ""), false)
+  assert.equal(M.muteHeldBySource(true, { ...airplay, state: "paused" }, ""), false)
 })
 
 test("a Home Assistant token pasted for Music Assistant is recognised", () => {

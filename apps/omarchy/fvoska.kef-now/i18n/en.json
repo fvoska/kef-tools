@@ -30,6 +30,9 @@
   "mute.heldBySource": "Unmute from the AirPlay source.",
   "volume.limited": "Volume limited to %1–%2.",
 
+  "sender.roon": "Roon",
+  "sender.mass": "Music Assistant",
+
   "source.network": "Network",
   "source.bluetooth": "Bluetooth",
   "source.tv": "HDMI",
@@ -53,6 +56,10 @@
   "settings.use": "Use",
   "settings.badHost": "That is not an IP address or host name.",
   "settings.step": "Volume key step",
+  "settings.limits": "Volume limits",
+  "settings.limitsHint": "Optional. The slider keeps its full width and its knob stops at a limit; volume keys stop there too.",
+  "settings.limitMin": "Lowest",
+  "settings.limitMax": "Highest",
   "settings.stepHint": "How far one press of a volume key, the scroll wheel on the bar icon, or an arrow key in this panel moves the volume.",
   "settings.keys": "Keys: ←/→ volume · Space play/pause · M mute · N/P next/previous · S settings",
 

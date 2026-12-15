@@ -63,12 +63,23 @@ class Zones(unittest.TestCase):
         "is_previous_allowed": True, "is_seek_allowed": True,
         "now_playing": {"three_line": {"line1": "Take Ten", "line2": "Paul Desmond", "line3": "Take Ten"},
                         "image_key": "abc", "length": 189, "seek_position": 30},
+        "outputs": [{"output_id": "o1", "volume": {"is_muted": True}}, {"output_id": "o2"}, {"no": "id"}],
     }
 
     def test_summary(self):
         z = roon.zone_summary(self.ZONE)
         self.assertEqual((z["id"], z["name"], z["state"], z["pause"], z["title"], z["artist"], z["length"], z["position"]),
                          ("z1", "KEF LSX II LT", "playing", True, "Take Ten", "Paul Desmond", 189, 30))
+
+    def test_outputs_and_mute(self):
+        z = roon.zone_summary(self.ZONE)
+        self.assertEqual((z["outputs"], z["muted"]), (["o1", "o2"], True))
+        self.assertEqual(roon.zone_summary(dict(self.ZONE, outputs=None))["outputs"], [])
+        self.assertEqual(roon.mute_requests(z, False), [
+            (roon.TRANSPORT + "/mute", {"output_id": "o1", "how": "unmute"}),
+            (roon.TRANSPORT + "/mute", {"output_id": "o2", "how": "unmute"})])
+        self.assertEqual(roon.mute_requests(z, True)[0][1]["how"], "mute")
+        self.assertEqual(roon.mute_requests(dict(z, outputs=[]), True), [])
 
     def test_subscribed_and_changes(self):
         zones = roon.Zones()

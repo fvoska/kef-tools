@@ -242,7 +242,7 @@ Item {
   readonly property bool connected: connection === "connected"
   readonly property bool ready: connected && hasLoadedNowPlaying
   readonly property bool acceptsVolumeWrites: connected && !standby
-  readonly property bool muteHeldBySource: Model.muteHeldBySource(muted, nowPlaying)
+  readonly property bool muteHeldBySource: Model.muteHeldBySource(muted, nowPlaying, sender)
   readonly property bool isPhysicalInput: Model.isPhysicalInput(nowPlaying)
   readonly property bool playing: nowPlaying.state === "playing"
   readonly property var transport: (massConfigured || roonReady) && Model.sourceKind(source) === "network" && !(nowPlaying && nowPlaying.controls)
@@ -494,11 +494,33 @@ Item {
     })
   }
 
+  // While Roon or Music Assistant feeds the speaker over AirPlay, the mute
+  // goes to it: AirPlay carries the sender's mute, and it would re-assert its
+  // own over the speaker's.
   function toggleMute() {
     if (muteHeldBySource) return
     var target = !muted
+    var revert = function(ok) { if (!ok) muted = !target }
+    if (sender === "roon" && roonZone) {
+      log("info", (target ? "mute" : "unmute") + " -> Roon (" + roonZone.name + ")")
+      muted = target
+      roonSend({ cmd: "mute", zone: roonZone.id, muted: target }, function(ok, status) {
+        if (!ok) log("error", "Roon mute failed: " + status)
+        revert(ok)
+      })
+      return
+    }
+    if (sender === "mass" && massPlayer) {
+      log("info", (target ? "mute" : "unmute") + " -> Music Assistant (" + massPlayer.name + ")")
+      muted = target
+      massRequest("players/cmd/volume_mute", { player_id: massPlayer.id, muted: target }, function(ok, json, status, text) {
+        if (!ok) log("error", "Music Assistant mute failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
+        revert(ok)
+      })
+      return
+    }
     muted = target
-    write(Model.paths.mute, "value", Model.boolEnvelope(target), true, function(ok) { if (!ok) muted = !target })
+    write(Model.paths.mute, "value", Model.boolEnvelope(target), true, revert)
   }
 
   readonly property bool ownsMediaKeys: Model.mediaKeyOwner(connected, standby, source, nowPlaying, fromCliamp) !== ""
@@ -516,7 +538,7 @@ Item {
   onNowPlayingChanged: {
     var np = nowPlaying || {}
     var t = [np.state, np.serviceName || np.serviceID, np.title, np.artist].filter(function(x) { return !!x }).join(" · ")
-    if (t !== loggedTrack) { loggedTrack = t; log("info", "now playing: " + (t || "(nothing)")) }
+    if (t !== loggedTrack) { loggedTrack = t; log("info", "now playing: " + (t || "(nothing)")); massPollSoon.restart() }
   }
   onLastErrorChanged: if (lastError !== "") log("error", "shown in the card: " + lastError)
 
@@ -623,6 +645,19 @@ Item {
   // Music Assistant's players, for the choice in Settings: [{ id, name, state, matches }].
   property var massPlayers: []
   property int massGeneration: 0
+  // The player massFind last found for this speaker ({ id, name, state, title }), or null.
+  property var massPlayer: null
+
+  // While the speaker plays a stream a sender could feed (AirPlay without
+  // controls of its own), Music Assistant is asked what it plays: it has no
+  // push channel the shell can open. Roon's zones arrive by themselves.
+  readonly property bool massWatch: massConfigured && massStatus === "ok" && (nowPlaying.state === "playing" || nowPlaying.state === "paused")
+    && Model.senderTakesTransport(source, nowPlaying, "playing")
+  Timer { id: massPoll; interval: 5000; repeat: true; running: root.massWatch; onTriggered: root.massFind(function() {}) }
+  Timer { id: massPollSoon; interval: 400; onTriggered: if (root.massWatch) root.massFind(function() {}) }
+  // After a seek MA restarts the stream; asked at once, it may still report
+  // the old position, and the bar would jump back until the next poll.
+  Timer { id: massPollAfterSeek; interval: 2500; onTriggered: if (root.massWatch) root.massFind(function() {}) }
 
   onMassUrlChanged: massCheck()
   onMassTokenChanged: massCheck()
@@ -709,7 +744,9 @@ Item {
       var json = null
       var parsed = text === ""
       try { if (text !== "") { json = JSON.parse(text); parsed = true } } catch (e) { json = null }
-      cb(xhr.status >= 200 && xhr.status < 300 && parsed, json, xhr.status, text)
+      // MA's clock, for massClock; NaN when the reply has no Date header.
+      var serverMs = Date.parse(String(xhr.getResponseHeader("Date") || ""))
+      cb(xhr.status >= 200 && xhr.status < 300 && parsed, json, xhr.status, text, serverMs)
     }
     xhr.open("POST", massUrl + "/api")
     xhr.timeout = 5000
@@ -721,7 +758,7 @@ Item {
   // MA's player for this speaker, or null; keeps massStatus up to date.
   function massFind(cb) {
     var gen = ++massGeneration
-    massRequest("players/all", {}, function(ok, json, status, text) {
+    massRequest("players/all", {}, function(ok, json, status, text, serverMs) {
       // Every caller gets its answer; only the newest one sets the status line.
       var latest = gen === massGeneration
       if (!ok) {
@@ -729,6 +766,7 @@ Item {
           massStatus = status === 401 || status === 403
             ? (Model.isHomeAssistantToken(massToken) ? "haToken" : "auth") : "unreachable"
           massPlayerName = ""
+          massPlayer = null
         }
         log("warn", "Music Assistant players/all failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
         cb(null)
@@ -739,6 +777,7 @@ Item {
         massPlayers = Model.massPlayerOptions(json, host)
         massStatus = p ? "ok" : (massPlayerId !== "" ? "chosenGone" : "noPlayer")
         massPlayerName = p ? p.name : ""
+        massPlayer = Model.massClock(p, Date.now(), serverMs)
       }
       cb(p)
     })
@@ -746,43 +785,73 @@ Item {
 
   function massCheck() {
     // Not massConfigured: this runs from onMassTokenChanged, before that binding updates.
-    if (massUrl === "" || massToken === "") { massStatus = ""; massPlayerName = ""; massPlayers = []; return }
+    if (massUrl === "" || massToken === "") { massStatus = ""; massPlayerName = ""; massPlayers = []; massPlayer = null; return }
     if (host === "" && massPlayerId === "") { massStatus = "noPlayer"; return }
     massStatus = "checking"
     massFind(function(p) { log("info", "Music Assistant check: " + (p ? p.name + " (" + p.state + ")" : massStatus)) })
   }
 
-  // `command`: play_pause | next | previous. `fallback` runs when the sender
-  // isn't the one playing to the speaker, or can't be reached.
-  function viaSender(command, fallback) {
-    if (!Model.senderTakesTransport(source, nowPlaying, "playing")) { fallback(); return }
-    var zone = roonZone
-    if (zone && Model.senderTakesTransport(source, nowPlaying, Model.roonZoneState(zone))) {
-      log("info", command + " -> Roon (" + zone.name + ", " + zone.state + ")")
-      roonSend({ cmd: "control", zone: zone.id, control: Model.roonControl(command) }, function(ok, status) {
-        if (ok) { log("info", "  -> " + status); return }
-        log("error", "Roon " + command + " failed: " + status)
-        viaMass(command, fallback)
-      })
-      return
-    }
-    viaMass(command, fallback)
+  // Who feeds the speaker: "roon" | "mass" | "" (neither, or unknown). Worked
+  // out while it plays, then held through a pause or stop (Model.nowPlayingSender).
+  property string heldSender: ""
+  readonly property string roonZoneStateNow: roonZone ? Model.roonZoneState(roonZone) : ""
+  readonly property string sender: Model.nowPlayingSender(source, nowPlaying,
+    roonZone ? { state: roonZoneStateNow, title: roonZone.title } : null,
+    massConfigured ? massPlayer : null, heldSender)
+  onSenderChanged: { log("info", "sender: " + (sender || "(none)")); holdSender() }
+  readonly property bool speakerPlaying: nowPlaying.state === "playing"
+  onSpeakerPlayingChanged: holdSender()
+  function holdSender() { if (speakerPlaying) heldSender = sender }
+
+  // What the sender plays or last played, shown while the speaker has no real
+  // metadata of its own (MA's AirPlay stream ends on pause, and on resume
+  // sends only "cliairplay"), else null.
+  readonly property var senderTrackAny: sender !== "" ? Model.senderTrack(sender, roonZone, massPlayer) : null
+  readonly property var senderTrack: Model.placeholderMetadata(nowPlaying) ? senderTrackAny : null
+  // The progress bar and seeking follow the sender while its track is the
+  // speaker's (or the speaker has only a placeholder).
+  readonly property bool senderTiming: Model.senderTimes(nowPlaying, senderTrackAny)
+  readonly property bool senderSeekable: senderTiming && Model.senderCanSeek(sender, roonZone, massPlayer)
+  function senderPositionMs(nowMs) {
+    return Model.senderPositionMs(sender, roonZone ? { state: roonZoneStateNow, position: roonPositionSec } : null,
+      roonPositionAt, massPlayer, nowMs || Date.now())
   }
 
-  function viaMass(command, fallback) {
-    if (!massConfigured) { fallback(); return }
-    massFind(function(p) {
-      if (!p || !Model.senderTakesTransport(source, nowPlaying, p.state)) {
-        log("info", command + ": Music Assistant isn't playing to this speaker (" + (p ? p.state : massStatus) + ")")
-        fallback()
-        return
-      }
-      log("info", command + " -> Music Assistant (" + p.name + ", " + p.state + ")")
-      massRequest("players/cmd/" + command, { player_id: p.id }, function(ok, json, status, text) {
-        if (ok) { log("info", "  -> " + (status ? "HTTP " + status : "ok")); return }
-        log("error", "Music Assistant " + command + " failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
-        fallback()
-      })
+  // `command`: play_pause | next | previous. Goes to the sender feeding the
+  // speaker (see `sender`), not to any that merely has something paused: a
+  // paused Roon zone would start playing on `next` while MA plays, and after
+  // MA pauses (its player then says idle) play would wake Roon instead.
+  // `fallback` runs when no sender has the speaker, or it can't be reached.
+  function viaSender(command, fallback) {
+    if (!Model.senderTakesTransport(source, nowPlaying, "playing")) { fallback(); return }
+    if (!massConfigured) { route(); return }
+    // Fresh MA state first: `sender` follows massPlayer, which massFind sets.
+    massFind(function() { route() })
+    function route() {
+      var to = root.sender
+      root.log("info", command + ": Roon " + (root.roonZone ? root.roonZone.state : "-") + ", Music Assistant "
+        + (root.massPlayer ? root.massPlayer.state : (root.massConfigured ? root.massStatus : "-")) + " -> " + (to || "speaker"))
+      if (to === "roon" && root.roonZone) root.viaRoon(command, root.roonZone, fallback)
+      else if (to === "mass" && root.massPlayer) root.viaMass(command, root.massPlayer, fallback)
+      else fallback()
+    }
+  }
+
+  function viaRoon(command, zone, fallback) {
+    log("info", command + " -> Roon (" + zone.name + ", " + zone.state + ")")
+    roonSend({ cmd: "control", zone: zone.id, control: Model.roonControl(command) }, function(ok, status) {
+      if (ok) { log("info", "  -> " + status); return }
+      log("error", "Roon " + command + " failed: " + status)
+      fallback()
+    })
+  }
+
+  function viaMass(command, p, fallback) {
+    log("info", command + " -> Music Assistant (" + p.name + ", " + p.state + ")")
+    massRequest("players/cmd/" + command, { player_id: p.id }, function(ok, json, status, text) {
+      if (ok) { log("info", "  -> " + (status ? "HTTP " + status : "ok")); return }
+      log("error", "Music Assistant " + command + " failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
+      fallback()
     })
   }
 
@@ -803,6 +872,15 @@ Item {
   property var roonZones: []
   readonly property bool roonReady: roonStatus === "connected"
   readonly property var roonZone: roonReady ? Model.roonPickZone(roonZones, deviceName, roonZoneId) : null
+  // The zone's position, kept apart from roonZones: seek events come every
+  // second while it plays and shouldn't rebuild the zone list.
+  property int roonPositionSec: 0
+  property double roonPositionAt: 0
+  onRoonZoneChanged: roonTakePosition()
+  function roonTakePosition() {
+    roonPositionSec = roonZone && typeof roonZone.position === "number" ? roonZone.position : 0
+    roonPositionAt = Date.now()
+  }
   readonly property bool roonWanted: roonEnabled && settingsLoaded
   readonly property string roonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-roon")).replace(/^file:\/\//, ""))
   property int roonNextId: 1
@@ -849,8 +927,10 @@ Item {
       roonStatus = "connected"; roonCoreName = String((e.core && e.core.name) || "").slice(0, 120)
       log("info", "Roon: connected to " + roonCoreName)
       break
-    case "zones": roonZones = Array.isArray(e.zones) ? e.zones.slice(0, 100) : []; break
-    case "seek": break
+    case "zones": roonZones = Array.isArray(e.zones) ? e.zones.slice(0, 100) : []; roonTakePosition(); break
+    case "seek":
+      if (roonZone && e.zone === roonZone.id && typeof e.seconds === "number") { roonPositionSec = e.seconds; roonPositionAt = Date.now() }
+      break
     case "disconnected":
       roonStatus = "disconnected"; roonDetail = String(e.reason || "").slice(0, 300); roonZones = []
       log("warn", "Roon: disconnected: " + roonDetail)
@@ -913,8 +993,24 @@ Item {
 
   // Only cliamp can seek; the speaker API has none.
   function seekTo(ms) {
-    if (!fromCliamp || !playback.canSeek) return
-    cliampPlayer.position = Math.max(0, Math.min(ms, playback.durationMs)) / 1000
+    if (!playback.canSeek) return
+    var target = Math.max(0, Math.min(ms, playback.durationMs))
+    if (fromCliamp) { cliampPlayer.position = target / 1000; return }
+    var seconds = Math.round(target / 1000)
+    if (sender === "roon" && roonZone) {
+      log("info", "seek " + seconds + " s -> Roon (" + roonZone.name + ")")
+      roonPositionSec = seconds; roonPositionAt = Date.now()   // the bar doesn't snap back meanwhile
+      roonSend({ cmd: "seek", zone: roonZone.id, seconds: seconds }, function(ok, status) {
+        if (!ok) log("error", "Roon seek failed: " + status)
+      })
+    } else if (sender === "mass" && massPlayer) {
+      log("info", "seek " + seconds + " s -> Music Assistant (" + massPlayer.name + ")")
+      massPlayer = Object.assign({}, massPlayer, { elapsedMs: target, elapsedAt: Date.now() })
+      massRequest("players/cmd/seek", { player_id: massPlayer.id, position: seconds }, function(ok, json, status, text) {
+        if (!ok) log("error", "Music Assistant seek failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
+        massPollAfterSeek.restart()
+      })
+    }
   }
 
   // Power on by writing speakerStatus, off by selecting the standby source,
@@ -1027,16 +1123,29 @@ Item {
     transport: { previous: cliampPlayer.canGoPrevious, next: cliampPlayer.canGoNext,
                  playPause: cliampPlayer.canTogglePlaying, hint: "" },
     canSeek: cliampPlayer.canSeek && cliampPlayer.lengthSupported
+  } : senderTrack ? {
+    origin: "kef",
+    fromSender: true,
+    title: senderTrack.title,
+    artist: senderTrack.artist,
+    album: senderTrack.album,
+    coverUrl: senderTrack.coverUrl,
+    durationMs: senderTiming ? senderTrackAny.durationMs : 0,
+    positionFromSender: senderTiming,
+    playing: playing,
+    transport: transport,
+    canSeek: senderSeekable
   } : {
     origin: "kef",
     title: nowPlaying.title,
     artist: nowPlaying.artist,
     album: nowPlaying.album,
     coverUrl: nowPlaying.coverUrl,
-    durationMs: nowPlaying.durationMs,
+    durationMs: senderTiming ? senderTrackAny.durationMs : nowPlaying.durationMs,
+    positionFromSender: senderTiming,
     playing: playing,
     transport: transport,
-    canSeek: false
+    canSeek: senderSeekable
   }
 
   // MPRIS position is not pushed: the card's clock timer pokes it, and
@@ -1081,7 +1190,7 @@ Item {
     // Seconds from the start of the track; cliamp only (the speaker cannot seek).
     function seek(seconds: string): string {
       var n = parseFloat(seconds)
-      if (isNaN(n) || !root.fromCliamp || !root.playback.canSeek) return "unavailable"
+      if (isNaN(n) || !root.playback.canSeek) return "unavailable"
       root.seekTo(Math.round(n * 1000))
       return "ok"
     }
@@ -1092,10 +1201,14 @@ Item {
     function status(): string {
       return JSON.stringify({
         host: root.host, connection: root.connection, name: root.deviceName, status: root.speakerStatus,
-        roon: root.roonEnabled ? { status: root.roonStatus, core: root.roonCoreName, zone: root.roonZone ? root.roonZone.name : "" } : null,
-        musicAssistant: root.massConfigured ? { url: root.massUrl, status: root.massStatus, player: root.massPlayerName } : null,
-        source: root.source, volume: root.volume, muted: root.muted, state: root.nowPlaying.state,
+        roon: root.roonEnabled ? { status: root.roonStatus, core: root.roonCoreName, zone: root.roonZone ? root.roonZone.name : "",
+          state: root.roonZone ? root.roonZone.state : "", title: root.roonZone ? root.roonZone.title : "" } : null,
+        musicAssistant: root.massConfigured ? { url: root.massUrl, status: root.massStatus, player: root.massPlayerName,
+          state: root.massPlayer ? root.massPlayer.state : "", title: root.massPlayer ? root.massPlayer.title : "" } : null,
+        source: root.source, sender: root.sender, volume: root.volume, muted: root.muted, state: root.nowPlaying.state,
         title: root.nowPlaying.title, artist: root.nowPlaying.artist,
+        positionMs: root.playback.positionFromSender ? root.senderPositionMs(Date.now()) : root.playTimeMs,
+        durationMs: root.playback.durationMs, canSeek: root.playback.canSeek,
         origin: root.origin, cliamp: root.cliampPlayer ? {
           bus: String(root.cliampPlayer.dbusName), state: root.cliampState, title: root.cliampTitle,
           artist: root.playback.artist, station: root.cliampStation, enabled: root.cliampEnabled
