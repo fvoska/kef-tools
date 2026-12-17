@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import os
 
 @MainActor
 @Observable
@@ -13,14 +12,42 @@ public final class SpeakerStore {
 
     public private(set) var volume: Int = 0
     public private(set) var maxVolume: Int = 100
-    public private(set) var isMuted: Bool = false
-    public private(set) var source: PhysicalSource = .unknown
+    public private(set) var isMuted: Bool = false {
+        didSet { if isMuted != oldValue { activity.info("mute: \(isMuted ? "on" : "off")") } }
+    }
+    public private(set) var source: PhysicalSource = .unknown {
+        didSet { if source != oldValue { activity.info("input: \(source.raw)") } }
+    }
     public private(set) var networkMedium: NetworkMedium = .unknown
-    public private(set) var status: SpeakerStatus = .unknown("")
-    public private(set) var nowPlaying: NowPlaying = .empty
+    public private(set) var status: SpeakerStatus = .unknown("") {
+        didSet { if status != oldValue { activity.info("status: \(Self.describe(status))") } }
+    }
+    public private(set) var nowPlaying: NowPlaying = .empty {
+        didSet {
+            let track = Self.describe(nowPlaying)
+            if track != loggedTrack {
+                loggedTrack = track
+                activity.info("now playing: \(track.isEmpty ? "(nothing)" : track)")
+            }
+        }
+    }
     public private(set) var playTimeMs: Int = 0
     public private(set) var deviceName: String = ""
-    public private(set) var connection: Connection = .connecting
+    public private(set) var connection: Connection = .connecting {
+        didSet {
+            guard connection != oldValue else { return }
+            switch connection {
+            case .connecting: activity.info("connection: connecting")
+            case .connected: activity.info("connection: connected")
+            case .reconnecting(let reason):
+                if case .reconnecting = oldValue {
+                    activity.info("still unreachable: \(reason)")
+                } else {
+                    activity.warn("lost the speaker: \(reason)")
+                }
+            }
+        }
+    }
     /// True once the first now-playing record arrived; views show a loading placeholder before.
     public private(set) var hasLoadedNowPlaying = false
     public private(set) var lastError: String?
@@ -42,11 +69,13 @@ public final class SpeakerStore {
     @ObservationIgnored private var writerGeneration = 0
     @ObservationIgnored private var expectedEchoes: [String: [(value: JSONValue, at: Date)]] = [:]
     @ObservationIgnored private var reportedInvalidPaths: Set<String> = []
-    @ObservationIgnored private let log = Logger(subsystem: "tech.voska.kefnow", category: "store")
+    @ObservationIgnored private let activity: ActivityLog
+    @ObservationIgnored private var loggedTrack = ""
 
     public init(api: SpeakerAPI, coalesceInterval: Duration = .milliseconds(100), echoTTL: TimeInterval = 2,
-                sourceSwitchCooldown: Duration = .seconds(2)) {
+                sourceSwitchCooldown: Duration = .seconds(2), activity: ActivityLog = .shared) {
         self.api = api
+        self.activity = activity
         self.loop = EventLoop(api: api)
         self.coalesceInterval = coalesceInterval
         self.echoTTL = echoTTL
@@ -144,16 +173,16 @@ public final class SpeakerStore {
                 case .invalidPath:
                     if !reportedInvalidPaths.contains(path) {
                         reportedInvalidPaths.insert(path)
-                        log.error("Path not on this firmware: \(path, privacy: .public)")
+                        activity.warn("path not on this firmware: \(path)")
                     }
                 case .transport(let detail):
                     connection = .reconnecting(detail)
                     return
                 default:
-                    log.error("getData \(path, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                    activity.warn("read \(path) failed: \(String(describing: error))")
                 }
             } catch {
-                log.error("getData \(path, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                activity.warn("read \(path) failed: \(String(describing: error))")
             }
         }
     }
@@ -286,15 +315,19 @@ public final class SpeakerStore {
     /// their echo IS the state change the store is waiting for.
     private func write(path: String, roles: String, value: JSONValue, trackEcho: Bool = true) async -> Bool {
         if roles == "value", trackEcho { expectedEchoes[path, default: []].append((value, Date())) }
-        log.info("write \(path, privacy: .public) roles=\(roles, privacy: .public) value=\(String(describing: value), privacy: .public)")
+        // Volume drags and held keys write many times a second: only failures are logged.
+        let quiet = path == KefPath.volume
+        let what = "\(path) \(roles) \(Self.compact(value))"
+        if !quiet { activity.info("write \(what)") }
         do {
             try await api.setData(path: path, roles: roles, value: value)
             lastError = nil
+            if !quiet { activity.info("  -> ok") }
             return true
         } catch {
             if roles == "value" { discardExpectedEcho(path: path, value: value) }
             lastError = "Write to \(path) failed: \(String(describing: error))"
-            log.error("\(self.lastError ?? "", privacy: .public)")
+            activity.error("write \(what) failed: \(String(describing: error))")
             return false
         }
     }
@@ -307,6 +340,34 @@ public final class SpeakerStore {
             pending.remove(at: index)
         }
         expectedEchoes[path] = pending.isEmpty ? nil : pending
+    }
+
+    // MARK: Log text
+
+    static func compact(_ value: JSONValue) -> String {
+        guard let data = try? value.encoded() else { return String(describing: value) }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static func describe(_ status: SpeakerStatus) -> String {
+        switch status {
+        case .powerOn: return "powerOn"
+        case .standby: return "standby"
+        case .unknown(let raw): return raw.isEmpty ? "unknown" : raw
+        }
+    }
+
+    /// state · service · title · artist, as in the Omarchy log.
+    static func describe(_ nowPlaying: NowPlaying) -> String {
+        let state: String
+        switch nowPlaying.state {
+        case .playing: state = "playing"
+        case .paused: state = "paused"
+        case .stopped: state = "stopped"
+        case .unknown(let raw): state = raw
+        }
+        return [state, nowPlaying.serviceName ?? nowPlaying.serviceID, nowPlaying.title, nowPlaying.artist]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func revertVolume() async {

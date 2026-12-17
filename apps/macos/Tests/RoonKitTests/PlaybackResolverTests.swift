@@ -43,6 +43,37 @@ final class PlaybackResolverTests: XCTestCase {
         XCTAssertEqual(PlaybackResolver.source(kef: kef(.stopped).nowPlaying, roon: zone(.stopped)), .roon)
     }
 
+    /// Music Assistant paused its AirPlay stream: the speaker says stopped, Roon is idle.
+    /// The widget stays on the speaker, so play goes back to Music Assistant, not Roon.
+    func testBothIdleKeepsTheLastActivePlayer() {
+        XCTAssertEqual(PlaybackResolver.source(kef: kef(.stopped).nowPlaying, roon: zone(.stopped), lastActive: .kef), .kef)
+        XCTAssertEqual(PlaybackResolver.source(kef: kef(.stopped).nowPlaying, roon: zone(.paused), lastActive: .kef), .kef)
+        XCTAssertEqual(PlaybackResolver.source(kef: kef(.stopped).nowPlaying, roon: zone(.paused), lastActive: .roon), .roon)
+        // A player that plays always wins over the memory.
+        XCTAssertEqual(PlaybackResolver.source(kef: kef(.stopped).nowPlaying, roon: zone(.playing), lastActive: .kef), .roon)
+        XCTAssertEqual(PlaybackResolver.source(kef: kef(.playing).nowPlaying, roon: zone(.paused), lastActive: .roon), .kef)
+    }
+
+    /// Paused in Roon: the speaker still says "playing" for Roon's own stream. The track
+    /// titles match, so Roon keeps the widget (and the next press).
+    func testPausedRoonKeepsItsOwnStillPlayingStream() {
+        let speaker = KefPlayback(nowPlaying: NowPlaying(state: .playing, title: "cat ", serviceName: "AirPlay",
+                                                         serviceID: "airplay"),
+                                  elapsedMs: 0, headline: "Cat", sourceLine: "AirPlay · Ethernet")
+        XCTAssertEqual(PlaybackResolver.source(kef: speaker.nowPlaying, roon: zone(.paused), lastActive: .roon), .roon)
+        XCTAssertEqual(PlaybackResolver.source(kef: speaker.nowPlaying, roon: zone(.paused), lastActive: .kef), .roon)
+        XCTAssertNil(PlaybackResolver.activeSource(kef: speaker.nowPlaying, roon: zone(.paused)))
+        // Another track on the speaker is another sender.
+        XCTAssertEqual(PlaybackResolver.source(kef: kef(.playing).nowPlaying, roon: zone(.paused)), .kef)
+    }
+
+    func testActiveSource() {
+        XCTAssertEqual(PlaybackResolver.activeSource(kef: kef(.stopped).nowPlaying, roon: zone(.playing)), .roon)
+        XCTAssertEqual(PlaybackResolver.activeSource(kef: kef(.playing).nowPlaying, roon: zone(.paused)), .kef)
+        XCTAssertEqual(PlaybackResolver.activeSource(kef: kef(.playing).nowPlaying, roon: nil), .kef)
+        XCTAssertNil(PlaybackResolver.activeSource(kef: kef(.paused).nowPlaying, roon: zone(.stopped)))
+    }
+
     func testRoonSnapshotFields() {
         let snapshot = PlaybackResolver.snapshot(kef: kef(.paused), roon: zone(.paused), core: core)
         XCTAssertEqual(snapshot.source, .roon)

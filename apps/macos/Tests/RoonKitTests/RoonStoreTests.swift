@@ -49,6 +49,35 @@ final class RoonStoreTests: XCTestCase {
         XCTAssertTrue(store.zones.isEmpty)
     }
 
+    /// A zone change (here: playing → paused) must reach observers of `selectedZone`. The
+    /// widget's play/pause button stayed on ⏸ after a pause in Roon, because `selectedZone`
+    /// read only storage that observation ignores (observed 2026-12-14).
+    func testZoneChangeNotifiesSelectedZoneObservers() async throws {
+        let core = ScriptedCore(zonesFixture: try fixture("zones-subscribed"))
+        let store = makeStore(core: core)
+        store.selectedZoneID = RoonZoneTests.kefZoneID
+        store.start(manualAddress: nil)
+        defer { store.stop() }
+        let loaded = await waitUntil { await MainActor.run { store.selectedZone != nil } }
+        XCTAssertTrue(loaded)
+
+        nonisolated(unsafe) var notified = false
+        withObservationTracking { _ = store.selectedZone } onChange: { notified = true }
+
+        let subscribeID = core.socket.sentRequests.first { $0.name.hasSuffix("subscribe_zones") }!.requestID
+        var zone = try XCTUnwrap(store.selectedZone)
+        let paused: RoonZoneState = zone.state == .paused ? .playing : .paused
+        zone.state = paused
+        let changed = JSONValue.object(["zones_changed": .array([.object([
+            "zone_id": .string(zone.id), "display_name": .string(zone.displayName),
+            "state": .string(paused == .paused ? "paused" : "playing"),
+        ])])])
+        core.socket.push(MooMessage(verb: .continue, name: "Changed", requestID: subscribeID, body: try changed.encoded()))
+        let applied = await waitUntil { await MainActor.run { store.selectedZone?.state == paused } }
+        XCTAssertTrue(applied)
+        XCTAssertTrue(notified, "observers of selectedZone were not told about the zone change")
+    }
+
     func testSelectedZoneRequiresConnectionAndPresence() async throws {
         let core = ScriptedCore(zonesFixture: try fixture("zones-subscribed"))
         let store = makeStore(core: core)

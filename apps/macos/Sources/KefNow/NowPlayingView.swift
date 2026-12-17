@@ -118,10 +118,11 @@ struct NowPlayingView: View {
         }
     }
 
+    /// From `model.cover`, the same image the menu bar icon shows.
     private var artwork: some View {
-        AsyncImage(url: nowPlaying.coverURL) { phase in
-            if let image = phase.image {
-                image.resizable().aspectRatio(contentMode: .fill)
+        Group {
+            if let image = model.cover.image {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
                 ZStack {
                     Color.secondary.opacity(0.15)

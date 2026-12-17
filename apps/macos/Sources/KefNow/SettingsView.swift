@@ -1,6 +1,7 @@
 import SwiftUI
 import KefKit
 import RoonKit
+import MassKit
 
 struct SettingsView: View {
     @Bindable var model: AppModel
@@ -18,6 +19,13 @@ struct SettingsView: View {
     @AppStorage("settingsSection.general") private var generalExpanded = true
     @AppStorage("settingsSection.volume") private var volumeExpanded = true
     @AppStorage("settingsSection.roon") private var roonExpanded = false
+    @AppStorage("settingsSection.musicAssistant") private var massExpanded = false
+    @AppStorage("settingsSection.log") private var logExpanded = false
+    @State private var logCopied = false
+    @State private var draftMassURL: String = ""
+    @State private var draftMassToken: String = ""
+    @State private var massURLError = false
+    @State private var massDiscovery = MassDiscovery()
 
     private var hardMax: Int { model.store?.maxVolume ?? 100 }
 
@@ -30,7 +38,7 @@ struct SettingsView: View {
                     testResult = nil
                 }
                 Divider()
-                Text("Address").font(.caption).foregroundStyle(.secondary)
+                fieldLabel("Address")
                 HStack {
                     TextField("192.168.1.22", text: $draftHost)
                         .textFieldStyle(.roundedBorder)
@@ -83,12 +91,19 @@ struct SettingsView: View {
                 Divider()
                 hotkeyRows
             }
+            // Roon and Music Assistant share one layout: description, connection inputs,
+            // connection status, then the picker that needs the connection.
             SettingsSection("Roon", summary: roonSummary, isExpanded: $roonExpanded) {
-                Text("Pick the Roon zone that plays to the speaker. Its track info and play, pause, previous and next then come from Roon, and you can drag the progress bar to seek; volume, mute, power and inputs stay on the speaker.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                note("Pick the Roon zone that plays to the speaker. Its track info and play, pause, previous and next then come from Roon, and you can drag the progress bar to seek; volume, mute, power and inputs stay on the speaker.")
+                fieldLabel("Core address (optional)")
+                HStack {
+                    TextField("Automatic (SOOD discovery)", text: $draftCoreAddress)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(saveCoreAddress)
+                    Button("Save", action: saveCoreAddress)
+                        .disabled(draftCoreAddress.trimmingCharacters(in: .whitespaces) == (model.roonCoreAddress ?? ""))
+                }
+                ConnectionStatus(color: roonStatusColor, text: model.roon.statusText)
                 Picker("Zone", selection: $model.roonZoneID) {
                     Text("Off").tag(String?.none)
                     ForEach(model.roon.zones) { zone in
@@ -98,36 +113,32 @@ struct SettingsView: View {
                         Text("Saved zone (unavailable)").tag(Optional(saved))
                     }
                 }
-                HStack(spacing: 6) {
-                    roonStatusDot
-                    Text(model.roon.statusText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Text("Core address (optional)").font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    TextField("Automatic (SOOD discovery)", text: $draftCoreAddress)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit(saveCoreAddress)
-                    Button("Save", action: saveCoreAddress)
-                        .disabled(draftCoreAddress.trimmingCharacters(in: .whitespaces) == (model.roonCoreAddress ?? ""))
-                }
             }
-
-
+            SettingsSection("Music Assistant", summary: massSummary, isExpanded: $massExpanded) {
+                massRows
+            }
+            SettingsSection("Log", isExpanded: $logExpanded) {
+                logRows
+            }
 
             footer
         }
         .onChange(of: roonExpanded, initial: true) { _, expanded in
             model.isRoonPanelOpen = expanded
         }
-        .onDisappear { model.isRoonPanelOpen = false }
+        .onDisappear {
+            model.isRoonPanelOpen = false
+            massDiscovery.stop()
+        }
+        .onChange(of: massExpanded, initial: true) { _, expanded in
+            // Refresh the status line and the player list each time the section opens.
+            if expanded { model.mass.check() }
+        }
         .onAppear {
             model.refreshLaunchAtLogin()
             draftHost = model.host ?? ""
             draftCoreAddress = model.roonCoreAddress ?? ""
+            draftMassURL = model.massURL
             lastMin = model.volumeLimits.min ?? 0
             lastMax = model.volumeLimits.max ?? hardMax
         }
@@ -150,12 +161,6 @@ struct SettingsView: View {
 
     // MARK: Roon
 
-    private var roonStatusDot: some View {
-        Circle()
-            .fill(roonStatusColor)
-            .frame(width: 6, height: 6)
-    }
-
     private var roonStatusColor: Color {
         switch model.roon.connection {
         case .off: return .gray
@@ -170,6 +175,161 @@ struct SettingsView: View {
         let trimmed = draftCoreAddress.trimmingCharacters(in: .whitespaces)
         model.roonCoreAddress = trimmed.isEmpty ? nil : trimmed
         draftCoreAddress = trimmed
+    }
+
+    // MARK: Music Assistant
+
+    private var massSummary: String? {
+        switch model.mass.status {
+        case .off: return "Off"
+        case .ok(let name): return name
+        case .checking: return nil
+        default: return "Needs attention"
+        }
+    }
+
+    @ViewBuilder
+    private var massRows: some View {
+        note("Over AirPlay the speaker can only stop, and Music Assistant keeps showing \"playing\". With Music Assistant here, play/pause, next and previous on AirPlay go to it instead. Token: in Music Assistant, open your profile → Security → Long-lived access tokens → Create new token.")
+
+        fieldLabel("Address")
+        HStack {
+            TextField("http://192.168.1.84:8095", text: $draftMassURL)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit(saveMassURL)
+            Button(massDiscovery.isSearching ? "Finding…" : "Find") { massDiscovery.start() }
+                .disabled(massDiscovery.isSearching)
+            Button("Save", action: saveMassURL)
+                .disabled(MassRules.normalizedURL(draftMassURL) == model.massURL)
+        }
+        if massURLError {
+            note("Enter an address like http://192.168.1.84:8095.", color: .orange)
+        }
+        ForEach(massDiscovery.servers.filter { $0.url != model.massURL }) { server in
+            HStack {
+                Text("\(server.name) · \(server.url)")
+                    .font(.caption)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                Button("Use") {
+                    draftMassURL = server.url
+                    saveMassURL()
+                }
+                .controlSize(.small)
+            }
+        }
+        if massDiscovery.hasSearched, !massDiscovery.isSearching, massDiscovery.servers.isEmpty {
+            note("No Music Assistant found on the network. Enter its address.")
+        }
+
+        fieldLabel("Token")
+        HStack {
+            SecureField(model.mass.hasToken ? "Token saved (type to replace)" : "Access token", text: $draftMassToken)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit(saveMassToken)
+            Button("Save", action: saveMassToken)
+                .disabled(draftMassToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            if model.mass.hasToken {
+                Button("Remove") { model.mass.setToken("") }
+            }
+        }
+
+        ConnectionStatus(color: massStatusColor, text: massStatusText)
+
+        if model.mass.isConfigured {
+            Picker("Player", selection: $model.massPlayerID) {
+                Text(automaticPlayerLabel).tag("")
+                ForEach(model.mass.players) { player in
+                    Text(player.matches ? "\(player.name) · this speaker" : player.name).tag(player.id)
+                }
+                if !model.massPlayerID.isEmpty, !model.mass.players.contains(where: { $0.id == model.massPlayerID }) {
+                    Text("A player Music Assistant no longer has").tag(model.massPlayerID)
+                }
+            }
+        }
+    }
+
+    private var automaticPlayerLabel: String {
+        if let match = model.mass.players.first(where: \.matches) { return "Automatic: \(match.name)" }
+        return "Automatic: the player at the speaker's address"
+    }
+
+    private var massStatusText: String {
+        switch model.mass.status {
+        case .off:
+            if model.mass.hasToken, model.massURL.isEmpty {
+                return "Token saved. Now add Music Assistant's address: press Find, or type it, then Save."
+            }
+            return "Not set up: the speaker stops AirPlay itself."
+        case .checking: return "Checking…"
+        case .ok(let name): return "Connected. Plays to this speaker as \"\(name)\"."
+        case .noPlayer: return "Connected, but no Music Assistant player has this speaker's address."
+        case .chosenGone: return "The chosen player is gone from Music Assistant. Pick another, or Automatic."
+        case .auth: return "Music Assistant refused the token."
+        case .haToken: return "That's a Home Assistant token. Music Assistant needs its own: open Music Assistant → your profile → Security → Long-lived access tokens → Create new token."
+        case .unreachable: return "Can't reach Music Assistant at that address."
+        case .keychain: return "Couldn't use the keychain to keep the token. KEF Now doesn't store tokens anywhere else."
+        }
+    }
+
+    private var massStatusColor: Color {
+        switch model.mass.status {
+        case .off, .checking: return .gray
+        case .ok: return .green
+        case .noPlayer, .chosenGone: return .orange
+        case .auth, .haToken, .unreachable, .keychain: return .red
+        }
+    }
+
+    /// A caption that wraps: section descriptions and hints.
+    private func note(_ text: String, color: Color = .secondary) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func saveMassURL() {
+        let url = MassRules.normalizedURL(draftMassURL)
+        guard url.isEmpty || MassRules.isValidURL(url) else {
+            massURLError = true
+            return
+        }
+        massURLError = false
+        draftMassURL = url
+        model.massURL = url
+    }
+
+    private func saveMassToken() {
+        let token = draftMassToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { return }
+        if model.mass.setToken(token) { draftMassToken = "" }
+    }
+
+    // MARK: Log
+
+    @ViewBuilder
+    private var logRows: some View {
+        note("What KEF Now did and what the speaker answered, newest \(ActivityLog.shared.limit) lines: \(model.logFile.path(percentEncoded: false).replacingOccurrences(of: NSHomeDirectory(), with: "~"))")
+        HStack {
+            Button("Open log") { model.openLog() }
+            Button(logCopied ? "Copied" : "Copy log") {
+                model.copyLog()
+                logCopied = true
+                Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    logCopied = false
+                }
+            }
+            Button("Show in Finder") { model.revealLog() }
+        }
+    }
+
+    /// The small label above a text field.
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary)
     }
 
     // MARK: Volume limits
@@ -345,6 +505,25 @@ struct SettingsView: View {
             testResult = "OK: \(json[0]["string_"].stringValue ?? "unnamed speaker")"
         } catch {
             testResult = "Failed: \(String(describing: error))"
+        }
+    }
+}
+
+/// A connection's state: a coloured dot and a line of text. Roon and Music Assistant show
+/// theirs in the same place, under the inputs it is about.
+struct ConnectionStatus: View {
+    let color: Color
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            // Level with the first line of the caption, also when the text wraps.
+            Circle().fill(color).frame(width: 6, height: 6).padding(.top, 4)
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

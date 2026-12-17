@@ -176,6 +176,11 @@ pauses, resumes and skips.
 - It asks Music Assistant when a button or media key is pressed, when Settings
   shows the status, on each track change, and every 5 s while the speaker
   plays or is paused on such a stream (the shell can't open its websocket).
+- State and commands come from the player's active queue
+  (`player_queues/get_active_queue`, then `player_queues/play_pause`, `next`,
+  `previous`), and from the player only when it has no queue. After a pause,
+  Music Assistant reports an AirPlay player as `idle`; the paused state is on
+  its queue (observed with the macOS app, 2026-12-14).
 - Address: "Find" looks for `_mass._tcp` on the network, or type it
   (`http://host:8095`). Saved in `settings.json` as `musicAssistant.url`.
 - Token: in Music Assistant, profile → Security → Long-lived access tokens →

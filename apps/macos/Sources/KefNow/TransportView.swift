@@ -3,7 +3,7 @@ import KefKit
 import RoonKit
 
 /// Play/pause, previous and next for whichever source `model.playback` resolved to:
-/// the Roon zone's transport, or the speaker's.
+/// the Roon zone's transport, Music Assistant's (AirPlay), or the speaker's.
 struct TransportView: View {
     let model: AppModel
     @Binding var hoverHint: String?
@@ -39,6 +39,7 @@ struct TransportView: View {
 
     private var playPauseHint: String {
         if nowPlaying.state != .playing { return "Play" }
+        if model.massOffersTransport { return "Pause (through Music Assistant)" }
         return nowPlaying.controls == nil ? "Stop the stream (resume from the source)" : "Pause"
     }
 
