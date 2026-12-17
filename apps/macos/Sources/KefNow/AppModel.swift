@@ -151,6 +151,17 @@ final class AppModel {
     /// then gives the state from before the command (observed 2026-12-14: "playing" 40 ms
     /// after our pause), so the hold decision waits for the command's own answer.
     @ObservationIgnored private var massCommandInFlight = false
+    /// The sender-stream title Music Assistant was last asked about, so it is asked once per
+    /// track change (for its cover and track), not polled.
+    @ObservationIgnored private var massAskedTitle: String?
+    /// True from a resume of the held track until the speaker sends real metadata or stops.
+    /// The speaker plays before MA's next answer says "playing" (docs/api/senders.md M4, S4),
+    /// so meanwhile MA's track is trusted on our own resume.
+    private var resumedHeldTrack = false
+    /// The speaker's state at the last `followPlayers` run: `heldTrack` is let go only when the
+    /// speaker starts to play. Our pause holds the track while the speaker still says
+    /// "playing" (its `paused` comes about 40 ms later, observed 2026-12-17).
+    @ObservationIgnored private var lastSpeakerState: PlaybackState?
 
     /// Watches the speaker and the Roon zone, and keeps `lastActiveSource` and `heldTrack`
     /// up to date. Asks Music Assistant once when its stream stops: no polling.
@@ -166,15 +177,40 @@ final class AppModel {
             // Roon's own stream is not Music Assistant's: never hold it.
             let roonStream = zone.map { PlaybackResolver.isRoonStream(kef: nowPlaying, roon: $0) } ?? false
             let senderStream = MassRules.isSenderStream(source: store.source, nowPlaying: nowPlaying) && !roonStream
+            let startedPlaying = nowPlaying.state == .playing && lastSpeakerState != .playing
+            lastSpeakerState = nowPlaying.state
             if nowPlaying.state == .playing {
-                if heldTrack != nil { heldTrack = nil }
+                // After our resume the speaker has only a placeholder for a while: keep showing
+                // the held track until real metadata comes (docs/api/senders.md S4).
+                if resumedHeldTrack, !MassRules.isPlaceholder(nowPlaying) {
+                    resumedHeldTrack = false
+                    if heldTrack != nil {
+                        heldTrack = nil
+                        ActivityLog.shared.info("released the held track: the speaker has \"\(nowPlaying.title ?? "")\"")
+                    }
+                } else if startedPlaying, !resumedHeldTrack, heldTrack != nil {
+                    heldTrack = nil
+                    ActivityLog.shared.info("released the held track: the speaker plays again")
+                }
+                if senderStream, mass.isConfigured, nowPlaying.title != massAskedTitle {
+                    massAskedTitle = nowPlaying.title
+                    Task { [mass] in _ = await mass.find() }
+                }
                 wasSenderPlaying = senderStream
-                lastSenderTrack = senderStream && nowPlaying.title != nil
-                    ? KefPlayback(nowPlaying: nowPlaying, elapsedMs: store.playTimeMs,
-                                  headline: store.headline, sourceLine: store.sourceLine)
+                // With MA's track filled in, so a pause holds the real track, not "cliairplay".
+                let track = senderStream
+                    ? withMassTrack(KefPlayback(nowPlaying: nowPlaying, elapsedMs: store.playTimeMs,
+                                                headline: store.headline, sourceLine: store.sourceLine), store: store)
                     : nil
+                // A placeholder (MA's answer not in yet) keeps the last real track of the stream.
+                if let track {
+                    if !MassRules.isPlaceholder(track.nowPlaying) { lastSenderTrack = track }
+                } else {
+                    lastSenderTrack = nil
+                }
             } else if wasSenderPlaying {
                 wasSenderPlaying = false
+                resumedHeldTrack = false
                 checkHeldTrack()
             }
         } onChange: { [weak self] in
@@ -198,15 +234,31 @@ final class AppModel {
                 player = await mass.find()
                 if player?.state != "playing" { break }
             }
-            guard player?.state == "paused", store?.nowPlaying.state != .playing else {
+            // MA reports its pause as `idle`, and its queue keeps the item (docs/api/senders.md M1).
+            let paused = player?.state == "paused" || (player?.state == "idle" && player?.hasQueueItem == true)
+            guard paused, store?.nowPlaying.state != .playing else {
                 ActivityLog.shared.info("not holding \"\(track.headline)\": Music Assistant player state is \(player?.state ?? "unknown")")
                 return
             }
-            var paused = track
-            paused.nowPlaying.state = .paused
-            heldTrack = paused
-            ActivityLog.shared.info("holding \"\(track.headline)\": paused in Music Assistant (\(player?.name ?? ""))")
+            var held = track
+            held.nowPlaying.state = .paused
+            heldTrack = held
+            ActivityLog.shared.info("holding \"\(track.headline)\": paused in Music Assistant (\(player?.name ?? ""), \(player?.state ?? ""))")
         }
+    }
+
+    /// `kef` with what Music Assistant's player knows: over MA's AirPlay stream the speaker
+    /// often has no cover, and after a resume only "cliairplay" for a title.
+    private func withMassTrack(_ kef: KefPlayback, store: SpeakerStore) -> KefPlayback {
+        guard mass.isConfigured, MassRules.isSenderStream(source: store.source, nowPlaying: kef.nowPlaying) else { return kef }
+        if let zone = roon.selectedZone, PlaybackResolver.isRoonStream(kef: store.nowPlaying, roon: zone) { return kef }
+        let senderPlaying = kef.nowPlaying.state == .playing && (mass.lastPlayer?.state == "playing" || resumedHeldTrack)
+        let filled = MassRules.fill(kef.nowPlaying, with: mass.media, senderPlaying: senderPlaying)
+        guard filled != kef.nowPlaying else { return kef }
+        var result = kef
+        result.nowPlaying = filled
+        result.headline = filled.headline(source: store.source)
+        return result
     }
 
     /// What the now-playing block and transport row show. nil while no speaker is configured.
@@ -214,7 +266,14 @@ final class AppModel {
         guard let store else { return nil }
         var kef = KefPlayback(nowPlaying: store.nowPlaying, elapsedMs: store.playTimeMs,
                               headline: store.headline, sourceLine: store.sourceLine)
-        if let heldTrack, store.nowPlaying.state != .playing { kef = heldTrack }
+        if let heldTrack, store.nowPlaying.state != .playing || resumedHeldTrack {
+            kef = heldTrack
+            if store.nowPlaying.state == .playing {
+                kef.nowPlaying.state = .playing
+                kef.elapsedMs = store.playTimeMs
+            }
+        }
+        kef = withMassTrack(kef, store: store)
         var snapshot = PlaybackResolver.snapshot(kef: kef, roon: roon.selectedZone, core: roon.core,
                                                  lastActive: lastActiveSource)
         // With Music Assistant set up, all three buttons work on AirPlay: a press asks MA,
@@ -269,8 +328,13 @@ final class AppModel {
     private func viaMusicAssistant(_ command: MassCommand) async -> Bool {
         guard let store else { return false }
         massCommandInFlight = true
-        let taken = await mass.send(command, source: store.source, nowPlaying: store.nowPlaying)
+        // A resume of the held track, not a pause while it still shows (see `resumedHeldTrack`).
+        let resuming = command == .playPause && heldTrack != nil && store.nowPlaying.state != .playing
+        // A held track is one MA paused, which it reports as `idle`: resume it all the same.
+        let taken = await mass.send(command, source: store.source, nowPlaying: store.nowPlaying,
+                                    resumesIdle: heldTrack != nil)
         massCommandInFlight = false
+        if taken, resuming { resumedHeldTrack = true }
         // MA no longer has the held track paused (stopped elsewhere, another queue): let go.
         if !taken, heldTrack != nil {
             heldTrack = nil

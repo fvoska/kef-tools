@@ -48,7 +48,7 @@ final class CoverArt {
                     let last = attempt == Self.retryDelays.count - 1
                     ActivityLog.shared.log(last ? .warn : .info,
                                            "cover, try \(attempt + 1) of \(Self.retryDelays.count): \(reason)"
-                                               + (last ? "; giving up until the cover changes" : ""))
+                                               + (last ? "; giving up until the cover changes (\(String(newURL.absoluteString.prefix(300))))" : ""))
                 }
             }
         }

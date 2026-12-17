@@ -179,8 +179,10 @@ pauses, resumes and skips.
 - State and commands come from the player's active queue
   (`player_queues/get_active_queue`, then `player_queues/play_pause`, `next`,
   `previous`), and from the player only when it has no queue. After a pause,
-  Music Assistant reports an AirPlay player as `idle`; the paused state is on
-  its queue (observed with the macOS app, 2026-12-14).
+  Music Assistant reports both the AirPlay player and its queue as `idle`; the
+  queue keeps its current item, and `play_pause` on it resumes
+  (`docs/api/senders.md`, M1 and M6). The held sender (`nowPlayingSender`), not
+  MA's state, decides that a press goes to MA.
 - Address: "Find" looks for `_mass._tcp` on the network, or type it
   (`http://host:8095`). Saved in `settings.json` as `musicAssistant.url`.
 - Token: in Music Assistant, profile → Security → Long-lived access tokens →

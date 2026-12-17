@@ -49,6 +49,10 @@ public final class MassStore {
     /// MA's players for the choice in Settings, the one at the speaker's address first.
     public private(set) var players: [MassPlayer] = []
     public private(set) var hasToken = false
+    /// MA's player for the speaker as of the last request, or nil.
+    public private(set) var lastPlayer: MassPlayer?
+    /// What that player plays or last played.
+    public var media: MassMedia? { lastPlayer?.media }
 
     @ObservationIgnored private var token = ""
     @ObservationIgnored private let api: MassAPI
@@ -114,6 +118,7 @@ public final class MassStore {
         guard isConfigured else {
             status = .off
             players = []
+            lastPlayer = nil
             return
         }
         if (host ?? "").isEmpty, playerID.isEmpty {
@@ -147,12 +152,14 @@ public final class MassStore {
             var player = MassRules.pickPlayer(json, host: host, chosenID: playerID)
             var queueNote = ""
             if let found = player {
-                // The queue holds the real state: a paused AirPlay player reports `idle`.
+                // Transport goes to the queue. MA reports a pause on an AirPlay player as
+                // `idle`, for the player and the queue (docs/api/senders.md M1).
                 let queue = try? await api.command("player_queues/get_active_queue",
                                                    args: ["player_id": .string(found.id)], url: url, token: token)
                 if let queue, let queueID = queue["queue_id"].stringValue, let state = queue["state"].stringValue {
                     player?.queueID = String(queueID.prefix(200))
                     player?.state = String(state.prefix(20))
+                    player?.hasQueueItem = queue["current_item"]["name"].stringValue != nil
                     queueNote = ", queue \(queueID.prefix(60)) \(state) · \(queue["current_item"]["name"].stringValue ?? "(no item)")"
                 } else {
                     queueNote = ", no active queue"
@@ -162,6 +169,7 @@ public final class MassStore {
                      + " -> \(player.map { "\($0.name) (\($0.state))" } ?? "none")\(queueNote)")
             if mine == generation {
                 players = MassRules.playerOptions(json, host: host)
+                lastPlayer = player
                 if let player {
                     status = .ok(playerName: player.name)
                 } else {
@@ -182,14 +190,17 @@ public final class MassStore {
 
     /// Sends `command` to MA's player when it is the one playing to the speaker over a
     /// stream the speaker cannot pause. True when Music Assistant took it; false means the
-    /// caller should fall back to the speaker.
-    public func send(_ command: MassCommand, source: PhysicalSource, nowPlaying: NowPlaying) async -> Bool {
+    /// caller should fall back to the speaker. `resumesIdle`: the caller holds a track MA
+    /// paused, so an `idle` queue that still has its item takes the command too.
+    public func send(_ command: MassCommand, source: PhysicalSource, nowPlaying: NowPlaying,
+                     resumesIdle: Bool = false) async -> Bool {
         guard isConfigured, MassRules.isSenderStream(source: source, nowPlaying: nowPlaying) else { return false }
         guard let player = await find() else {
             log.info("\(command.rawValue): no Music Assistant player for this speaker (\(Self.describe(status))) -> the speaker")
             return false
         }
-        guard MassRules.senderTakesTransport(source: source, nowPlaying: nowPlaying, senderState: player.state) else {
+        guard MassRules.senderTakesTransport(source: source, nowPlaying: nowPlaying, senderState: player.state,
+                                             resumesIdle: resumesIdle && player.hasQueueItem) else {
             log.info("\(command.rawValue): Music Assistant isn't playing to this speaker"
                      + " (player state: \(player.state)) -> the speaker")
             return false
@@ -228,5 +239,6 @@ public final class MassStore {
         playerID = ""
         status = .off
         players = []
+        lastPlayer = nil
     }
 }

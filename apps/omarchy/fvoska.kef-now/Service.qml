@@ -783,8 +783,8 @@ Item {
         cb(p)
       }
       if (!p) { finish(); return }
-      // The queue holds the real state: after a pause, MA reports an AirPlay
-      // player as idle, and the paused state is on its active queue.
+      // Transport goes to the queue. After a pause, MA reports the AirPlay
+      // player and its queue as idle (docs/api/senders.md M1).
       massRequest("player_queues/get_active_queue", { player_id: p.id }, function(qok, qjson) {
         var q = qok ? Model.massQueue(qjson) : null
         if (q) p = Object.assign({}, p, { queueId: q.id, state: q.state })
@@ -856,8 +856,8 @@ Item {
     })
   }
 
-  // Commands go to the player's active queue when it has one (that is where MA
-  // keeps the paused state), else to the player.
+  // Commands go to the player's active queue when it has one (an idle queue
+  // resumes on play_pause, docs/api/senders.md M6), else to the player.
   function viaMass(command, p, fallback) {
     var viaQueue = !!p.queueId
     log("info", command + " -> Music Assistant (" + p.name + ", " + p.state + ", " + (viaQueue ? "queue" : "player") + ")")

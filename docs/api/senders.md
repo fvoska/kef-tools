@@ -97,6 +97,20 @@ as events at once** (`queue_updated` with a new `current_index`, 15:46:31.945),
 body `null`, and the queue was `playing` about 0.3 s later. (experiment,
 15:51:40, 15:51:53, 15:52:07)
 
+**M9. Over MA's AirPlay stream the speaker often gives no cover (`icon`),
+even with real title, artist and album.** MA's player has the cover in
+`current_media.image_url`, a URL on MA's image proxy
+(`http://<ma>:8095/imageproxy/<id>?size=512&fmt=jpg`) that answers without a
+token. (2026-12-17, 10:40–10:52: "The Everglades (For Leonard)", "Goodbye
+Albert", Blur, no `icon`; a proxy URL from 2026-12-14 answered `200 image/jpeg`)
+
+**M10. The image proxy can answer 404.** For "Goodbye Albert" (2026-12-17,
+10:49) the proxy URL gave HTTP 404 with an empty body. For "Far Away Island"
+(10:52) the queue item's own image (`current_item.image.path`, on
+theaudiodb.com) also gave HTTP 404, so the proxy probably failed because its
+source image is gone. **Unverified:** the 10:49 track's source URL was not
+read.
+
 **M7. `player_queues/pause` stops the stream:** speaker `stopped` 0.1–0.4 s
 later, MA `idle` 0.3 s later (M1, S5).
 
