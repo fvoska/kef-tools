@@ -679,6 +679,19 @@ function editLimit(limits, which, value, hardMax) {
   return { min: min, max: max }
 }
 
+// The state and id of a player's active queue (`player_queues/get_active_queue`),
+// or null. After a pause, Music Assistant reports an AirPlay player as `idle`;
+// the paused state is on its queue (observed on macOS, 2026-12-14).
+function massQueue(q) {
+  if (!q || typeof q !== "object" || typeof q.queue_id !== "string" || typeof q.state !== "string") return null
+  var item = q.current_item && typeof q.current_item === "object" ? q.current_item : null
+  return {
+    id: q.queue_id.slice(0, 200),
+    state: q.state.slice(0, 20),
+    item: item ? String(item.name || "").slice(0, 300) : ""
+  }
+}
+
 function decodeAvahi(s) {
   return String(s || "").replace(/\\(\d{3})/g, function(_, d) { return String.fromCharCode(parseInt(d, 10)) })
 }
@@ -716,7 +729,7 @@ if (typeof module !== "undefined") {
     mediaKeyOwner: mediaKeyOwner,
     parseMassAvahi: parseMassAvahi, isMassUrl: isMassUrl, massMatchPlayer: massMatchPlayer,
     senderTakesTransport: senderTakesTransport, pickSender: pickSender, nowPlayingSender: nowPlayingSender, senderTrack: senderTrack, placeholderMetadata: placeholderMetadata, massClock: massClock, senderPositionMs: senderPositionMs, senderCanSeek: senderCanSeek, senderTimes: senderTimes, editLimit: editLimit, massPlayerSummary: massPlayerSummary, isHomeAssistantToken: isHomeAssistantToken,
-    massPlayerOptions: massPlayerOptions, massPickPlayer: massPickPlayer,
+    massPlayerOptions: massPlayerOptions, massPickPlayer: massPickPlayer, massQueue: massQueue,
     roonZoneState: roonZoneState, roonPickZone: roonPickZone, roonControl: roonControl, isRoonAddress: isRoonAddress,
     parseAvahi: parseAvahi, isIPv4: isIPv4, isValidHost: isValidHost,
     cliampBusName: cliampBusName, isCliampBusName: isCliampBusName, isWiredInput: isWiredInput,

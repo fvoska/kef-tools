@@ -773,13 +773,23 @@ Item {
         return
       }
       var p = Model.massPickPlayer(json, host, massPlayerId)
-      if (latest) {
-        massPlayers = Model.massPlayerOptions(json, host)
-        massStatus = p ? "ok" : (massPlayerId !== "" ? "chosenGone" : "noPlayer")
-        massPlayerName = p ? p.name : ""
-        massPlayer = Model.massClock(p, Date.now(), serverMs)
+      var finish = function() {
+        if (latest && gen === massGeneration) {
+          massPlayers = Model.massPlayerOptions(json, host)
+          massStatus = p ? "ok" : (massPlayerId !== "" ? "chosenGone" : "noPlayer")
+          massPlayerName = p ? p.name : ""
+          massPlayer = Model.massClock(p, Date.now(), serverMs)
+        }
+        cb(p)
       }
-      cb(p)
+      if (!p) { finish(); return }
+      // The queue holds the real state: after a pause, MA reports an AirPlay
+      // player as idle, and the paused state is on its active queue.
+      massRequest("player_queues/get_active_queue", { player_id: p.id }, function(qok, qjson) {
+        var q = qok ? Model.massQueue(qjson) : null
+        if (q) p = Object.assign({}, p, { queueId: q.id, state: q.state })
+        finish()
+      })
     })
   }
 
@@ -846,9 +856,13 @@ Item {
     })
   }
 
+  // Commands go to the player's active queue when it has one (that is where MA
+  // keeps the paused state), else to the player.
   function viaMass(command, p, fallback) {
-    log("info", command + " -> Music Assistant (" + p.name + ", " + p.state + ")")
-    massRequest("players/cmd/" + command, { player_id: p.id }, function(ok, json, status, text) {
+    var viaQueue = !!p.queueId
+    log("info", command + " -> Music Assistant (" + p.name + ", " + p.state + ", " + (viaQueue ? "queue" : "player") + ")")
+    massRequest(viaQueue ? "player_queues/" + command : "players/cmd/" + command,
+                viaQueue ? { queue_id: p.queueId } : { player_id: p.id }, function(ok, json, status, text) {
       if (ok) { log("info", "  -> " + (status ? "HTTP " + status : "ok")); return }
       log("error", "Music Assistant " + command + " failed: " + (status ? "HTTP " + status : "no answer") + " " + String(text || "").slice(0, 200))
       fallback()

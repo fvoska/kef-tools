@@ -377,3 +377,10 @@ test("Roon: zone state, automatic zone by the speaker's name, picked zone", () =
   assert.equal(M.isRoonAddress("core.local:99999"), false)
   assert.equal(M.isRoonAddress("a b"), false)
 })
+
+test("Music Assistant: the active queue carries the paused state", () => {
+  assert.deepEqual(M.massQueue({ queue_id: "q1", state: "paused", current_item: { name: "Love For Sale" } }),
+    { id: "q1", state: "paused", item: "Love For Sale" })
+  assert.equal(M.massQueue(null), null)
+  assert.equal(M.massQueue({ state: "paused" }), null)
+})

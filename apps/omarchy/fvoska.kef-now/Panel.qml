@@ -49,6 +49,23 @@ Panel {
   readonly property string barCoverUrl: hasService && kef.barCoverEnabled && live && !kef.standby
     && pb.playing && !showsInputTile ? String(pb.coverUrl || "") : ""
   readonly property bool barCoverShown: barCoverUrl !== "" && barCover.status === Image.Ready
+  // A failed load used to leave the speaker glyph until the next track: the same
+  // URL was never asked for again. Try again after 1, 2 and 4 s; a changed
+  // fragment makes the image load again (the request itself has no fragment).
+  property int barCoverTry: 0
+  readonly property var barCoverRetryDelays: [1000, 2000, 4000]
+  readonly property string barCoverSource: barCoverUrl === "" ? ""
+    : barCoverUrl + (barCoverTry > 0 ? "#try" + barCoverTry : "")
+  onBarCoverUrlChanged: { barCoverTry = 0; barCoverRetry.stop() }
+  function barCoverFailed() {
+    var last = barCoverTry >= barCoverRetryDelays.length
+    if (hasService) kef.log(last ? "warn" : "info", "bar cover, try " + (barCoverTry + 1) + " of "
+      + (barCoverRetryDelays.length + 1) + " failed" + (last ? "; giving up until the cover changes" : ""))
+    if (last) return
+    barCoverRetry.interval = barCoverRetryDelays[barCoverTry]
+    barCoverRetry.restart()
+  }
+  Timer { id: barCoverRetry; repeat: false; onTriggered: root.barCoverTry++ }
 
   // "player" or "settings"
   property string page: "player"
@@ -298,7 +315,8 @@ Panel {
         anchors.fill: parent
         crop: true
         cache: false
-        url: root.barCoverUrl
+        url: root.barCoverSource
+        onStatusChanged: if (status === Image.Error && root.barCoverUrl !== "") root.barCoverFailed()
       }
     }
     tooltipText: ""
@@ -1127,6 +1145,14 @@ Panel {
               }
             }
 
+            PlainLabel {
+              visible: root.kef && root.kef.roonEnabled
+              width: parent.width
+              text: strings.t("roon.addressLabel")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+
             // Core address, Find and Save on one row. Empty = discovery.
             Row {
               visible: root.kef && root.kef.roonEnabled
@@ -1167,6 +1193,17 @@ Panel {
               }
             }
 
+            // Roon and Music Assistant share one layout: description, connection
+            // inputs, connection status, then the picker that needs the connection.
+            PlainLabel {
+              visible: root.kef && root.kef.roonEnabled
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: root.roonError !== "" ? root.roonError : root.roonStatusText()
+              color: root.roonError !== "" || (root.kef && (root.kef.roonStatus === "failed" || root.kef.roonStatus === "awaiting")) ? root.urgent : root.dim
+              font.pixelSize: Style.font.caption
+            }
+
             Dropdown {
               id: roonZoneDropdown
               visible: root.kef && root.kef.roonReady
@@ -1184,14 +1221,6 @@ Panel {
               }
             }
 
-            PlainLabel {
-              visible: root.kef && root.kef.roonEnabled
-              width: parent.width
-              wrapMode: Text.Wrap
-              text: root.roonError !== "" ? root.roonError : root.roonStatusText()
-              color: root.roonError !== "" || (root.kef && (root.kef.roonStatus === "failed" || root.kef.roonStatus === "awaiting")) ? root.urgent : root.dim
-              font.pixelSize: Style.font.caption
-            }
           }
 
           PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
@@ -1206,6 +1235,14 @@ Panel {
               width: parent.width
               wrapMode: Text.Wrap
               text: strings.t("mass.hint")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              text: strings.t("mass.addressLabel")
               color: root.dim
               font.pixelSize: Style.font.caption
             }
@@ -1237,6 +1274,14 @@ Panel {
               }
             }
 
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              text: strings.t("mass.tokenLabel")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+
             Row {
               visible: !root.setupNeeded
               width: parent.width
@@ -1263,6 +1308,15 @@ Panel {
               }
             }
 
+            PlainLabel {
+              visible: !root.setupNeeded
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: root.massError !== "" ? root.massError : root.massStatusText()
+              color: root.massError !== "" || (root.kef && (root.kef.massStatus === "auth" || root.kef.massStatus === "haToken" || root.kef.massStatus === "unreachable" || root.kef.massStatus === "chosenGone" || root.kef.massStatus === "keyring")) ? root.urgent : root.dim
+              font.pixelSize: Style.font.caption
+            }
+
             Dropdown {
               id: massPlayerDropdown
               visible: !root.setupNeeded && root.kef && root.kef.massUrl !== "" && root.kef.massToken !== ""
@@ -1279,15 +1333,6 @@ Panel {
                 property: "value"
                 value: root.kef ? root.kef.massPlayerId : ""
               }
-            }
-
-            PlainLabel {
-              visible: !root.setupNeeded
-              width: parent.width
-              wrapMode: Text.Wrap
-              text: root.massError !== "" ? root.massError : root.massStatusText()
-              color: root.massError !== "" || (root.kef && (root.kef.massStatus === "auth" || root.kef.massStatus === "haToken" || root.kef.massStatus === "unreachable" || root.kef.massStatus === "chosenGone" || root.kef.massStatus === "keyring")) ? root.urgent : root.dim
-              font.pixelSize: Style.font.caption
             }
 
             Button {
