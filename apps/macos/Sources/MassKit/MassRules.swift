@@ -40,12 +40,22 @@ public struct MassMedia: Equatable, Sendable {
     public var album: String?
     /// MA's image proxy (`http://<ma>:8095/imageproxy/…`); it needs no token.
     public var imageURL: URL?
+    /// 0 when MA does not know.
+    public var durationMs: Int
+    /// How far into the track, from its start (`current_media.elapsed_time`), as of `elapsedAt`
+    /// (`elapsed_time_last_updated`, MA's clock). MA keeps both while the player is idle.
+    public var elapsedMs: Int?
+    public var elapsedAt: Date?
 
-    public init(title: String, artist: String? = nil, album: String? = nil, imageURL: URL? = nil) {
+    public init(title: String, artist: String? = nil, album: String? = nil, imageURL: URL? = nil,
+                durationMs: Int = 0, elapsedMs: Int? = nil, elapsedAt: Date? = nil) {
         self.title = title
         self.artist = artist
         self.album = album
         self.imageURL = imageURL
+        self.durationMs = durationMs
+        self.elapsedMs = elapsedMs
+        self.elapsedAt = elapsedAt
     }
 }
 
@@ -113,7 +123,26 @@ public enum MassRules {
         guard let title = text("title") else { return nil }
         let image = media["image_url"].stringValue.flatMap { $0.count <= 2000 ? URL(string: $0) : nil }
         let safe = image.flatMap { ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil }
-        return MassMedia(title: title, artist: text("artist"), album: text("album"), imageURL: safe)
+        // current_media's elapsed time counts from the track's start. The player's own counts
+        // from the AirPlay stream's, which MA restarts on a resume or a seek, so it is not used.
+        let seconds = { (key: String) -> Double? in media[key].doubleValue.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } }
+        let duration = seconds("duration").map { Int(($0 * 1000).rounded()) } ?? 0
+        return MassMedia(title: title, artist: text("artist"), album: text("album"), imageURL: safe,
+                         durationMs: min(duration, 24 * 3_600_000),
+                         elapsedMs: seconds("elapsed_time").map { Int(($0 * 1000).rounded()) },
+                         elapsedAt: seconds("elapsed_time_last_updated").map { Date(timeIntervalSince1970: $0) })
+    }
+
+    /// Where MA's player is in `media` at `now`, in ms; nil when MA gives no elapsed time.
+    /// Runs on from `elapsedAt` only while `state` is "playing", and only for a stamp from
+    /// 0–10 minutes ago: anything else is another clock, and the stamp is taken as `now`.
+    public static func positionMs(_ media: MassMedia, state: String, now: Date) -> Int? {
+        guard var ms = media.elapsedMs else { return nil }
+        if state == "playing", let at = media.elapsedAt {
+            let run = now.timeIntervalSince(at)
+            if run >= 0, run <= 600 { ms += Int((run * 1000).rounded()) }
+        }
+        return media.durationMs > 0 ? min(ms, media.durationMs) : ms
     }
 
     /// The speaker has no real metadata: nothing, or only a title, which over AirPlay is then

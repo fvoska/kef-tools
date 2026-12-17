@@ -58,7 +58,8 @@ speaker and the widget takes title, artist, album, cover art, progress and the
 play/pause, previous and next buttons from that zone instead of the speaker.
 With Roon as the source the progress bar is a scrubber: drag or click it to
 seek (`transport:2/seek`, absolute seconds). The speaker API has no seek, so
-the bar is read-only on the KEF path.
+the bar is read-only on the KEF path, except on a Music Assistant stream (see
+below).
 Volume, mute, power and the input buttons always stay on the KEF API. Design:
 `../../docs/superpowers/specs/2026-09-15-roon-zone-metadata-design.md`.
 
@@ -82,10 +83,12 @@ Assistant, not in an idle Roon zone. Just after launch, before anything has
 played, a paused Roon zone wins, as before.
 
 The speaker forgets an AirPlay track as soon as its stream stops. So when a
-Music Assistant stream stops, KEF Now asks Music Assistant once; if its player
-is paused, the widget keeps the last track, shown as paused, and play resumes
-it there. The held track goes when anything plays again, or when a press finds
-Music Assistant no longer paused.
+Music Assistant stream stops, KEF Now asks Music Assistant once; if its queue
+is paused (Music Assistant reports that as `idle` with the item kept,
+`docs/api/senders.md` M1), the widget keeps the last track, shown as paused,
+and play resumes it there. The held track goes when the speaker starts to play
+again (after a resume from KEF Now: when the speaker has real metadata), or
+when a press finds Music Assistant no longer paused.
 
 Verified against Roon Core 2.71 (build 1683) on 2026-09-15: discovery,
 registration, zone subscription, transport controls and the cover art URL
@@ -116,8 +119,15 @@ rules, so keep the two in step.
   paused, or Music Assistant can't be reached, the press falls back to the
   speaker.
 - KEF Now asks Music Assistant only when a transport button is pressed, when
-  a setting changes and when the section opens: no polling. While it is set up,
+  a setting changes, when the section opens, when the speaker's title changes
+  on an AirPlay stream, and 2.5 s after a seek: no polling. While it is set up,
   all three buttons are on for an AirPlay stream.
+- On Music Assistant's stream the card takes from MA's player
+  (`current_media`): the cover when the speaker has none, the track when the
+  speaker has only a placeholder ("cliairplay"), the length and the position.
+  The position runs on a local clock from MA's `elapsed_time`; the speaker's
+  play time restarts with every stream. The source line reads "Music Assistant
+  · AirPlay", and the bar seeks (`players/cmd/seek`) while MA plays.
 - Address: **Find** browses `_mass._tcp` (TXT `base_url`, else the service's
   IPv4 address and port), or type `http(s)://host[:port]`.
 - Token: in Music Assistant, profile → Security → Long-lived access tokens →

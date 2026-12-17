@@ -141,4 +141,35 @@ final class MassRulesTests: XCTestCase {
         XCTAssertTrue(MassRules.senderTakesTransport(source: wifi, nowPlaying: airplay, senderState: "idle",
                                                      resumesIdle: true))
     }
+
+    // MARK: position and seeking
+
+    func testMediaKeepsTimes() {
+        let json: JSONValue = .object(["current_media": .object([
+            "title": .string("Strode Rode"), "duration": .number(317),
+            "elapsed_time": .number(20), "elapsed_time_last_updated": .number(1797259559.32),
+        ])])
+        let media = MassRules.media(json)
+        XCTAssertEqual(media?.durationMs, 317_000)
+        XCTAssertEqual(media?.elapsedMs, 20_000)
+        XCTAssertEqual(media?.elapsedAt, Date(timeIntervalSince1970: 1797259559.32))
+    }
+
+    func testPositionRunsOnlyWhilePlaying() {
+        let at = Date(timeIntervalSince1970: 1_000_000)
+        let media = MassMedia(title: "X", durationMs: 300_000, elapsedMs: 20_000, elapsedAt: at)
+        XCTAssertEqual(MassRules.positionMs(media, state: "playing", now: at.addingTimeInterval(5)), 25_000)
+        XCTAssertEqual(MassRules.positionMs(media, state: "idle", now: at.addingTimeInterval(5)), 20_000)
+        // Never past the end.
+        XCTAssertEqual(MassRules.positionMs(media, state: "playing", now: at.addingTimeInterval(500)), 300_000)
+        XCTAssertNil(MassRules.positionMs(MassMedia(title: "X"), state: "playing", now: at))
+    }
+
+    /// A stamp from far away (another clock) does not move the position.
+    func testPositionIgnoresAnImplausibleStamp() {
+        let at = Date(timeIntervalSince1970: 1_000_000)
+        let media = MassMedia(title: "X", durationMs: 300_000, elapsedMs: 20_000, elapsedAt: at)
+        XCTAssertEqual(MassRules.positionMs(media, state: "playing", now: at.addingTimeInterval(-60)), 20_000)
+        XCTAssertEqual(MassRules.positionMs(media, state: "playing", now: at.addingTimeInterval(4000)), 20_000)
+    }
 }

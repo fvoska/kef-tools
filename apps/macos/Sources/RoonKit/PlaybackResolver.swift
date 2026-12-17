@@ -29,11 +29,18 @@ public struct PlaybackSnapshot: Equatable, Sendable {
     public var headline: String
     public var sourceLine: String
     public var transport: TransportAvailability
-    /// The progress bar accepts a drag to seek. Only Roon offers this; the speaker API has no seek.
+    /// The progress bar accepts a drag to seek: Roon, or Music Assistant while it plays. The
+    /// speaker API has no seek.
     public var canSeek: Bool
+    /// Set when `elapsedMs` is as of this moment and runs on in real time (Music Assistant's
+    /// clock, which is not pushed); nil when the source pushes the position itself.
+    public var elapsedRunsSince: Date?
+    /// The speaker plays Music Assistant's AirPlay stream: seeking goes to MA.
+    public var fromMusicAssistant: Bool
 
     public init(source: PlaybackSource, nowPlaying: NowPlaying, elapsedMs: Int, headline: String,
-                sourceLine: String, transport: TransportAvailability, canSeek: Bool = false) {
+                sourceLine: String, transport: TransportAvailability, canSeek: Bool = false,
+                elapsedRunsSince: Date? = nil, fromMusicAssistant: Bool = false) {
         self.source = source
         self.nowPlaying = nowPlaying
         self.elapsedMs = elapsedMs
@@ -41,6 +48,15 @@ public struct PlaybackSnapshot: Equatable, Sendable {
         self.sourceLine = sourceLine
         self.transport = transport
         self.canSeek = canSeek
+        self.elapsedRunsSince = elapsedRunsSince
+        self.fromMusicAssistant = fromMusicAssistant
+    }
+
+    /// `elapsedMs` at `date`, for a position that runs on (`elapsedRunsSince`).
+    public func elapsedMs(at date: Date) -> Int {
+        guard let since = elapsedRunsSince else { return elapsedMs }
+        let ms = elapsedMs + max(0, Int((date.timeIntervalSince(since) * 1000).rounded()))
+        return nowPlaying.durationMs > 0 ? min(ms, nowPlaying.durationMs) : ms
     }
 }
 

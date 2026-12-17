@@ -261,6 +261,18 @@ final class AppModel {
         return result
     }
 
+    /// MA's player and track when the card shows MA's track over its AirPlay stream: the
+    /// titles are the same, and MA plays it, or it is the track held after MA's pause.
+    private func massTrack(of kef: KefPlayback, store: SpeakerStore) -> (MassPlayer, MassMedia)? {
+        guard mass.isConfigured, let player = mass.lastPlayer, let media = player.media,
+              MassRules.isSenderStream(source: store.source, nowPlaying: kef.nowPlaying) else { return nil }
+        if let zone = roon.selectedZone, PlaybackResolver.isRoonStream(kef: store.nowPlaying, roon: zone) { return nil }
+        let same = { (s: String?) in (s ?? "").trimmingCharacters(in: .whitespaces).lowercased() }
+        guard same(kef.nowPlaying.title) == same(media.title) else { return nil }
+        guard player.state == "playing" || heldTrack != nil || resumedHeldTrack else { return nil }
+        return (player, media)
+    }
+
     /// What the now-playing block and transport row show. nil while no speaker is configured.
     var playback: PlaybackSnapshot? {
         guard let store else { return nil }
@@ -276,6 +288,20 @@ final class AppModel {
         kef = withMassTrack(kef, store: store)
         var snapshot = PlaybackResolver.snapshot(kef: kef, roon: roon.selectedZone, core: roon.core,
                                                  lastActive: lastActiveSource)
+        if snapshot.source == .kef, let (player, media) = massTrack(of: kef, store: store) {
+            // MA's stream: MA's length and clock (from the track's start; the speaker's play
+            // time restarts with each stream, docs/api/senders.md M2), and seeking through MA.
+            let now = Date()
+            let speakerPlays = store.nowPlaying.state == .playing
+            snapshot.fromMusicAssistant = true
+            snapshot.sourceLine = "Music Assistant · AirPlay"
+            if media.durationMs > 0 { snapshot.nowPlaying.durationMs = media.durationMs }
+            if let position = MassRules.positionMs(media, state: player.state, now: now) {
+                snapshot.elapsedMs = position
+                snapshot.elapsedRunsSince = speakerPlays && player.state == "playing" ? now : nil
+            }
+            snapshot.canSeek = speakerPlays && player.state == "playing" && snapshot.nowPlaying.durationMs > 0
+        }
         // With Music Assistant set up, all three buttons work on AirPlay: a press asks MA,
         // and falls back to the speaker when MA isn't the one playing.
         if snapshot.source == .kef, mass.offersTransport(source: store.source, nowPlaying: store.nowPlaying) {
@@ -343,10 +369,14 @@ final class AppModel {
         return taken
     }
 
-    /// Only Roon can seek; the speaker API has no seek path.
+    /// Roon, or Music Assistant while its stream plays; the speaker API has no seek path.
     func seek(toMs ms: Int) async {
-        guard playback?.canSeek == true else { return }
-        await roon.seek(toMs: ms)
+        guard let playback, playback.canSeek else { return }
+        if playback.fromMusicAssistant {
+            _ = await mass.seek(toMs: ms)
+        } else {
+            await roon.seek(toMs: ms)
+        }
     }
 
     /// Whether the menu bar icon shows the current cover art (default on).

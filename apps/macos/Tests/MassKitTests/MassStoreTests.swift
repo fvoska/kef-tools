@@ -191,6 +191,35 @@ final class MassQueueTests: XCTestCase {
 
     }
 
+    func testSeekGoesToThePlayerAndMovesThePositionAtOnce() async {
+        let api = QueueFakeMassAPI()
+        var kef = player("kef", name: "KEF", state: "playing", ip: "192.168.1.22")
+        if case .object(var fields) = kef {
+            fields["current_media"] = .object(["title": .string("X"), "duration": .number(300),
+                                               "elapsed_time": .number(10), "elapsed_time_last_updated": .number(1)])
+            kef = .object(fields)
+        }
+        api.players = .array([kef])
+        let store = queueStore(api)
+        _ = await store.find()
+        let taken = await store.seek(toMs: 120_400, refreshAfter: nil)
+        XCTAssertTrue(taken)
+        XCTAssertEqual(api.calls.last?.command, "players/cmd/seek")
+        XCTAssertEqual(api.calls.last?.args["player_id"], .string("kef"))
+        XCTAssertEqual(api.calls.last?.args["position"], .number(120))
+        XCTAssertEqual(store.media?.elapsedMs, 120_400)
+    }
+
+    func testNoSeekWhileIdle() async {
+        let api = QueueFakeMassAPI()
+        api.players = .array([player("kef", name: "KEF", state: "idle", ip: "192.168.1.22")])
+        let store = queueStore(api)
+        _ = await store.find()
+        let taken = await store.seek(toMs: 1000, refreshAfter: nil)
+        XCTAssertFalse(taken)
+        XCTAssertFalse(api.calls.contains { $0.command == "players/cmd/seek" })
+    }
+
     func testWithoutAQueueThePlayerStateAndCommandAreUsed() async throws {
         let api = QueueFakeMassAPI()
         api.players = .array([player("kef", name: "KEF", state: "playing", ip: "192.168.1.22")])

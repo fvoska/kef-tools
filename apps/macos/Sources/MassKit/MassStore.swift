@@ -223,6 +223,35 @@ public final class MassStore {
         }
     }
 
+    /// Seeks MA's player to `ms` from the track's start, while it plays. True when MA took it.
+    /// The position moves at once; after a seek MA restarts the stream and, asked at once, may
+    /// still give the old position, so it is asked again after `refreshAfter` (as the Omarchy
+    /// plugin does).
+    public func seek(toMs ms: Int, refreshAfter: Duration? = .seconds(2.5)) async -> Bool {
+        guard isConfigured, let player = lastPlayer, player.state == "playing" else { return false }
+        let seconds = max(ms, 0) / 1000
+        log.info("seek \(seconds) s -> Music Assistant (\(player.name))")
+        do {
+            _ = try await api.command("players/cmd/seek",
+                                      args: ["player_id": .string(player.id), "position": .number(Double(seconds))],
+                                      url: url, token: token)
+        } catch {
+            log.error("Music Assistant seek failed: \(error)")
+            return false
+        }
+        if lastPlayer?.id == player.id, lastPlayer?.media != nil {
+            lastPlayer?.media?.elapsedMs = max(ms, 0)
+            lastPlayer?.media?.elapsedAt = Date()
+        }
+        if let refreshAfter {
+            Task { [weak self] in
+                try? await Task.sleep(for: refreshAfter)
+                _ = await self?.find()
+            }
+        }
+        return true
+    }
+
     /// Whether the transport row should offer all three buttons: MA is set up and the speaker
     /// plays a stream it cannot pause itself. The press then asks MA, and falls back to the
     /// speaker when MA isn't the one playing.
