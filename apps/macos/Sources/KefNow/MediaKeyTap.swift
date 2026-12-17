@@ -37,7 +37,10 @@ final class MediaKeyTap {
                                           eventsOfInterest: mask,
                                           callback: mediaKeyTapCallback,
                                           userInfo: Unmanaged.passUnretained(self).toOpaque())
-        else { return false }
+        else {
+            ActivityLog.shared.warn("volume keys: macOS refused the event tap")
+            return false
+        }
 
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -45,10 +48,12 @@ final class MediaKeyTap {
         self.tap = tap
         self.source = source
         budget = ReEnableBudget(limit: 5, window: 10)
+        ActivityLog.shared.info("volume keys: tap started")
         return true
     }
 
     func stop() {
+        if tap != nil { ActivityLog.shared.info("volume keys: tap stopped") }
         if let tap {
             CGEvent.tapEnable(tap: tap, enable: false)
             CFMachPortInvalidate(tap)
@@ -68,12 +73,15 @@ final class MediaKeyTap {
         // permission first, and counting how often this happens, keeps it a loop of one.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             let trusted = Self.hasPermission(prompt: false)
+            let cause = type == .tapDisabledByTimeout ? "timeout" : "user input"
             if trusted, budget.allows(at: Date()) {
+                ActivityLog.shared.warn("volume keys: macOS switched the tap off (\(cause)), switching it on again")
                 if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             } else {
                 let reason = trusted
                     ? "macOS keeps switching the volume keys off, so KEF Now stopped using them."
                     : "Accessibility permission is gone, so the volume keys went back to macOS."
+                ActivityLog.shared.error("volume keys: macOS switched the tap off (\(cause)), giving up: \(reason)")
                 // Tearing the tap down inside its own callback is not safe. Do it after.
                 DispatchQueue.main.async { [weak self] in
                     self?.stop()
@@ -83,10 +91,22 @@ final class MediaKeyTap {
             return Unmanaged.passUnretained(event)
         }
         guard let nsEvent = NSEvent(cgEvent: event), nsEvent.type == .systemDefined,
-              let press = MediaKeyDecoder.press(subtype: Int(nsEvent.subtype.rawValue), data1: nsEvent.data1),
-              onPress?(press) == true
+              let press = MediaKeyDecoder.press(subtype: Int(nsEvent.subtype.rawValue), data1: nsEvent.data1)
         else { return Unmanaged.passUnretained(event) }
+        logIfLate(nsEvent, press: press)
+        guard onPress?(press) == true else { return Unmanaged.passUnretained(event) }
         return nil
+    }
+
+    /// A key event that waited long before it got here means the main thread was busy.
+    /// macOS switches the tap off when that goes on too long, so the wait is worth a line.
+    private func logIfLate(_ event: NSEvent, press: MediaKeyPress) {
+        // `NSEvent.timestamp` is seconds since startup, the clock `systemUptime` reads.
+        // Zero means the event carries no time, so there is nothing to measure.
+        guard event.timestamp > 0 else { return }
+        let waited = ProcessInfo.processInfo.systemUptime - event.timestamp
+        guard waited > 0.25 else { return }
+        ActivityLog.shared.warn("volume keys: \(press.key) waited \(String(format: "%.2f", waited)) s for the main thread")
     }
 }
 
