@@ -22,7 +22,8 @@ final class VolumeHotkeys {
     @ObservationIgnored private let repeater = KeyRepeater()
     @ObservationIgnored private let tap = MediaKeyTap()
     @ObservationIgnored private var watchdog: Timer?
-    @ObservationIgnored private var wasTrusted = false
+    /// Nil until the first check, so the log shows the permission at start as well.
+    @ObservationIgnored private var wasTrusted: Bool?
     /// Set when the tap had to be given up. Cleared when the permission comes back, or when
     /// the user switches the setting off and on, so a broken tap is not started over and over.
     @ObservationIgnored private var isBlocked = false
@@ -92,6 +93,7 @@ final class VolumeHotkeys {
         watchdog?.invalidate()
         watchdog = nil
         isBlocked = false
+        ActivityLog.shared.info("volume keys: \(on ? "on" : "off")")
         guard on else {
             tap.stop()
             keysError = nil
@@ -115,13 +117,16 @@ final class VolumeHotkeys {
         let trusted = MediaKeyTap.hasPermission(prompt: false)
         defer { wasTrusted = trusted }
 
+        if trusted != wasTrusted {
+            ActivityLog.shared.info("volume keys: Accessibility permission \(trusted ? "given" : "not given")")
+        }
         guard trusted else {
             tap.stop()
             keysError = "KEF Now needs Accessibility permission for the volume keys."
             return
         }
         // The permission just came back, so whatever failed before deserves another try.
-        if !wasTrusted { isBlocked = false }
+        if wasTrusted != true { isBlocked = false }
         guard !isBlocked, !tap.isRunning else { return }
         if tap.start() {
             keysError = nil

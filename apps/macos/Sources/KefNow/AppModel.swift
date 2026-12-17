@@ -423,7 +423,15 @@ final class AppModel {
     /// Runs one hotkey press. False means the press was not used: the volume keys then stay
     /// with macOS, so the Mac is never left with no way to change its volume.
     private func handleHotkey(_ press: MediaKeyPress) -> Bool {
-        guard let store, store.acceptsVolumeWrites else { return false }
+        guard let store, store.acceptsVolumeWrites else {
+            // Only the first press of a hold, so a held key does not fill the log.
+            if !press.isRepeat {
+                let reason = store == nil ? "no speaker set"
+                    : store?.isStandby == true ? "speaker in standby" : "speaker not connected"
+                ActivityLog.shared.info("volume keys: \(press.key) left to macOS (\(reason))")
+            }
+            return false
+        }
         switch press.key {
         case .volumeUp, .volumeDown:
             let direction: VolumeDirection = press.key == .volumeUp ? .up : .down
@@ -432,7 +440,10 @@ final class AppModel {
             store.setVolume(next)
             showHUD(for: store, volume: next, isMuted: store.isMuted)
         case .mute:
-            guard !store.muteHeldBySource else { return false }
+            guard !store.muteHeldBySource else {
+                ActivityLog.shared.info("volume keys: mute left to macOS (mute is held by the source)")
+                return false
+            }
             // `toggleMute` flips its own state at once and puts it back if the write fails.
             // The HUD shows that same intended state instead of waiting for the speaker.
             showHUD(for: store, volume: store.volume, isMuted: !store.isMuted)
