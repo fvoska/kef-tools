@@ -131,22 +131,93 @@ final class MassStoreTests: XCTestCase {
 
 @MainActor
 final class MassQueueTests: XCTestCase {
-    /// Observed 2026-12-14: after a pause, MA reports the AirPlay player as idle; the
-    /// paused state is on its queue. Resume must go to the queue.
-    func testPausedQueueOnAnIdlePlayerTakesTheTransport() async throws {
-        let api = QueueFakeMassAPI()
-        api.players = .array([player("kef", name: "KEF", state: "idle", ip: "192.168.1.22")])
-        api.queue = .object(["queue_id": .string("q1"), "state": .string("paused"),
-                             "current_item": .object(["name": .string("Love For Sale")])])
+    private func queueStore(_ api: QueueFakeMassAPI) -> MassStore {
         let store = MassStore(api: api, secrets: FakeSecrets("tok"))
         store.host = "192.168.1.22"
         store.url = "http://mass.local:8095"
         store.loadToken()
+        return store
+    }
+
+    /// docs/api/senders.md M1: after a pause, MA reports the player and its queue as idle.
+    /// M6: play_pause on that idle queue resumes it. So a held track resumes through the queue.
+    func testHeldTrackResumesAnIdleQueue() async throws {
+        let api = QueueFakeMassAPI()
+        api.players = .array([player("kef", name: "KEF", state: "idle", ip: "192.168.1.22")])
+        api.queue = .object(["queue_id": .string("q1"), "state": .string("idle"),
+                             "current_item": .object(["name": .string("Blur - Barbaric")])])
+        let store = queueStore(api)
         let handled = await store.send(.playPause, source: PhysicalSource(raw: "wifi"),
-                                       nowPlaying: try nowPlaying("player-data-airplay"))
+                                       nowPlaying: try nowPlaying("player-data-airplay"), resumesIdle: true)
         XCTAssertTrue(handled)
         XCTAssertEqual(api.calls.last?.command, "player_queues/play_pause")
         XCTAssertEqual(api.calls.last?.args["queue_id"], .string("q1"))
+    }
+
+    func testIdleQueueWithoutAHeldTrackLeavesTransportToTheSpeaker() async throws {
+        let api = QueueFakeMassAPI()
+        api.players = .array([player("kef", name: "KEF", state: "idle", ip: "192.168.1.22")])
+        api.queue = .object(["queue_id": .string("q1"), "state": .string("idle"),
+                             "current_item": .object(["name": .string("Blur - Barbaric")])])
+        let handled = await queueStore(api).send(.playPause, source: PhysicalSource(raw: "wifi"),
+                                                 nowPlaying: try nowPlaying("player-data-airplay"))
+        XCTAssertFalse(handled)
+    }
+
+    func testIdleQueueWithNoItemIsNotResumed() async throws {
+        let api = QueueFakeMassAPI()
+        api.players = .array([player("kef", name: "KEF", state: "idle", ip: "192.168.1.22")])
+        api.queue = .object(["queue_id": .string("q1"), "state": .string("idle")])
+        let handled = await queueStore(api).send(.playPause, source: PhysicalSource(raw: "wifi"),
+                                                 nowPlaying: try nowPlaying("player-data-airplay"), resumesIdle: true)
+        XCTAssertFalse(handled)
+    }
+
+    func testFindKeepsWhatThePlayerPlays() async {
+        let api = QueueFakeMassAPI()
+        var kef = player("kef", name: "KEF", state: "playing", ip: "192.168.1.22")
+        if case .object(var fields) = kef {
+            fields["current_media"] = .object([
+                "title": .string("Barbaric"), "artist": .string("Blur"), "album": .string("The Ballad of Darren"),
+                "image_url": .string("http://mass.local:8095/imageproxy/abc?size=512&fmt=jpg"),
+            ])
+            kef = .object(fields)
+        }
+        api.players = .array([kef])
+        let store = queueStore(api)
+        _ = await store.find()
+        XCTAssertEqual(store.media, MassMedia(title: "Barbaric", artist: "Blur", album: "The Ballad of Darren",
+                                              imageURL: URL(string: "http://mass.local:8095/imageproxy/abc?size=512&fmt=jpg")))
+
+    }
+
+    func testSeekGoesToThePlayerAndMovesThePositionAtOnce() async {
+        let api = QueueFakeMassAPI()
+        var kef = player("kef", name: "KEF", state: "playing", ip: "192.168.1.22")
+        if case .object(var fields) = kef {
+            fields["current_media"] = .object(["title": .string("X"), "duration": .number(300),
+                                               "elapsed_time": .number(10), "elapsed_time_last_updated": .number(1)])
+            kef = .object(fields)
+        }
+        api.players = .array([kef])
+        let store = queueStore(api)
+        _ = await store.find()
+        let taken = await store.seek(toMs: 120_400, refreshAfter: nil)
+        XCTAssertTrue(taken)
+        XCTAssertEqual(api.calls.last?.command, "players/cmd/seek")
+        XCTAssertEqual(api.calls.last?.args["player_id"], .string("kef"))
+        XCTAssertEqual(api.calls.last?.args["position"], .number(120))
+        XCTAssertEqual(store.media?.elapsedMs, 120_400)
+    }
+
+    func testNoSeekWhileIdle() async {
+        let api = QueueFakeMassAPI()
+        api.players = .array([player("kef", name: "KEF", state: "idle", ip: "192.168.1.22")])
+        let store = queueStore(api)
+        _ = await store.find()
+        let taken = await store.seek(toMs: 1000, refreshAfter: nil)
+        XCTAssertFalse(taken)
+        XCTAssertFalse(api.calls.contains { $0.command == "players/cmd/seek" })
     }
 
     func testWithoutAQueueThePlayerStateAndCommandAreUsed() async throws {

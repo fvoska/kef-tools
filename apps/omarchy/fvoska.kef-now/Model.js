@@ -680,8 +680,8 @@ function editLimit(limits, which, value, hardMax) {
 }
 
 // The state and id of a player's active queue (`player_queues/get_active_queue`),
-// or null. After a pause, Music Assistant reports an AirPlay player as `idle`;
-// the paused state is on its queue (observed on macOS, 2026-12-14).
+// or null. After a pause, Music Assistant reports the AirPlay player and its
+// queue as `idle`; the queue keeps current_item (docs/api/senders.md M1).
 function massQueue(q) {
   if (!q || typeof q !== "object" || typeof q.queue_id !== "string" || typeof q.state !== "string") return null
   var item = q.current_item && typeof q.current_item === "object" ? q.current_item : null

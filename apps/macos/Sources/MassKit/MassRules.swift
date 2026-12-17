@@ -7,22 +7,56 @@ public struct MassPlayer: Identifiable, Equatable, Sendable {
     public let name: String
     /// playing, paused, idle, …: the state of the player's active queue when it has one,
     /// else the player's own `playback_state`. After a pause on an AirPlay player, MA reports
-    /// the player as idle (observed 2026-12-14), so the player's own state cannot be trusted.
+    /// both the player and its queue as idle (docs/api/senders.md M1): idle can mean paused.
     public var state: String
     /// True when the player is at the speaker's address.
     public var matches: Bool
     /// The player's active queue, when MA has one: transport goes to the queue then.
     public var queueID: String?
+    /// The active queue has a current item: an `idle` queue then can resume (it keeps the item
+    /// after a pause, docs/api/senders.md M1).
+    public var hasQueueItem: Bool
+    /// What the player plays or last played (its `current_media`).
+    public var media: MassMedia?
 
-    public init(id: String, name: String, state: String, matches: Bool = false, queueID: String? = nil) {
+    public init(id: String, name: String, state: String, matches: Bool = false, queueID: String? = nil,
+                hasQueueItem: Bool = false, media: MassMedia? = nil) {
         self.id = id
         self.name = name
         self.state = state
         self.matches = matches
         self.queueID = queueID
+        self.hasQueueItem = hasQueueItem
+        self.media = media
     }
 
     public var isPlayingOrPaused: Bool { state == "playing" || state == "paused" }
+}
+
+/// What an MA player plays or last played, from its `current_media`.
+public struct MassMedia: Equatable, Sendable {
+    public var title: String
+    public var artist: String?
+    public var album: String?
+    /// MA's image proxy (`http://<ma>:8095/imageproxy/…`); it needs no token.
+    public var imageURL: URL?
+    /// 0 when MA does not know.
+    public var durationMs: Int
+    /// How far into the track, from its start (`current_media.elapsed_time`), as of `elapsedAt`
+    /// (`elapsed_time_last_updated`, MA's clock). MA keeps both while the player is idle.
+    public var elapsedMs: Int?
+    public var elapsedAt: Date?
+
+    public init(title: String, artist: String? = nil, album: String? = nil, imageURL: URL? = nil,
+                durationMs: Int = 0, elapsedMs: Int? = nil, elapsedAt: Date? = nil) {
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.imageURL = imageURL
+        self.durationMs = durationMs
+        self.elapsedMs = elapsedMs
+        self.elapsedAt = elapsedAt
+    }
 }
 
 /// Transport commands Music Assistant takes at `player_queues/<command>` (with `queue_id`)
@@ -74,7 +108,67 @@ public enum MassRules {
     static func summary(_ player: JSONValue) -> MassPlayer {
         let id = player["player_id"].stringValue ?? ""
         let name = player["display_name"].stringValue ?? player["name"].stringValue ?? id
-        return MassPlayer(id: String(id.prefix(200)), name: String(name.prefix(80)), state: state(player))
+        return MassPlayer(id: String(id.prefix(200)), name: String(name.prefix(80)), state: state(player),
+                          media: media(player))
+    }
+
+    /// The player's `current_media`, or nil when it has no title. The image URL only when it
+    /// is http(s).
+    public static func media(_ player: JSONValue) -> MassMedia? {
+        let media = player["current_media"]
+        func text(_ key: String) -> String? {
+            guard let value = media[key].stringValue, !value.isEmpty else { return nil }
+            return String(value.prefix(300))
+        }
+        guard let title = text("title") else { return nil }
+        let image = media["image_url"].stringValue.flatMap { $0.count <= 2000 ? URL(string: $0) : nil }
+        let safe = image.flatMap { ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil }
+        // current_media's elapsed time counts from the track's start. The player's own counts
+        // from the AirPlay stream's, which MA restarts on a resume or a seek, so it is not used.
+        let seconds = { (key: String) -> Double? in media[key].doubleValue.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } }
+        let duration = seconds("duration").map { Int(($0 * 1000).rounded()) } ?? 0
+        return MassMedia(title: title, artist: text("artist"), album: text("album"), imageURL: safe,
+                         durationMs: min(duration, 24 * 3_600_000),
+                         elapsedMs: seconds("elapsed_time").map { Int(($0 * 1000).rounded()) },
+                         elapsedAt: seconds("elapsed_time_last_updated").map { Date(timeIntervalSince1970: $0) })
+    }
+
+    /// Where MA's player is in `media` at `now`, in ms; nil when MA gives no elapsed time.
+    /// Runs on from `elapsedAt` only while `state` is "playing", and only for a stamp from
+    /// 0–10 minutes ago: anything else is another clock, and the stamp is taken as `now`.
+    public static func positionMs(_ media: MassMedia, state: String, now: Date) -> Int? {
+        guard var ms = media.elapsedMs else { return nil }
+        if state == "playing", let at = media.elapsedAt {
+            let run = now.timeIntervalSince(at)
+            if run >= 0, run <= 600 { ms += Int((run * 1000).rounded()) }
+        }
+        return media.durationMs > 0 ? min(ms, media.durationMs) : ms
+    }
+
+    /// The speaker has no real metadata: nothing, or only a title, which over AirPlay is then
+    /// the sending program's name (MA's "cliairplay", docs/api/senders.md S4).
+    public static func isPlaceholder(_ nowPlaying: NowPlaying) -> Bool {
+        let blank = { (s: String?) in (s ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+        return blank(nowPlaying.title) || (blank(nowPlaying.artist) && blank(nowPlaying.album))
+    }
+
+    /// The speaker's track with what MA knows added, for the card. Over MA's AirPlay stream the
+    /// speaker often has no cover: MA's is used when the titles are the same. While MA plays
+    /// (`senderPlaying`) and the speaker has only a placeholder, MA's track replaces it.
+    public static func fill(_ nowPlaying: NowPlaying, with media: MassMedia?, senderPlaying: Bool) -> NowPlaying {
+        guard let media else { return nowPlaying }
+        var filled = nowPlaying
+        if isPlaceholder(nowPlaying) {
+            guard senderPlaying else { return nowPlaying }
+            filled.title = media.title
+            filled.artist = media.artist
+            filled.album = media.album
+        } else {
+            let same = { (s: String?) in (s ?? "").trimmingCharacters(in: .whitespaces).lowercased() }
+            guard same(nowPlaying.title) == same(media.title) else { return nowPlaying }
+        }
+        if filled.coverURL == nil { filled.coverURL = media.imageURL }
+        return filled
     }
 
     /// The player that is the speaker at `host`, matched by IP address. Several can match
@@ -164,7 +258,11 @@ public enum MassRules {
 
     /// Whether a transport command goes to Music Assistant instead of the speaker: a sender
     /// stream (see `isSenderStream`) while MA's player for the speaker plays or is paused.
-    public static func senderTakesTransport(source: PhysicalSource, nowPlaying: NowPlaying, senderState: String) -> Bool {
-        isSenderStream(source: source, nowPlaying: nowPlaying) && (senderState == "playing" || senderState == "paused")
+    /// `resumesIdle`: the caller holds a track MA paused. MA reports that pause as `idle`
+    /// (docs/api/senders.md M1), and an idle queue resumes on play_pause (M6).
+    public static func senderTakesTransport(source: PhysicalSource, nowPlaying: NowPlaying, senderState: String,
+                                            resumesIdle: Bool = false) -> Bool {
+        guard isSenderStream(source: source, nowPlaying: nowPlaying) else { return false }
+        return senderState == "playing" || senderState == "paused" || (resumesIdle && senderState == "idle")
     }
 }

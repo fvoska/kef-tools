@@ -81,26 +81,39 @@ struct NowPlayingView: View {
                 Spacer(minLength: 0)
             }
             if nowPlaying.durationMs > 0 {
-                let total = nowPlaying.durationMs
-                let elapsed = min(playback?.elapsedMs ?? store.playTimeMs, total)
-                ScrubberView(elapsedMs: elapsed, totalMs: total, enabled: playback?.canSeek == true,
-                             onSeek: { target in Task { await model.seek(toMs: target) } },
-                             draggingMs: $draggingMs)
-                HStack {
-                    let shown = min(draggingMs ?? elapsed, total)
-                    Button {
-                        countsDown.toggle()
-                    } label: {
-                        Text(countsDown ? "-" + Self.format(ms: total - shown) : Self.format(ms: shown))
+                if let playback, playback.elapsedRunsSince != nil {
+                    // A clock that is not pushed (Music Assistant's): redrawn each second.
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        progress(elapsed: playback.elapsedMs(at: context.date))
                     }
-                    .buttonStyle(.plain)
-                    .help(countsDown ? "Time remaining. Click to show elapsed time." : "Elapsed time. Click to show time remaining.")
-                    Spacer()
-                    Text(Self.format(ms: total))
+                } else {
+                    progress(elapsed: playback?.elapsedMs ?? store.playTimeMs)
                 }
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private func progress(elapsed rawElapsed: Int) -> some View {
+        let total = nowPlaying.durationMs
+        let elapsed = min(rawElapsed, total)
+        return VStack(alignment: .leading, spacing: 8) {
+            ScrubberView(elapsedMs: elapsed, totalMs: total, enabled: playback?.canSeek == true,
+                         onSeek: { target in Task { await model.seek(toMs: target) } },
+                         draggingMs: $draggingMs)
+            HStack {
+                let shown = min(draggingMs ?? elapsed, total)
+                Button {
+                    countsDown.toggle()
+                } label: {
+                    Text(countsDown ? "-" + Self.format(ms: total - shown) : Self.format(ms: shown))
+                }
+                .buttonStyle(.plain)
+                .help(countsDown ? "Time remaining. Click to show elapsed time." : "Elapsed time. Click to show time remaining.")
+                Spacer()
+                Text(Self.format(ms: total))
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(.secondary)
         }
     }
 
