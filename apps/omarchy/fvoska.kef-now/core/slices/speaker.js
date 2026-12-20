@@ -178,6 +178,10 @@ function reduce(slice, event) {
     return writeSent(slice, event)
   case E.SPEAKER_WRITE_DONE:
     return writeDone(slice, event)
+  case E.SPEAKER_VOLUME_REVERTED:
+    // As today's revertVolume: set at once; pending echoes are not checked.
+    var v = event.value || {}
+    return typeof v.i32_ === "number" ? set(slice, { volume: Math.round(v.i32_) }) : slice
   }
   return slice
 }

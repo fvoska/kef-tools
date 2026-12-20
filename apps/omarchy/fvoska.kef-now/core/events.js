@@ -30,6 +30,7 @@ var E = {
   UI_SOURCE_SELECT: "ui/sourceSelect",        // { raw }
   SPEAKER_WRITE_SENT: "speaker/writeSent",    // { generation, path, roles, value, trackEcho, at }
   SPEAKER_WRITE_DONE: "speaker/writeDone",    // { generation, path, roles, value, trackEcho, ok, status, text }
+  SPEAKER_VOLUME_REVERTED: "speaker/volumeReverted", // { generation, value } — read after a failed volume write; no echo check
   SPEAKER_SOURCE_COOLDOWN_ENDED: "speaker/sourceCooldownEnded",
   OSD_SHOWN: "osd/shown"                      // the effect gives the OSD the speaker's level now
 }

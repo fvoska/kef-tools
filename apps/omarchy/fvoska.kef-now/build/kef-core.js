@@ -9029,6 +9029,8 @@ var E;
         // { generation, path, roles, value, trackEcho, at }
         SPEAKER_WRITE_DONE: "speaker/writeDone",
         // { generation, path, roles, value, trackEcho, ok, status, text }
+        SPEAKER_VOLUME_REVERTED: "speaker/volumeReverted",
+        // { generation, value } — read after a failed volume write; no echo check
         SPEAKER_SOURCE_COOLDOWN_ENDED: "speaker/sourceCooldownEnded",
         OSD_SHOWN: "osd/shown"
         // the effect gives the OSD the speaker's level now
@@ -9346,7 +9348,7 @@ var c, v;
         });
       }
       function reduce2(slice, event) {
-var volume;
+var volume, v;
 
         switch (event.type) {
           case E.SPEAKER_CONNECTING:
@@ -9381,6 +9383,9 @@ var volume;
             return writeSent(slice, event);
           case E.SPEAKER_WRITE_DONE:
             return writeDone(slice, event);
+          case E.SPEAKER_VOLUME_REVERTED:
+            v = event.value || {};
+            return typeof v.i32_ === "number" ? set(slice, { volume: Math.round(v.i32_) }) : slice;
         }
         return slice;
       }
@@ -10091,7 +10096,7 @@ var generation;
               generation = pair[0].generation;
               return http.getData(ports, pair[1].settings.host, P.volume).pipe(Rx.mergeMap(function(res) {
                 if (!res.ok) return Rx.EMPTY;
-                return Rx.of({ type: E.SPEAKER_READ, generation, path: P.volume, value: Model.unwrap(res.json), at: ports.now() });
+                return Rx.of({ type: E.SPEAKER_VOLUME_REVERTED, generation, value: Model.unwrap(res.json) });
               }));
             })
           );

@@ -85,7 +85,8 @@ function writesEffect(event$, state$, ports, scheduler) {
       },
       VOLUME_GAP_MS, scheduler)
 
-    // A failed volume write of the current connection: show what the speaker has.
+    // A failed volume write of the current connection: show what the speaker
+    // has. Not a speaker/read: the value is the speaker's own, never an echo.
     var revert$ = event$.pipe(
       Rx.filter(function (e) { return e.type === E.SPEAKER_WRITE_DONE && !e.ok && e.path === P.volume }),
       Rx.withLatestFrom(state$),
@@ -94,7 +95,7 @@ function writesEffect(event$, state$, ports, scheduler) {
         var generation = pair[0].generation
         return http.getData(ports, pair[1].settings.host, P.volume).pipe(Rx.mergeMap(function (res) {
           if (!res.ok) return Rx.EMPTY
-          return Rx.of({ type: E.SPEAKER_READ, generation: generation, path: P.volume, value: Model.unwrap(res.json), at: ports.now() })
+          return Rx.of({ type: E.SPEAKER_VOLUME_REVERTED, generation: generation, value: Model.unwrap(res.json) })
         }))
       }))
 

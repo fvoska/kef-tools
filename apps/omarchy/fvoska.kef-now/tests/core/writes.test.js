@@ -134,6 +134,28 @@ test("a failed volume write: GET player:volume, the read value shows; lastError;
   assert.equal(t.speaker().volume, 30)
 })
 
+test("the read after a failed volume write is not taken for an echo of an earlier write", () => {
+  const t = setup()
+  t.dispatch({ type: E.UI_VOLUME_SET, value: 10 })
+  t.answer("i32_", ok(null))
+  t.run()
+  assert.equal(t.speaker().echoes[P.volume].length, 1, "the echo of 10 is still pending")
+  t.dispatch({ type: E.UI_VOLUME_SET, value: 13 })
+  t.answer("i32_", fail(500))
+  assert.equal(t.speaker().volume, 13)
+  t.answer("getData", ok({ type: "i32_", i32_: 10 }))
+  assert.equal(t.speaker().volume, 10, "the speaker's value shows, not the failed 13")
+  assert.equal(t.seen.filter((e) => e.type === E.SPEAKER_VOLUME_REVERTED).length, 1)
+})
+
+test("speaker/volumeReverted of an older connection, or without i32_, changes nothing", () => {
+  const s0 = initialState()
+  const st = Object.assign({}, s0, { speaker: Object.assign({}, s0.speaker, { generation: 2, connection: "connected", volume: 13 }) })
+  assert.equal(reduce(st, { type: E.SPEAKER_VOLUME_REVERTED, generation: 1, value: { type: "i32_", i32_: 10 } }), st)
+  assert.equal(reduce(st, { type: E.SPEAKER_VOLUME_REVERTED, generation: 2, value: null }), st)
+  assert.equal(reduce(st, { type: E.SPEAKER_VOLUME_REVERTED, generation: 2, value: { type: "i32_", i32_: 9.6 } }).speaker.volume, 10)
+})
+
 test("a failed volume read after a failed write changes nothing", () => {
   const t = setup()
   t.dispatch({ type: E.UI_VOLUME_SET, value: 40 })
