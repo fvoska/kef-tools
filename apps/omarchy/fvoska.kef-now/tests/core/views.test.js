@@ -261,7 +261,12 @@ test("card clock, cliamp: QML reads MPRIS", () => {
   assert.equal(sel.fromCliamp(s), true)
   const c = sel.cardView(s)
   assert.equal(c.clock.kind, "cliamp")
+  // The MPRIS position (QML reads it) goes in; it is held at the length.
   assert.equal(sel.clockPositionMs(c.clock, 5000), 0)
+  assert.equal(sel.clockPositionMs(c.clock, 5000, 400), 400)
+  assert.equal(sel.clockPositionMs(c.clock, 5000, 9000), 1000)
+  assert.equal(sel.clockPositionMs(c.clock, 5000, -5), 0)
+  assert.equal(sel.clockPositionMs(c.clock, 5000, NaN), 0)
   assert.deepEqual(c.headline, { text: "Cliamp Song" })
   assert.deepEqual(c.sourceLine, [{ text: "cliamp" }, { key: "source.usb", args: [] }])
 })
@@ -278,6 +283,16 @@ test("settings view: the token is never in a view, only whether it is set", () =
   assert.equal(JSON.stringify(ok).indexOf(TOKEN), -1)
   assert.equal(JSON.stringify(sel.views(airplay({ mass: true }))).indexOf(TOKEN), -1)
   assert.equal(sel.settingsView(airplay()).mass.tokenSet, false)
+})
+
+test("settings view: mass.anySet is a URL or a token", () => {
+  assert.equal(sel.settingsView(airplay()).mass.anySet, false)
+  assert.equal(sel.settingsView(airplay({ mass: true })).mass.anySet, true)
+  const urlOnly = reduce(airplay(), { type: E.UI_SETTINGS_CHANGED, patch: { mass: { url: MA_URL } } })
+  assert.equal(sel.settingsView(urlOnly).mass.tokenSet, false)
+  assert.equal(sel.settingsView(urlOnly).mass.anySet, true)
+  const tokenOnly = reduce(airplay(), { type: E.MASS_TOKEN_LOADED, token: TOKEN })
+  assert.equal(sel.settingsView(tokenOnly).mass.anySet, true)
 })
 
 test("settings view: Music Assistant and Roon status text and the dropdowns", () => {

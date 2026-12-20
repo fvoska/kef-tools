@@ -266,8 +266,9 @@ function clock(state, pb) {
 // Where the card's progress bar is at `nowMs`, in ms. The speaker pushes
 // playTime about once a second: between pushes it runs on (2 s at most)
 // while playing. The sender's clock runs on from its last stamp. For
-// "cliamp" QML reads the MPRIS position; this gives 0.
-function clockPositionMs(c, nowMs) {
+// "cliamp" QML reads the MPRIS position and gives it as `cliampMs`; it is
+// held at 0 … durationMs (0 when not given).
+function clockPositionMs(c, nowMs, cliampMs) {
   if (!c) return 0
   if (c.kind === "speaker") {
     var base = c.ms
@@ -277,6 +278,10 @@ function clockPositionMs(c, nowMs) {
   if (c.kind === "sender") {
     var at = c.ms < 0 ? -1 : c.ms + (c.playing && c.at > 0 ? Math.max(0, nowMs - c.at) : 0)
     return Math.max(0, Math.min(at, c.durationMs))
+  }
+  if (c.kind === "cliamp") {
+    var ms = Number(cliampMs)
+    return isFinite(ms) ? Math.max(0, Math.min(Math.round(ms), c.durationMs)) : 0
   }
   return 0
 }
@@ -435,6 +440,8 @@ function settingsView(state, env) {
     mass: {
       url: st.mass.url,
       tokenSet: m.token !== "",
+      // Something to remove: a URL or a token.
+      anySet: st.mass.url !== "" || m.token !== "",
       configured: massConfigured(state),
       status: m.status,
       statusText: massStatusText(state),

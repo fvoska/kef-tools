@@ -10112,8 +10112,8 @@ var base, from2, zone, player, pt;
         pt = state.speaker.playTime;
         return Object.assign({ kind: "speaker", ms: pt.ms, at: pt.at, playing: playing(state) }, base);
       }
-      function clockPositionMs(c, nowMs) {
-var base, at;
+      function clockPositionMs(c, nowMs, cliampMs) {
+var base, at, ms;
 
         if (!c) return 0;
         if (c.kind === "speaker") {
@@ -10124,6 +10124,10 @@ var base, at;
         if (c.kind === "sender") {
           at = c.ms < 0 ? -1 : c.ms + (c.playing && c.at > 0 ? Math.max(0, nowMs - c.at) : 0);
           return Math.max(0, Math.min(at, c.durationMs));
+        }
+        if (c.kind === "cliamp") {
+          ms = Number(cliampMs);
+          return isFinite(ms) ? Math.max(0, Math.min(Math.round(ms), c.durationMs)) : 0;
         }
         return 0;
       }
@@ -10315,6 +10319,8 @@ var st, m, zone, players, zones, e;
           mass: {
             url: st.mass.url,
             tokenSet: m.token !== "",
+            // Something to remove: a URL or a token.
+            anySet: st.mass.url !== "" || m.token !== "",
             configured: massConfigured(state),
             status: m.status,
             statusText: massStatusText(state),
