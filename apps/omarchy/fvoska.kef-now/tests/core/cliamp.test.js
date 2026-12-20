@@ -178,6 +178,18 @@ test("station effect: an answer after cliamp went away is dropped", () => {
   t.sub.unsubscribe()
 })
 
+test("station effect: a run that errors gives no station and a later trigger runs again", () => {
+  const t = station()
+  t.set(stateWith("usb", usb, true, {}))
+  t.ports.subjects.run[0].error(new Error("spawn failed"))
+  assert.deepEqual(t.out, [{ type: E.CLIAMP_STATION, name: "" }])
+  t.set(stateWith("usb", usb, true, { title: "Next" }))
+  assert.equal(t.runs().length, 2)
+  t.ports.subjects.run[1].next({ code: 0, stdout: radio })
+  assert.equal(t.out[t.out.length - 1].name, "Radio X")
+  t.sub.unsubscribe()
+})
+
 test("station effect: stdout is cut to 64 KiB before it is parsed", () => {
   const t = station()
   t.set(stateWith("usb", usb, true, {}))
