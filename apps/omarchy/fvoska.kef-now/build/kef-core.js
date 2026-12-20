@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_ui, require_reducer, require_settings2, require_selectors, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_ui, require_reducer, require_settings2, require_selectors, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9087,8 +9087,17 @@ var E;
         // { sec, at } — after a seek, so the bar does not snap back
         MASS_POSITION_SET: "mass/positionSet",
         // { ms, at } — after a seek, so the bar does not snap back
-        MASS_REFRESH_WANTED: "mass/refreshWanted"
+        MASS_REFRESH_WANTED: "mass/refreshWanted",
         // ask Music Assistant again now (before a transport command); no "checking" status
+        // The cover (effects/cover.js): fetched once, for the bar and the card.
+        COVER_LOADING: "cover/loading",
+        // { url } — a new cover is wanted
+        COVER_LOADED: "cover/loaded",
+        // { url, file } — file is what the views show (file://...)
+        COVER_FAILED: "cover/failed",
+        // { url, attempt } — attempt 1..3: a retry follows; 4: given up
+        COVER_CLEARED: "cover/cleared"
+        // no cover is wanted
       };
       module.exports = { E };
     }
@@ -9720,6 +9729,36 @@ var held;
     }
   });
 
+  // core/slices/cover.js
+  require_cover = __commonJS({
+    "core/slices/cover.js"(exports, module) {
+var E, LAST_ATTEMPT;
+
+      init_timers_inject();
+      E = require_events().E;
+      LAST_ATTEMPT = 4;
+      function initial() {
+        return { url: "", file: "", status: "none", attempt: 0 };
+      }
+      function reduce2(slice, event) {
+var last3;
+
+        if (event.type === E.COVER_LOADING)
+          return { url: String(event.url), file: "", status: "loading", attempt: 0 };
+        if (event.type === E.COVER_CLEARED)
+          return slice.status === "none" && slice.url === "" ? slice : initial();
+        if (event.type === E.COVER_LOADED && event.url === slice.url)
+          return { url: slice.url, file: String(event.file), status: "ready", attempt: slice.attempt };
+        if (event.type === E.COVER_FAILED && event.url === slice.url) {
+          last3 = event.attempt >= LAST_ATTEMPT;
+          return { url: slice.url, file: "", status: last3 ? "failed" : "loading", attempt: event.attempt };
+        }
+        return slice;
+      }
+      module.exports = { key: "cover", initial, reduce: reduce2 };
+    }
+  });
+
   // core/slices/ui.js
   require_ui = __commonJS({
     "core/slices/ui.js"(exports, module) {
@@ -9755,6 +9794,7 @@ var slices;
         require_mass(),
         require_roon(),
         require_sender(),
+        require_cover(),
         require_ui()
       ];
       function initialState() {
@@ -10013,7 +10053,16 @@ var c, np, any, timing, shown, common;
           durationMs: timing ? any.durationMs : np.durationMs
         }, common);
       }
+      function showsInputTile(state) {
+        return isPhysicalInput(state) && !fromCliamp(state);
+      }
+      function wantedCoverUrl(state) {
+        if (showsInputTile(state)) return "";
+        return String(playback(state).coverUrl || "");
+      }
       module.exports = {
+        showsInputTile,
+        wantedCoverUrl,
         connected,
         standby,
         acceptsVolumeWrites,
@@ -11455,6 +11504,117 @@ var s, to, target, verb, sent, failed, zone, p;
     }
   });
 
+  // core/effects/cover.js
+  require_cover2 = __commonJS({
+    "core/effects/cover.js"(exports, module) {
+var Rx, E, selectors, RETRY_DELAYS, TRIES, KEEP, PRUNE;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      selectors = require_selectors();
+      RETRY_DELAYS = [1e3, 2e3, 4e3];
+      TRIES = RETRY_DELAYS.length + 1;
+      KEEP = 20;
+      PRUNE = 'ls -1At "$1" | tail -n +' + (KEEP + 1) + ' | while IFS= read -r f; do rm -f -- "$1/$f"; done';
+      function hash(text) {
+var h, i, t;
+
+        h = 2166136261;
+        for (i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i) & 255;
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        t = h.toString(16);
+        while (t.length < 8) t = "0" + t;
+        return t;
+      }
+      function extension(url) {
+var path, m;
+
+        path = url.replace(/^[a-z]+:\/\/[^\/]*/i, "").replace(/[?#].*$/, "");
+        m = /\.([A-Za-z0-9]{1,5})$/.exec(path);
+        return m ? "." + m[1].toLowerCase() : ".img";
+      }
+      function run(ports, argv) {
+        return Rx.defer(function() {
+          return ports.run(argv, {});
+        }).pipe(
+          Rx.take(1),
+          Rx.defaultIfEmpty({ code: -1 }),
+          Rx.catchError(function() {
+            return Rx.of({ code: -1 });
+          })
+        );
+      }
+      function log(level, text) {
+        return { type: E.LOG_LINE, level, text };
+      }
+      function fetchCover(url, ports, scheduler) {
+var dir, name, final, tmp, loaded;
+
+        dir = String(ports.paths.cache) + "/kef-now/covers";
+        name = hash(url) + extension(url);
+        final = dir + "/" + name;
+        tmp = dir + "/." + hash(url) + ".part";
+        loaded = { type: E.COVER_LOADED, url, file: "file://" + final };
+        function download() {
+          return run(ports, ["test", "-s", final]).pipe(Rx.mergeMap(function(have) {
+            if (have.code === 0) return Rx.of({ ok: true, fresh: false });
+            return run(ports, ["mkdir", "-p", dir]).pipe(
+              Rx.mergeMap(function() {
+                return run(ports, ["curl", "-fsSL", "--max-time", "10", "--max-filesize", "8388608", "-o", tmp, "--", url]);
+              }),
+              Rx.mergeMap(function(got) {
+                if (got.code !== 0) return run(ports, ["rm", "-f", tmp]).pipe(Rx.map(function() {
+                  return { ok: false };
+                }));
+                return run(ports, ["mv", "-f", tmp, final]).pipe(Rx.map(function(moved) {
+                  return { ok: moved.code === 0, fresh: moved.code === 0 };
+                }));
+              })
+            );
+          }));
+        }
+        function attempt(n) {
+          return download().pipe(Rx.mergeMap(function(r) {
+var failed;
+
+            if (r.ok) {
+              return r.fresh ? Rx.concat(Rx.of(loaded), run(ports, ["sh", "-c", PRUNE, "kef-now", dir]).pipe(Rx.ignoreElements())) : Rx.of(loaded);
+            }
+            failed = { type: E.COVER_FAILED, url, attempt: n };
+            if (n >= TRIES)
+              return Rx.of(failed, log("warn", "bar cover, try " + n + " of " + TRIES + " failed; giving up until the cover changes"));
+            return Rx.concat(
+              Rx.of(failed, log("info", "bar cover, try " + n + " of " + TRIES + " failed")),
+              Rx.timer(RETRY_DELAYS[n - 1], scheduler).pipe(Rx.mergeMap(function() {
+                return attempt(n + 1);
+              }))
+            );
+          }));
+        }
+        return attempt(1);
+      }
+      function coverEffect(event$, state$, ports, scheduler) {
+        return state$.pipe(
+          Rx.map(selectors.wantedCoverUrl),
+          Rx.distinctUntilChanged(),
+          // Nothing wanted at the start: nothing to clear.
+          Rx.filter(function(url, i) {
+            return i > 0 || url !== "";
+          }),
+          Rx.switchMap(function(url) {
+            if (/^file:\/\//i.test(url)) return Rx.of({ type: E.COVER_LOADING, url }, { type: E.COVER_LOADED, url, file: url });
+            if (!/^https?:\/\//i.test(url)) return Rx.of({ type: E.COVER_CLEARED });
+            return Rx.concat(Rx.of({ type: E.COVER_LOADING, url }), fetchCover(url, ports, scheduler));
+          })
+        );
+      }
+      module.exports = { coverEffect };
+    }
+  });
+
   // core/store.js
   require_store = __commonJS({
     "core/store.js"(exports, module) {
@@ -11472,7 +11632,8 @@ var Rx, reducer, MAX_START_FAILURES, defaultEffects;
         require_cliamp2().cliampEffect,
         require_mass2().massEffect,
         require_roon2().roonEffect,
-        require_transport().transportEffect
+        require_transport().transportEffect,
+        require_cover2().coverEffect
       ];
       function createStore(ports, options) {
 var opts, scheduler, effects, viewsOf, state, events, queue2, draining, state$, event$, subscription;

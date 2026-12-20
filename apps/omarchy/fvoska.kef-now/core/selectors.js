@@ -163,7 +163,18 @@ function playback(state) {
   }, common)
 }
 
+// A wired input with nothing better to show: the input's tile, no cover.
+function showsInputTile(state) { return isPhysicalInput(state) && !fromCliamp(state) }
+
+// The cover to fetch: the shown track's, unless the input tile shows. Whether
+// the bar or the card shows it is a view rule.
+function wantedCoverUrl(state) {
+  if (showsInputTile(state)) return ""
+  return String(playback(state).coverUrl || "")
+}
+
 module.exports = {
+  showsInputTile: showsInputTile, wantedCoverUrl: wantedCoverUrl,
   connected: connected, standby: standby, acceptsVolumeWrites: acceptsVolumeWrites,
   origin: origin, fromCliamp: fromCliamp,
   isPhysicalInput: isPhysicalInput, playing: playing,

@@ -8,6 +8,7 @@ var slices = [
   require("./slices/mass.js"),
   require("./slices/roon.js"),
   require("./slices/sender.js"),
+  require("./slices/cover.js"),
   require("./slices/ui.js")
 ]
 

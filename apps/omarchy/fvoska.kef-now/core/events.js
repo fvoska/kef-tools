@@ -64,7 +64,12 @@ var E = {
   SENDER_MUTE_FAILED: "sender/muteFailed",    // { muted } — that mute failed: the old mute shows again
   ROON_POSITION_SET: "roon/positionSet",      // { sec, at } — after a seek, so the bar does not snap back
   MASS_POSITION_SET: "mass/positionSet",      // { ms, at } — after a seek, so the bar does not snap back
-  MASS_REFRESH_WANTED: "mass/refreshWanted"   // ask Music Assistant again now (before a transport command); no "checking" status
+  MASS_REFRESH_WANTED: "mass/refreshWanted",  // ask Music Assistant again now (before a transport command); no "checking" status
+  // The cover (effects/cover.js): fetched once, for the bar and the card.
+  COVER_LOADING: "cover/loading",             // { url } — a new cover is wanted
+  COVER_LOADED: "cover/loaded",               // { url, file } — file is what the views show (file://...)
+  COVER_FAILED: "cover/failed",               // { url, attempt } — attempt 1..3: a retry follows; 4: given up
+  COVER_CLEARED: "cover/cleared"              // no cover is wanted
 }
 
 module.exports = { E: E }

@@ -56,7 +56,7 @@ function fakePorts(overrides) {
   ports.warn = action("warn")
   ports.secretService = typeof o.secretService === "string" ? o.secretService : "kef-now"
   ports.paths = Object.assign({
-    config: "/cfg/kef-now", state: "/state/kef-now", cache: "/cache/kef-now",
+    config: "/cfg/kef-now", state: "/state/kef-now", cache: "/tmp/cache",
     roonHelper: "/plugin/bin/kef-now-roon", logPath: "/state/kef-now/kef-now.log"
   }, o.paths)
   return ports

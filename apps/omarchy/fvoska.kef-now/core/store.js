@@ -20,7 +20,8 @@ var defaultEffects = [
   require("./effects/cliamp.js").cliampEffect,
   require("./effects/mass.js").massEffect,
   require("./effects/roon.js").roonEffect,
-  require("./effects/transport.js").transportEffect
+  require("./effects/transport.js").transportEffect,
+  require("./effects/cover.js").coverEffect
 ]
 
 function createStore(ports, options) {
