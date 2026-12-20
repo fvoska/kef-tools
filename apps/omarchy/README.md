@@ -354,8 +354,8 @@ speaker is shown as plain text, and the card only loads `http(s)` cover URLs.
 
 ## Not ported (yet)
 
-- Roon zone metadata and seeking (`RoonKit`). The speaker API has no seek, so
-  the progress bar is read-only for the speaker's own sources (cliamp can seek).
+- Seeking on the speaker's own sources: the speaker API has no seek. The
+  sender (Roon, Music Assistant) or cliamp seeks instead.
 - Start at login: the shell starts the plugin with the session.
 
 ## Tests
