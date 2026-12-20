@@ -8,6 +8,14 @@ function acceptsVolumeWrites(state) { return connected(state) && !standby(state)
 function isPhysicalInput(state) { return Model.isPhysicalInput(state.speaker.nowPlaying) }
 function playing(state) { return !!state.speaker.nowPlaying && state.speaker.nowPlaying.state === "playing" }
 
+// Whose track the card shows: "cliamp" or "kef" (see Model.resolvePlayback).
+function origin(state) {
+  var c = state.cliamp
+  return Model.resolvePlayback(state.settings.cliamp, standby(state), state.speaker.source, state.speaker.nowPlaying,
+    { present: c.present, state: c.state, title: c.title })
+}
+function fromCliamp(state) { return origin(state) === "cliamp" && state.cliamp.present }
+
 // A volume limit of -1 is "no limit".
 function limitOrNull(v) { return v >= 0 ? v : null }
 function limitRange(state) {
@@ -42,6 +50,7 @@ function osdPayload(state) {
 
 module.exports = {
   connected: connected, standby: standby, acceptsVolumeWrites: acceptsVolumeWrites,
+  origin: origin, fromCliamp: fromCliamp,
   isPhysicalInput: isPhysicalInput, playing: playing,
   limitRange: limitRange, limitsActive: limitsActive, availableSources: availableSources, ledColor: ledColor,
   muteHeldBySource: muteHeldBySource, muteRoute: muteRoute, osdPayload: osdPayload

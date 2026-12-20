@@ -5,6 +5,7 @@
 // come from its events; a reply of an older connection gives none.
 var E = require("./events.js").E
 var Model = require("../Model.js")
+var selectors = require("./selectors.js")
 
 function trackText(speaker) {
   var np = (speaker && speaker.nowPlaying) || {}
@@ -67,6 +68,14 @@ function describe(prev, next, event) {
     var t = trackText(b)
     if (t !== trackText(a)) add("info", "now playing: " + (t || "(nothing)"))
     if (b.lastError !== pa.lastError && b.lastError) add("error", "shown in the card: " + b.lastError)
+  }
+  // Who the card shows, and cliamp's own state. Only when both states have
+  // all the slices (a partial state gives no line).
+  if (prev && next && prev.cliamp && next.cliamp && prev.speaker && next.speaker && prev.settings && next.settings) {
+    var oa = selectors.origin(prev)
+    var ob = selectors.origin(next)
+    if (oa !== ob) add("info", "showing: " + (ob === "cliamp" ? "cliamp" : "the speaker"))
+    if (prev.cliamp.state !== next.cliamp.state) add("info", "cliamp: " + (next.cliamp.state || "gone"))
   }
   // After the state's lines, as today: "mute: on", then "write …".
   writeLines(a, event, add)

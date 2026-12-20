@@ -32,6 +32,8 @@ var E = {
   SPEAKER_WRITE_DONE: "speaker/writeDone",    // { generation, path, roles, value, trackEcho, ok, status, text }
   SPEAKER_VOLUME_REVERTED: "speaker/volumeReverted", // { generation, value } — read after a failed volume write; no echo check
   SPEAKER_SOURCE_COOLDOWN_ENDED: "speaker/sourceCooldownEnded",
+  CLIAMP_CHANGED: "cliamp/changed",           // { snapshot } — the best cliamp MPRIS player, built in QML; present:false when none
+  CLIAMP_STATION: "cliamp/station",           // { name } — the radio station of the track ("" if none)
   OSD_SHOWN: "osd/shown"                      // the effect gives the OSD the speaker's level now
 }
 

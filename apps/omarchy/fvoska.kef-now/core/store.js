@@ -16,7 +16,8 @@ var defaultEffects = [
   require("./effects/settings.js").settingsEffect,
   require("./effects/log.js").logEffect,
   require("./effects/speaker.js").speakerEffect,
-  require("./effects/writes.js").writesEffect
+  require("./effects/writes.js").writesEffect,
+  require("./effects/cliamp.js").cliampEffect
 ]
 
 function createStore(ports, options) {

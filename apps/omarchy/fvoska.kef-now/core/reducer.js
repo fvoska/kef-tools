@@ -4,6 +4,7 @@
 var slices = [
   require("./slices/settings.js"),
   require("./slices/speaker.js"),
+  require("./slices/cliamp.js"),
   require("./slices/ui.js")
 ]
 
