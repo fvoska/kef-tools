@@ -6,8 +6,9 @@ var E = require("./events.js").E
 var reducer = require("./reducer.js")
 var createStore = require("./store.js").createStore
 var selectors = require("./selectors.js")
+var validate = require("./validate.js")
 
 module.exports = {
   createStore: createStore, E: E, reduce: reducer.reduce, initialState: reducer.initialState,
-  installTimers: timers.installTimers, Model: Model, Rx: Rx, selectors: selectors
+  installTimers: timers.installTimers, Model: Model, Rx: Rx, selectors: selectors, validate: validate
 }

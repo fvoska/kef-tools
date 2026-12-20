@@ -3,6 +3,7 @@
 // is the default when read, and left unchanged when patched.
 var Model = require("../../Model.js")
 var E = require("../events.js").E
+var validate = require("../validate.js")
 
 function initial() {
   return {
@@ -14,26 +15,16 @@ function initial() {
 }
 
 // Field rules: each gives the value to keep, or undefined if it is not valid.
-function host(v) {
-  if (typeof v !== "string") return undefined
-  var h = v.trim()
-  return h === "" || Model.isValidHost(h) ? h : undefined
-}
+// The typed fields: core/validate.js (null there is "not valid").
+function orUndefined(v) { return v === null ? undefined : v }
+function host(v) { return orUndefined(validate.host(v)) }
 function step(v) { return Model.clampStep(v === undefined ? Model.defaultStep : v) }
 function limit(v) { return typeof v === "number" && v >= 0 ? Math.round(v) : -1 }
 function onUnlessFalse(v) { return v !== false }
-function massUrl(v) {
-  if (typeof v !== "string") return undefined
-  var u = v.trim().replace(/\/+$/, "")
-  return u === "" || Model.isMassUrl(u) ? u : undefined
-}
+function massUrl(v) { return orUndefined(validate.massUrl(v)) }
 function id200(v) { return typeof v === "string" ? v.slice(0, 200) : undefined }
 function onIfTrue(v) { return v === true }
-function roonAddress(v) {
-  if (typeof v !== "string") return undefined
-  var a = v.trim()
-  return a === "" || Model.isRoonAddress(a) ? a : undefined
-}
+function roonAddress(v) { return orUndefined(validate.roonAddress(v)) }
 
 var rules = {
   host: host, volumeStep: step, limitMin: limit, limitMax: limit, cliamp: onUnlessFalse, barCover: onUnlessFalse,
@@ -95,11 +86,21 @@ function same(a, b) {
   return a.loaded === b.loaded && toFileText(a) === toFileText(b)
 }
 
-function reduce(slice, event) {
+// A limit typed or switched in the Settings window: the lowest stays under
+// the highest, both within the speaker's maximum (Model.editLimit).
+function editLimit(slice, event, state) {
+  if (event.which !== "min" && event.which !== "max") return slice
+  var r = Model.editLimit({ min: slice.limitMin, max: slice.limitMax }, event.which, event.value,
+    state ? state.speaker.maxVolume : 100)
+  return merge(slice, { limitMin: r.min, limitMax: r.max }, rules)
+}
+
+function reduce(slice, event, state) {
   var next = slice
   if (event.type === E.SETTINGS_READ) next = parse(event.text)
   else if (event.type === E.SETTINGS_MISSING) next = parse("")
   else if (event.type === E.UI_SETTINGS_CHANGED) next = merge(slice, event.patch, rules)
+  else if (event.type === E.UI_LIMIT_EDITED) next = editLimit(slice, event, state)
   return same(slice, next) ? slice : next
 }
 

@@ -433,7 +433,12 @@ function settingsView(state, env) {
     host: st.host,
     deviceName: state.speaker.deviceName,
     volumeStep: st.volumeStep,
-    limits: { min: st.limitMin, max: st.limitMax },
+    // The two limit fields: the lowest under the highest, both within the maximum.
+    limits: {
+      min: st.limitMin, max: st.limitMax,
+      minRange: { from: 0, to: st.limitMax >= 0 ? st.limitMax - 1 : state.speaker.maxVolume - 1 },
+      maxRange: { from: st.limitMin >= 0 ? st.limitMin + 1 : 1, to: state.speaker.maxVolume }
+    },
     maxVolume: state.speaker.maxVolume,
     cliamp: st.cliamp,
     barCover: st.barCover,

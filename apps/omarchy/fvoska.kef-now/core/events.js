@@ -5,6 +5,7 @@ var E = {
   SETTINGS_MISSING: "settings/missing",       // no settings.json yet
   SETTINGS_SAVED: "settings/saved",           // { ok }
   UI_SETTINGS_CHANGED: "ui/settingsChanged",  // { patch } — in the state's shape
+  UI_LIMIT_EDITED: "ui/limitEdited",          // { which, value } — which: min | max; value -1 turns that limit off
   UI_SETTINGS_OPEN: "ui/settingsOpen",
   UI_SETTINGS_CLOSE: "ui/settingsClose",
   LOG_LOADED: "log/loaded",                   // { text } — the log file of the last run, as read ("" if none)
@@ -23,7 +24,7 @@ var E = {
   SPEAKER_READ_FAILED: "speaker/readFailed",  // { generation, path, status, text }
   // Writes to the speaker (effects/writes.js). writeSent and writeDone carry
   // the generation of the connection they were sent on, as replies do.
-  UI_VOLUME_SET: "ui/volumeSet",              // { value } — shown at once, written coalesced
+  UI_VOLUME_SET: "ui/volumeSet",              // { value, withinLimits } — shown at once, written coalesced; withinLimits: the card slider, kept within the volume limits
   UI_VOLUME_STEP: "ui/volumeStep",            // { direction } — "up" | "down"; shows the OSD
   UI_MUTE_TOGGLE: "ui/muteToggle",            // { osd } — osd: true also shows the OSD (hotkey)
   UI_POWER: "ui/power",

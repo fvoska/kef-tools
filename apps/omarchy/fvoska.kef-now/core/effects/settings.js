@@ -10,7 +10,7 @@ var SAVE_DELAY_MS = 200
 function settingsEffect(event$, state$, ports, scheduler) {
   return event$.pipe(
     Rx.filter(function (e) {
-      return e.type === E.UI_SETTINGS_CHANGED || e.type === E.SETTINGS_MISSING || e.type === E.SETTINGS_READ
+      return e.type === E.UI_SETTINGS_CHANGED || e.type === E.UI_LIMIT_EDITED || e.type === E.SETTINGS_MISSING || e.type === E.SETTINGS_READ
     }),
     // Same as debounceTime(200), but a read cancels the wait.
     Rx.switchMap(function (e) {

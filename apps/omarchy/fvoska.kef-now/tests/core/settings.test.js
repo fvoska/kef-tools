@@ -221,3 +221,43 @@ test("ui/settingsOpen and ui/settingsClose set ui.settingsOpen", () => {
   st = reduce(st, { type: E.UI_SETTINGS_CLOSE })
   assert.equal(st.ui.settingsOpen, false)
 })
+
+// ------------------------------------------------------------ limits (Settings window)
+
+const withLimits = (min, max, maxVolume) => {
+  let s = reduce(initialState(), { type: E.SETTINGS_READ, text: JSON.stringify({ host: "kef.local", limitMin: min, limitMax: max }) })
+  if (maxVolume !== undefined) s = Object.assign({}, s, { speaker: Object.assign({}, s.speaker, { maxVolume: maxVolume }) })
+  return s
+}
+const edit = (s, which, value) => reduce(s, { type: E.UI_LIMIT_EDITED, which: which, value: value }).settings
+
+test("ui/limitEdited keeps the lowest under the highest and both within the speaker's maximum", () => {
+  const s = withLimits(10, 40, 80)
+  assert.deepEqual([edit(s, "min", 50).limitMin, edit(s, "min", 50).limitMax], [39, 40])
+  assert.deepEqual([edit(s, "max", 5).limitMin, edit(s, "max", 5).limitMax], [10, 11])
+  assert.equal(edit(withLimits(-1, -1, 80), "max", 95).limitMax, 80)
+  assert.equal(edit(s, "min", 12.4).limitMin, 12)
+})
+
+test("ui/limitEdited with -1 turns one limit off; an unknown limit changes nothing", () => {
+  const s = withLimits(10, 40, 80)
+  assert.deepEqual([edit(s, "min", -1).limitMin, edit(s, "min", -1).limitMax], [-1, 40])
+  assert.equal(reduce(s, { type: E.UI_LIMIT_EDITED, which: "mid", value: 3 }), s)
+})
+
+test("settingsView: the field ranges of the two limits", () => {
+  const sel = require("../../core/selectors.js")
+  assert.deepEqual(sel.settingsView(withLimits(10, 40, 80)).limits,
+    { min: 10, max: 40, minRange: { from: 0, to: 39 }, maxRange: { from: 11, to: 80 } })
+  assert.deepEqual(sel.settingsView(withLimits(-1, -1, 80)).limits,
+    { min: -1, max: -1, minRange: { from: 0, to: 79 }, maxRange: { from: 1, to: 80 } })
+})
+
+test("ui/limitEdited is saved as a UI change is", () => {
+  const { scheduler, ports, store } = setup()
+  store.dispatch({ type: E.SETTINGS_READ, text: '{"host":"kef.local"}' })
+  store.dispatch({ type: E.UI_LIMIT_EDITED, which: "max", value: 60 })
+  scheduler.flush()
+  assert.equal(savedTexts(ports).length, 1)
+  assert.equal(JSON.parse(savedTexts(ports)[0]).limitMax, 60)
+})

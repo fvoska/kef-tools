@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_ui, require_reducer, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_ui, require_reducer, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -8988,6 +8988,8 @@ var E;
         // { ok }
         UI_SETTINGS_CHANGED: "ui/settingsChanged",
         // { patch } — in the state's shape
+        UI_LIMIT_EDITED: "ui/limitEdited",
+        // { which, value } — which: min | max; value -1 turns that limit off
         UI_SETTINGS_OPEN: "ui/settingsOpen",
         UI_SETTINGS_CLOSE: "ui/settingsClose",
         LOG_LOADED: "log/loaded",
@@ -9017,7 +9019,7 @@ var E;
         // Writes to the speaker (effects/writes.js). writeSent and writeDone carry
         // the generation of the connection they were sent on, as replies do.
         UI_VOLUME_SET: "ui/volumeSet",
-        // { value } — shown at once, written coalesced
+        // { value, withinLimits } — shown at once, written coalesced; withinLimits: the card slider, kept within the volume limits
         UI_VOLUME_STEP: "ui/volumeStep",
         // { direction } — "up" | "down"; shows the OSD
         UI_MUTE_TOGGLE: "ui/muteToggle",
@@ -9103,14 +9105,47 @@ var E;
     }
   });
 
+  // core/validate.js
+  require_validate = __commonJS({
+    "core/validate.js"(exports, module) {
+var Model;
+
+      init_timers_inject();
+      Model = require_Model();
+      function host(v) {
+var h;
+
+        if (typeof v !== "string") return null;
+        h = v.trim();
+        return h === "" || Model.isValidHost(h) ? h : null;
+      }
+      function massUrl(v) {
+var u;
+
+        if (typeof v !== "string") return null;
+        u = v.trim().replace(/\/+$/, "");
+        return u === "" || Model.isMassUrl(u) ? u : null;
+      }
+      function roonAddress(v) {
+var a;
+
+        if (typeof v !== "string") return null;
+        a = v.trim();
+        return a === "" || Model.isRoonAddress(a) ? a : null;
+      }
+      module.exports = { host, massUrl, roonAddress };
+    }
+  });
+
   // core/slices/settings.js
   require_settings = __commonJS({
     "core/slices/settings.js"(exports, module) {
-var Model, E, rules;
+var Model, E, validate, rules;
 
       init_timers_inject();
       Model = require_Model();
       E = require_events().E;
+      validate = require_validate();
       function initial() {
         return {
           loaded: false,
@@ -9124,12 +9159,11 @@ var Model, E, rules;
           roon: { enabled: false, address: "", zone: "" }
         };
       }
+      function orUndefined(v) {
+        return v === null ? void 0 : v;
+      }
       function host(v) {
-var h;
-
-        if (typeof v !== "string") return void 0;
-        h = v.trim();
-        return h === "" || Model.isValidHost(h) ? h : void 0;
+        return orUndefined(validate.host(v));
       }
       function step(v) {
         return Model.clampStep(v === void 0 ? Model.defaultStep : v);
@@ -9141,11 +9175,7 @@ var h;
         return v !== false;
       }
       function massUrl(v) {
-var u;
-
-        if (typeof v !== "string") return void 0;
-        u = v.trim().replace(/\/+$/, "");
-        return u === "" || Model.isMassUrl(u) ? u : void 0;
+        return orUndefined(validate.massUrl(v));
       }
       function id200(v) {
         return typeof v === "string" ? v.slice(0, 200) : void 0;
@@ -9154,11 +9184,7 @@ var u;
         return v === true;
       }
       function roonAddress(v) {
-var a;
-
-        if (typeof v !== "string") return void 0;
-        a = v.trim();
-        return a === "" || Model.isRoonAddress(a) ? a : void 0;
+        return orUndefined(validate.roonAddress(v));
       }
       rules = {
         host,
@@ -9233,13 +9259,26 @@ var file;
       function same(a, b) {
         return a.loaded === b.loaded && toFileText(a) === toFileText(b);
       }
-      function reduce2(slice, event) {
+      function editLimit(slice, event, state) {
+var r;
+
+        if (event.which !== "min" && event.which !== "max") return slice;
+        r = Model.editLimit(
+          { min: slice.limitMin, max: slice.limitMax },
+          event.which,
+          event.value,
+          state ? state.speaker.maxVolume : 100
+        );
+        return merge3(slice, { limitMin: r.min, limitMax: r.max }, rules);
+      }
+      function reduce2(slice, event, state) {
 var next;
 
         next = slice;
         if (event.type === E.SETTINGS_READ) next = parse(event.text);
         else if (event.type === E.SETTINGS_MISSING) next = parse("");
         else if (event.type === E.UI_SETTINGS_CHANGED) next = merge3(slice, event.patch, rules);
+        else if (event.type === E.UI_LIMIT_EDITED) next = editLimit(slice, event, state);
         return same(slice, next) ? slice : next;
       }
       module.exports = { key: "settings", initial, reduce: reduce2, toFileText };
@@ -9292,6 +9331,19 @@ var n;
         n = Number(value);
         if (value === null || value === "" || !isFinite(n)) return null;
         return Math.min(Math.max(Math.round(n), 0), maxVolume);
+      }
+      function volumeFor(event, state) {
+var v, st;
+
+        v = clampVolume(event.value, state.speaker.maxVolume);
+        if (v === null || !event.withinLimits) return v;
+        st = state.settings;
+        return Model.clampToLimits(
+          v,
+          state.speaker.maxVolume,
+          st.limitMin >= 0 ? st.limitMin : null,
+          st.limitMax >= 0 ? st.limitMax : null
+        );
       }
       function startsCooldown(event) {
 var v;
@@ -9411,7 +9463,7 @@ var c, v;
           lastError: ""
         });
       }
-      function reduce2(slice, event) {
+      function reduce2(slice, event, state) {
 var volume, v;
 
         switch (event.type) {
@@ -9421,7 +9473,7 @@ var volume, v;
             return restart(slice, event.generation, "idle");
           case E.UI_VOLUME_SET:
             if (slice.connection !== "connected") return slice;
-            volume = clampVolume(event.value, slice.maxVolume);
+            volume = volumeFor(event, { speaker: slice, settings: state.settings });
             return volume === null ? slice : set(slice, { volume });
           case E.SPEAKER_SOURCE_COOLDOWN_ENDED:
             return set(slice, { switchingSource: false });
@@ -9466,6 +9518,7 @@ var volume, v;
         ECHO_TTL_MS,
         MAX_BACKOFF_S,
         clampVolume,
+        volumeFor,
         startsCooldown
       };
     }
@@ -10312,7 +10365,13 @@ var st, m, zone, players, zones, e;
           host: st.host,
           deviceName: state.speaker.deviceName,
           volumeStep: st.volumeStep,
-          limits: { min: st.limitMin, max: st.limitMax },
+          // The two limit fields: the lowest under the highest, both within the maximum.
+          limits: {
+            min: st.limitMin,
+            max: st.limitMax,
+            minRange: { from: 0, to: st.limitMax >= 0 ? st.limitMax - 1 : state.speaker.maxVolume - 1 },
+            maxRange: { from: st.limitMin >= 0 ? st.limitMin + 1 : 1, to: state.speaker.maxVolume }
+          },
           maxVolume: state.speaker.maxVolume,
           cliamp: st.cliamp,
           barCover: st.barCover,
@@ -10483,7 +10542,7 @@ var Rx, E, toFileText, SAVE_DELAY_MS;
       function settingsEffect(event$, state$, ports, scheduler) {
         return event$.pipe(
           Rx.filter(function(e) {
-            return e.type === E.UI_SETTINGS_CHANGED || e.type === E.SETTINGS_MISSING || e.type === E.SETTINGS_READ;
+            return e.type === E.UI_SETTINGS_CHANGED || e.type === E.UI_LIMIT_EDITED || e.type === E.SETTINGS_MISSING || e.type === E.SETTINGS_READ;
           }),
           // Same as debounceTime(200), but a read cancels the wait.
           Rx.switchMap(function(e) {
@@ -11069,7 +11128,7 @@ var volume$, revert$, step$, mute$, power$, select$, cooldown$, osd$;
           volume$ = coalesce(
             on(E.UI_VOLUME_SET).pipe(
               Rx.map(function(pair) {
-                return speakerSlice.clampVolume(pair[0].value, pair[1].speaker.maxVolume);
+                return speakerSlice.volumeFor(pair[0], pair[1]);
               }),
               Rx.filter(function(v) {
                 return v !== null;
@@ -12200,7 +12259,7 @@ var starting, failedWhileStarting;
   // core/index.js
   require_index = __commonJS({
     "core/index.js"(exports, module) {
-var Rx, timers2, Model, E, reducer, createStore, selectors;
+var Rx, timers2, Model, E, reducer, createStore, selectors, validate;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -12210,6 +12269,7 @@ var Rx, timers2, Model, E, reducer, createStore, selectors;
       reducer = require_reducer();
       createStore = require_store().createStore;
       selectors = require_selectors();
+      validate = require_validate();
       module.exports = {
         createStore,
         E,
@@ -12218,7 +12278,8 @@ var Rx, timers2, Model, E, reducer, createStore, selectors;
         installTimers: timers2.installTimers,
         Model,
         Rx,
-        selectors
+        selectors,
+        validate
       };
     }
   });

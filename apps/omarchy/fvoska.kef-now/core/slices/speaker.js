@@ -35,6 +35,16 @@ function clampVolume(value, maxVolume) {
   return Math.min(Math.max(Math.round(n), 0), maxVolume)
 }
 
+// The volume a ui/volumeSet asks for, or null. With withinLimits (the card's
+// slider) it also stays within the volume limits; IPC setVolume does not.
+function volumeFor(event, state) {
+  var v = clampVolume(event.value, state.speaker.maxVolume)
+  if (v === null || !event.withinLimits) return v
+  var st = state.settings
+  return Model.clampToLimits(v, state.speaker.maxVolume,
+    st.limitMin >= 0 ? st.limitMin : null, st.limitMax >= 0 ? st.limitMax : null)
+}
+
 // A successful write of a selectable input (not standby, which is power off)
 // holds the input row until speaker/sourceCooldownEnded.
 function startsCooldown(event) {
@@ -145,7 +155,7 @@ function restart(slice, generation, connection) {
   })
 }
 
-function reduce(slice, event) {
+function reduce(slice, event, state) {
   switch (event.type) {
   case E.SPEAKER_CONNECTING:
     return restart(slice, event.generation, "connecting")
@@ -153,7 +163,7 @@ function reduce(slice, event) {
     return restart(slice, event.generation, "idle")
   case E.UI_VOLUME_SET:
     if (slice.connection !== "connected") return slice
-    var volume = clampVolume(event.value, slice.maxVolume)
+    var volume = volumeFor(event, { speaker: slice, settings: state.settings })
     return volume === null ? slice : set(slice, { volume: volume })
   case E.SPEAKER_SOURCE_COOLDOWN_ENDED:
     return set(slice, { switchingSource: false })
@@ -195,5 +205,5 @@ function reduce(slice, event) {
 module.exports = {
   key: "speaker", initial: initial, reduce: reduce,
   ECHO_TTL_MS: ECHO_TTL_MS, MAX_BACKOFF_S: MAX_BACKOFF_S,
-  clampVolume: clampVolume, startsCooldown: startsCooldown
+  clampVolume: clampVolume, volumeFor: volumeFor, startsCooldown: startsCooldown
 }

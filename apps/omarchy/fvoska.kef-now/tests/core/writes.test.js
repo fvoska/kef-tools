@@ -81,6 +81,20 @@ test("volumeSet rounds, clamps at 0, and ignores a value that is not a number", 
   assert.equal(s.speaker.volume, 0)
 })
 
+test("volumeSet withinLimits (the card's slider) stays within the volume limits; without it, only 0 … maxVolume", () => {
+  const t = setup({ settings: { limitMin: 10, limitMax: 40 } })
+  t.dispatch({ type: E.UI_VOLUME_SET, value: 70, withinLimits: true })
+  assert.equal(t.speaker().volume, 40)
+  assert.equal(t.writes()[0].value.i32_, 40)
+  const low = reduce(t.store.getState(), { type: E.UI_VOLUME_SET, value: 3, withinLimits: true })
+  assert.equal(low.speaker.volume, 10)
+  // IPC setVolume: limits do not apply, as before.
+  const ipc = reduce(t.store.getState(), { type: E.UI_VOLUME_SET, value: 70 })
+  assert.equal(ipc.speaker.volume, 70)
+  const bad = reduce(t.store.getState(), { type: E.UI_VOLUME_SET, value: "loud", withinLimits: true })
+  assert.equal(bad, t.store.getState())
+})
+
 test("coalescing: 10, 11, 12, 13 within 50 ms while 10 is in flight → two writes, 10 then 13 after the reply + 100 ms", () => {
   const t = setup()
   t.dispatch({ type: E.UI_VOLUME_SET, value: 10 })

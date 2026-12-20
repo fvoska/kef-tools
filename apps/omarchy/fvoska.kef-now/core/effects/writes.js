@@ -78,7 +78,7 @@ function writesEffect(event$, state$, ports, scheduler) {
 
     var volume$ = coalesce(
       on(E.UI_VOLUME_SET).pipe(
-        Rx.map(function (pair) { return speakerSlice.clampVolume(pair[0].value, pair[1].speaker.maxVolume) }),
+        Rx.map(function (pair) { return speakerSlice.volumeFor(pair[0], pair[1]) }),
         Rx.filter(function (v) { return v !== null })),
       function (v) {
         return now(function (s) { return write(s, ports, P.volume, "value", Model.i32(v), true) })
