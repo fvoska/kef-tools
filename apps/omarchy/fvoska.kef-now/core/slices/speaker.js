@@ -1,7 +1,9 @@
 // The speaker slice: the connection to the speaker and what it last told us.
 // Each connection has a generation (from speaker/connecting or speaker/idle);
 // a reply whose generation is not the current one is from an older
-// connection and changes nothing.
+// connection and changes nothing. Our own writes (effects/writes.js) show at
+// once: the volume on ui/volumeSet, the mute when its write is sent; a failed
+// write puts the mute back, and a failed volume write is read again.
 var Model = require("../../Model.js")
 var E = require("../events.js").E
 
@@ -24,6 +26,67 @@ function set(slice, patch) {
     if (patch[k] !== slice[k]) return Object.assign({}, slice, patch)
   }
   return slice
+}
+
+// A volume to show and write: whole, 0 … maxVolume. null if not a number.
+function clampVolume(value, maxVolume) {
+  var n = Number(value)
+  if (value === null || value === "" || !isFinite(n)) return null
+  return Math.min(Math.max(Math.round(n), 0), maxVolume)
+}
+
+// A successful write of a selectable input (not standby, which is power off)
+// holds the input row until speaker/sourceCooldownEnded.
+function startsCooldown(event) {
+  var v = event.value || {}
+  return event.type === E.SPEAKER_WRITE_DONE && !!event.ok && event.path === Model.paths.physicalSource
+    && Model.isSelectableSource(v.kefPhysicalSource)
+}
+
+function trackEcho(event) { return !!event.trackEcho && event.roles === "value" }
+
+function addEcho(echoes, path, value, at) {
+  var out = Object.assign({}, echoes)
+  out[path] = (echoes[path] || []).concat([{ value: value, at: at }])
+  return out
+}
+
+// A write that failed sends no echo: its entry goes (the first that matches).
+function discardEcho(echoes, path, value) {
+  var pending = echoes[path]
+  if (!pending) return echoes
+  var index = -1
+  for (var i = 0; i < pending.length; i++) {
+    if (Model.sameValue(pending[i].value, value)) { index = i; break }
+  }
+  if (index < 0) return echoes
+  var out = Object.assign({}, echoes)
+  var rest = pending.slice(0, index).concat(pending.slice(index + 1))
+  if (rest.length === 0) delete out[path]
+  else out[path] = rest
+  return out
+}
+
+function writeSent(slice, event) {
+  var next = trackEcho(event)
+    ? Object.assign({}, slice, { echoes: addEcho(slice.echoes, event.path, event.value, event.at) })
+    : slice
+  var v = event.value || {}
+  if (event.path === Model.paths.mute && typeof v.bool_ === "boolean") next = set(next, { muted: v.bool_ })
+  return next
+}
+
+function writeDone(slice, event) {
+  if (event.ok) {
+    var patch = { lastError: "" }
+    if (startsCooldown(event)) patch.switchingSource = true
+    return set(slice, patch)
+  }
+  var next = trackEcho(event) ? set(slice, { echoes: discardEcho(slice.echoes, event.path, event.value) }) : slice
+  var failed = { lastError: "Write to " + event.path + " failed" + (event.status ? " (HTTP " + event.status + ")" : "") }
+  var v = event.value || {}
+  if (event.path === Model.paths.mute && typeof v.bool_ === "boolean") failed.muted = !v.bool_
+  return set(next, failed)
 }
 
 // Echoes of our own writes: echoes[path] is a list of { value, at }. A value
@@ -88,6 +151,12 @@ function reduce(slice, event) {
     return restart(slice, event.generation, "connecting")
   case E.SPEAKER_IDLE:
     return restart(slice, event.generation, "idle")
+  case E.UI_VOLUME_SET:
+    if (slice.connection !== "connected") return slice
+    var volume = clampVolume(event.value, slice.maxVolume)
+    return volume === null ? slice : set(slice, { volume: volume })
+  case E.SPEAKER_SOURCE_COOLDOWN_ENDED:
+    return set(slice, { switchingSource: false })
   }
   // The rest are replies: only those of the current connection count.
   if (event.generation !== slice.generation) return slice
@@ -105,11 +174,16 @@ function reduce(slice, event) {
     }, slice)
   case E.SPEAKER_READ:
     return applyValue(slice, event.path, event.value, event.at)
+  case E.SPEAKER_WRITE_SENT:
+    return writeSent(slice, event)
+  case E.SPEAKER_WRITE_DONE:
+    return writeDone(slice, event)
   }
   return slice
 }
 
 module.exports = {
   key: "speaker", initial: initial, reduce: reduce,
-  ECHO_TTL_MS: ECHO_TTL_MS, MAX_BACKOFF_S: MAX_BACKOFF_S
+  ECHO_TTL_MS: ECHO_TTL_MS, MAX_BACKOFF_S: MAX_BACKOFF_S,
+  clampVolume: clampVolume, startsCooldown: startsCooldown
 }

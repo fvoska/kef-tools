@@ -1,0 +1,33 @@
+// Requests to the speaker's HTTP API, shared by the connection (effects/
+// speaker.js) and the writes (effects/writes.js). A request always gives
+// exactly one reply: a failure (an error, no answer) is a reply that is not ok.
+var Rx = require("rxjs")
+
+var TIMEOUT_MS = 15000
+var NO_ANSWER = { ok: false, status: 0, json: null, text: "" }
+
+function reason(res) { return res.status ? "HTTP " + res.status : "no answer" }
+
+function request(ports, host, method, path, body) {
+  var req = { method: method, url: "http://" + host + ":80" + path, timeoutMs: TIMEOUT_MS }
+  if (body !== undefined) {
+    req.headers = { "Content-Type": "application/json" }
+    req.body = JSON.stringify(body)
+  }
+  return Rx.defer(function () { return ports.http(req) }).pipe(
+    Rx.take(1),
+    Rx.defaultIfEmpty(NO_ANSWER),
+    Rx.catchError(function (err) { return Rx.of({ ok: false, status: 0, json: null, text: String(err) }) }))
+}
+
+function getData(ports, host, path) {
+  return request(ports, host, "GET", "/api/getData?path=" + encodeURIComponent(path) + "&roles=value")
+}
+
+function setData(ports, host, path, roles, value) {
+  return request(ports, host, "POST", "/api/setData", { path: path, roles: roles, value: value })
+}
+
+module.exports = {
+  request: request, getData: getData, setData: setData, reason: reason, TIMEOUT_MS: TIMEOUT_MS
+}

@@ -4,6 +4,7 @@
 // The connection's own lines (connecting, connected, lost, a failed read)
 // come from its events; a reply of an older connection gives none.
 var E = require("./events.js").E
+var Model = require("../Model.js")
 
 function trackText(speaker) {
   var np = (speaker && speaker.nowPlaying) || {}
@@ -12,6 +13,21 @@ function trackText(speaker) {
 }
 
 function answer(status) { return status ? "HTTP " + status : "no answer" }
+
+// A write as the log shows it: "<path> <roles> <value as JSON>".
+function writeText(path, roles, value) { return path + " " + roles + " " + JSON.stringify(value) }
+
+// Lines about our own writes. Volume writes (many a second while a slider
+// moves) log only when they fail.
+function writeLines(a, event, add) {
+  var quiet = event.path === Model.paths.volume
+  var what = writeText(event.path, event.roles, event.value)
+  if (event.type === E.SPEAKER_WRITE_SENT && !quiet) add("info", "write " + what)
+  if (event.type !== E.SPEAKER_WRITE_DONE || !a || event.generation !== a.generation) return
+  var reply = answer(event.status) + (event.text ? " " + String(event.text).slice(0, 200) : "")
+  if (!event.ok) add("error", "write " + what + " failed: " + reply)
+  else if (!quiet) add("info", "  -> " + reply)
+}
 
 // Lines about the connection itself, from its events. `before` is true for
 // the lines that come before the state's own lines.
@@ -52,6 +68,8 @@ function describe(prev, next, event) {
     if (t !== trackText(a)) add("info", "now playing: " + (t || "(nothing)"))
     if (b.lastError !== pa.lastError && b.lastError) add("error", "shown in the card: " + b.lastError)
   }
+  // After the state's lines, as today: "mute: on", then "write …".
+  writeLines(a, event, add)
 
   if ((event.type === E.SETTINGS_READ || event.type === E.SETTINGS_MISSING) && next && next.settings) {
     var s = next.settings
@@ -65,4 +83,4 @@ function describe(prev, next, event) {
   return out
 }
 
-module.exports = { describe: describe }
+module.exports = { describe: describe, writeText: writeText }

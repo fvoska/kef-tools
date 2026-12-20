@@ -20,7 +20,18 @@ var E = {
   SPEAKER_LOST: "speaker/lost",               // { generation, reason, stage, text } — stage: subscribe | poll
   SPEAKER_POLLED: "speaker/polled",           // { generation, items: [{ path, value }], at } — at most 200 items
   SPEAKER_READ: "speaker/read",               // { generation, path, value, at } — a getData reply
-  SPEAKER_READ_FAILED: "speaker/readFailed"   // { generation, path, status, text }
+  SPEAKER_READ_FAILED: "speaker/readFailed",  // { generation, path, status, text }
+  // Writes to the speaker (effects/writes.js). writeSent and writeDone carry
+  // the generation of the connection they were sent on, as replies do.
+  UI_VOLUME_SET: "ui/volumeSet",              // { value } — shown at once, written coalesced
+  UI_VOLUME_STEP: "ui/volumeStep",            // { direction } — "up" | "down"; shows the OSD
+  UI_MUTE_TOGGLE: "ui/muteToggle",            // { osd } — osd: true also shows the OSD (hotkey)
+  UI_POWER: "ui/power",
+  UI_SOURCE_SELECT: "ui/sourceSelect",        // { raw }
+  SPEAKER_WRITE_SENT: "speaker/writeSent",    // { generation, path, roles, value, trackEcho, at }
+  SPEAKER_WRITE_DONE: "speaker/writeDone",    // { generation, path, roles, value, trackEcho, ok, status, text }
+  SPEAKER_SOURCE_COOLDOWN_ENDED: "speaker/sourceCooldownEnded",
+  OSD_SHOWN: "osd/shown"                      // the effect gives the OSD the speaker's level now
 }
 
 module.exports = { E: E }

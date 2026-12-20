@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_ui, require_reducer, require_settings2, require_describe, require_log, require_speaker2, require_store, require_selectors, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_ui, require_reducer, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_selectors, require_writes, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9012,8 +9012,26 @@ var E;
         // { generation, items: [{ path, value }], at } — at most 200 items
         SPEAKER_READ: "speaker/read",
         // { generation, path, value, at } — a getData reply
-        SPEAKER_READ_FAILED: "speaker/readFailed"
+        SPEAKER_READ_FAILED: "speaker/readFailed",
         // { generation, path, status, text }
+        // Writes to the speaker (effects/writes.js). writeSent and writeDone carry
+        // the generation of the connection they were sent on, as replies do.
+        UI_VOLUME_SET: "ui/volumeSet",
+        // { value } — shown at once, written coalesced
+        UI_VOLUME_STEP: "ui/volumeStep",
+        // { direction } — "up" | "down"; shows the OSD
+        UI_MUTE_TOGGLE: "ui/muteToggle",
+        // { osd } — osd: true also shows the OSD (hotkey)
+        UI_POWER: "ui/power",
+        UI_SOURCE_SELECT: "ui/sourceSelect",
+        // { raw }
+        SPEAKER_WRITE_SENT: "speaker/writeSent",
+        // { generation, path, roles, value, trackEcho, at }
+        SPEAKER_WRITE_DONE: "speaker/writeDone",
+        // { generation, path, roles, value, trackEcho, ok, status, text }
+        SPEAKER_SOURCE_COOLDOWN_ENDED: "speaker/sourceCooldownEnded",
+        OSD_SHOWN: "osd/shown"
+        // the effect gives the OSD the speaker's level now
       };
       module.exports = { E };
     }
@@ -9202,6 +9220,70 @@ var k;
         }
         return slice;
       }
+      function clampVolume(value, maxVolume) {
+var n;
+
+        n = Number(value);
+        if (value === null || value === "" || !isFinite(n)) return null;
+        return Math.min(Math.max(Math.round(n), 0), maxVolume);
+      }
+      function startsCooldown(event) {
+var v;
+
+        v = event.value || {};
+        return event.type === E.SPEAKER_WRITE_DONE && !!event.ok && event.path === Model.paths.physicalSource && Model.isSelectableSource(v.kefPhysicalSource);
+      }
+      function trackEcho(event) {
+        return !!event.trackEcho && event.roles === "value";
+      }
+      function addEcho(echoes, path, value, at) {
+var out;
+
+        out = Object.assign({}, echoes);
+        out[path] = (echoes[path] || []).concat([{ value, at }]);
+        return out;
+      }
+      function discardEcho(echoes, path, value) {
+var pending, index, i, out, rest;
+
+        pending = echoes[path];
+        if (!pending) return echoes;
+        index = -1;
+        for (i = 0; i < pending.length; i++) {
+          if (Model.sameValue(pending[i].value, value)) {
+            index = i;
+            break;
+          }
+        }
+        if (index < 0) return echoes;
+        out = Object.assign({}, echoes);
+        rest = pending.slice(0, index).concat(pending.slice(index + 1));
+        if (rest.length === 0) delete out[path];
+        else out[path] = rest;
+        return out;
+      }
+      function writeSent(slice, event) {
+var next, v;
+
+        next = trackEcho(event) ? Object.assign({}, slice, { echoes: addEcho(slice.echoes, event.path, event.value, event.at) }) : slice;
+        v = event.value || {};
+        if (event.path === Model.paths.mute && typeof v.bool_ === "boolean") next = set(next, { muted: v.bool_ });
+        return next;
+      }
+      function writeDone(slice, event) {
+var patch, next, failed, v;
+
+        if (event.ok) {
+          patch = { lastError: "" };
+          if (startsCooldown(event)) patch.switchingSource = true;
+          return set(slice, patch);
+        }
+        next = trackEcho(event) ? set(slice, { echoes: discardEcho(slice.echoes, event.path, event.value) }) : slice;
+        failed = { lastError: "Write to " + event.path + " failed" + (event.status ? " (HTTP " + event.status + ")" : "") };
+        v = event.value || {};
+        if (event.path === Model.paths.mute && typeof v.bool_ === "boolean") failed.muted = !v.bool_;
+        return set(next, failed);
+      }
       function consumeEcho(echoes, path, value, at) {
 var pending, index, i, out;
 
@@ -9264,11 +9346,19 @@ var c, v;
         });
       }
       function reduce2(slice, event) {
+var volume;
+
         switch (event.type) {
           case E.SPEAKER_CONNECTING:
             return restart(slice, event.generation, "connecting");
           case E.SPEAKER_IDLE:
             return restart(slice, event.generation, "idle");
+          case E.UI_VOLUME_SET:
+            if (slice.connection !== "connected") return slice;
+            volume = clampVolume(event.value, slice.maxVolume);
+            return volume === null ? slice : set(slice, { volume });
+          case E.SPEAKER_SOURCE_COOLDOWN_ENDED:
+            return set(slice, { switchingSource: false });
         }
         if (event.generation !== slice.generation) return slice;
         switch (event.type) {
@@ -9287,6 +9377,10 @@ var c, v;
             }, slice);
           case E.SPEAKER_READ:
             return applyValue(slice, event.path, event.value, event.at);
+          case E.SPEAKER_WRITE_SENT:
+            return writeSent(slice, event);
+          case E.SPEAKER_WRITE_DONE:
+            return writeDone(slice, event);
         }
         return slice;
       }
@@ -9295,7 +9389,9 @@ var c, v;
         initial,
         reduce: reduce2,
         ECHO_TTL_MS,
-        MAX_BACKOFF_S
+        MAX_BACKOFF_S,
+        clampVolume,
+        startsCooldown
       };
     }
   });
@@ -9404,10 +9500,11 @@ var Rx, E, toFileText, SAVE_DELAY_MS;
   // core/describe.js
   require_describe = __commonJS({
     "core/describe.js"(exports, module) {
-var E;
+var E, Model;
 
       init_timers_inject();
       E = require_events().E;
+      Model = require_Model();
       function trackText(speaker) {
 var np;
 
@@ -9418,6 +9515,20 @@ var np;
       }
       function answer(status) {
         return status ? "HTTP " + status : "no answer";
+      }
+      function writeText(path, roles, value) {
+        return path + " " + roles + " " + JSON.stringify(value);
+      }
+      function writeLines(a, event, add) {
+var quiet, what, reply;
+
+        quiet = event.path === Model.paths.volume;
+        what = writeText(event.path, event.roles, event.value);
+        if (event.type === E.SPEAKER_WRITE_SENT && !quiet) add("info", "write " + what);
+        if (event.type !== E.SPEAKER_WRITE_DONE || !a || event.generation !== a.generation) return;
+        reply = answer(event.status) + (event.text ? " " + String(event.text).slice(0, 200) : "");
+        if (!event.ok) add("error", "write " + what + " failed: " + reply);
+        else if (!quiet) add("info", "  -> " + reply);
       }
       function connectionLines(a, next, event, before, add) {
 var current;
@@ -9458,6 +9569,7 @@ var out, a, b, pa, t, s;
           if (t !== trackText(a)) add("info", "now playing: " + (t || "(nothing)"));
           if (b.lastError !== pa.lastError && b.lastError) add("error", "shown in the card: " + b.lastError);
         }
+        writeLines(a, event, add);
         if ((event.type === E.SETTINGS_READ || event.type === E.SETTINGS_MISSING) && next && next.settings) {
           s = next.settings;
           add("info", "settings: step " + s.volumeStep + ", limits " + s.limitMin + ".." + s.limitMax + ", cliamp " + (s.cliamp ? "on" : "off") + ", bar cover " + (s.barCover ? "on" : "off"));
@@ -9467,7 +9579,7 @@ var out, a, b, pa, t, s;
         connectionLines(a, next, event, false, add);
         return out;
       }
-      module.exports = { describe };
+      module.exports = { describe, writeText };
     }
   });
 
@@ -9616,45 +9728,72 @@ var out;
     }
   });
 
+  // core/speaker-http.js
+  require_speaker_http = __commonJS({
+    "core/speaker-http.js"(exports, module) {
+var Rx, TIMEOUT_MS, NO_ANSWER;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      TIMEOUT_MS = 15e3;
+      NO_ANSWER = { ok: false, status: 0, json: null, text: "" };
+      function reason(res) {
+        return res.status ? "HTTP " + res.status : "no answer";
+      }
+      function request(ports, host, method, path, body) {
+var req;
+
+        req = { method, url: "http://" + host + ":80" + path, timeoutMs: TIMEOUT_MS };
+        if (body !== void 0) {
+          req.headers = { "Content-Type": "application/json" };
+          req.body = JSON.stringify(body);
+        }
+        return Rx.defer(function() {
+          return ports.http(req);
+        }).pipe(
+          Rx.take(1),
+          Rx.defaultIfEmpty(NO_ANSWER),
+          Rx.catchError(function(err) {
+            return Rx.of({ ok: false, status: 0, json: null, text: String(err) });
+          })
+        );
+      }
+      function getData(ports, host, path) {
+        return request(ports, host, "GET", "/api/getData?path=" + encodeURIComponent(path) + "&roles=value");
+      }
+      function setData(ports, host, path, roles, value) {
+        return request(ports, host, "POST", "/api/setData", { path, roles, value });
+      }
+      module.exports = {
+        request,
+        getData,
+        setData,
+        reason,
+        TIMEOUT_MS
+      };
+    }
+  });
+
   // core/effects/speaker.js
   require_speaker2 = __commonJS({
     "core/effects/speaker.js"(exports, module) {
-var Rx, Model, E, MAX_BACKOFF_S, TIMEOUT_MS, POLL_TIMEOUT_S, MAX_POLL_ITEMS, NO_ANSWER;
+var Rx, Model, E, MAX_BACKOFF_S, http, reason, POLL_TIMEOUT_S, MAX_POLL_ITEMS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
       Model = require_Model();
       E = require_events().E;
       MAX_BACKOFF_S = require_speaker().MAX_BACKOFF_S;
-      TIMEOUT_MS = 15e3;
+      http = require_speaker_http();
+      reason = http.reason;
       POLL_TIMEOUT_S = 10;
       MAX_POLL_ITEMS = 200;
-      NO_ANSWER = { ok: false, status: 0, json: null, text: "" };
-      function reason(res) {
-        return res.status ? "HTTP " + res.status : "no answer";
-      }
       function connection(host, generation, ports, scheduler) {
-var base, backoff, steps;
+var backoff, steps;
 
-        base = "http://" + host + ":80";
         backoff = 1;
         function request(method, path, body) {
-var req;
-
-          req = { method, url: base + path, timeoutMs: TIMEOUT_MS };
-          if (body !== void 0) {
-            req.headers = { "Content-Type": "application/json" };
-            req.body = JSON.stringify(body);
-          }
-          return Rx.defer(function() {
-            return ports.http(req);
-          }).pipe(
-            Rx.take(1),
-            Rx.defaultIfEmpty(NO_ANSWER),
-            Rx.catchError(function(err) {
-              return Rx.of({ ok: false, status: 0, json: null, text: String(err) });
-            })
-          );
+          return http.request(ports, host, method, path, body);
         }
         function ev(event) {
           event.generation = generation;
@@ -9696,7 +9835,7 @@ var entries;
           },
           refresh: function() {
             return Rx.from(Model.subscribedPaths).pipe(Rx.mergeMap(function(path) {
-              return request("GET", "/api/getData?path=" + encodeURIComponent(path) + "&roles=value").pipe(
+              return http.getData(ports, host, path).pipe(
                 Rx.map(function(res) {
                   return res.ok ? ev({ type: E.SPEAKER_READ, path, value: Model.unwrap(res.json), at: ports.now() }) : ev({ type: E.SPEAKER_READ_FAILED, path, status: res.status, text: String(res.text || "") });
                 })
@@ -9758,7 +9897,271 @@ var generation, host;
           );
         });
       }
-      module.exports = { speakerEffect, TIMEOUT_MS };
+      module.exports = { speakerEffect, TIMEOUT_MS: http.TIMEOUT_MS };
+    }
+  });
+
+  // core/selectors.js
+  require_selectors = __commonJS({
+    "core/selectors.js"(exports, module) {
+var Model;
+
+      init_timers_inject();
+      Model = require_Model();
+      function connected(state) {
+        return state.speaker.connection === "connected";
+      }
+      function standby(state) {
+        return state.speaker.status === "standby";
+      }
+      function acceptsVolumeWrites(state) {
+        return connected(state) && !standby(state);
+      }
+      function isPhysicalInput(state) {
+        return Model.isPhysicalInput(state.speaker.nowPlaying);
+      }
+      function playing(state) {
+        return !!state.speaker.nowPlaying && state.speaker.nowPlaying.state === "playing";
+      }
+      function limitOrNull(v) {
+        return v >= 0 ? v : null;
+      }
+      function limitRange(state) {
+        return Model.limitRange(state.speaker.maxVolume, limitOrNull(state.settings.limitMin), limitOrNull(state.settings.limitMax));
+      }
+      function limitsActive(state) {
+        return state.settings.limitMin >= 0 || state.settings.limitMax >= 0;
+      }
+      function availableSources(state) {
+        return Model.availableSources(state.speaker.source);
+      }
+      function ledColor(state) {
+        return Model.ledColor(state.speaker.source, standby(state), state.speaker.nowPlaying.serviceID);
+      }
+      function muteHeldBySource(state) {
+        return Model.muteHeldBySource(state.speaker.muted, state.speaker.nowPlaying, "");
+      }
+      function muteRoute(state) {
+        if (muteHeldBySource(state)) return "none";
+        return "speaker";
+      }
+      function osdPayload(state) {
+var s;
+
+        s = state.speaker;
+        return s.muted ? { icon: "volume-muted", message: s.deviceName || "KEF", duration: "1200" } : { icon: "", value: String(s.volume), max: String(Math.max(1, s.maxVolume)), progressText: String(s.volume), duration: "1200" };
+      }
+      module.exports = {
+        connected,
+        standby,
+        acceptsVolumeWrites,
+        isPhysicalInput,
+        playing,
+        limitRange,
+        limitsActive,
+        availableSources,
+        ledColor,
+        muteHeldBySource,
+        muteRoute,
+        osdPayload
+      };
+    }
+  });
+
+  // core/effects/writes.js
+  require_writes = __commonJS({
+    "core/effects/writes.js"(exports, module) {
+var Rx, Model, E, sel, http, speakerSlice, writeText, VOLUME_GAP_MS, SOURCE_COOLDOWN_MS, P;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      Model = require_Model();
+      E = require_events().E;
+      sel = require_selectors();
+      http = require_speaker_http();
+      speakerSlice = require_speaker();
+      writeText = require_describe().writeText;
+      VOLUME_GAP_MS = 100;
+      SOURCE_COOLDOWN_MS = 2e3;
+      P = Model.paths;
+      function line(level, text) {
+        return { type: E.LOG_LINE, level, text };
+      }
+      function write(state, ports, path, roles, value, trackEcho) {
+var w;
+
+        if (!sel.connected(state)) return Rx.of(line("warn", "write skipped, not connected: " + writeText(path, roles, value)));
+        w = { generation: state.speaker.generation, path, roles, value, trackEcho: !!trackEcho };
+        return Rx.concat(
+          Rx.of(Object.assign({ type: E.SPEAKER_WRITE_SENT, at: ports.now() }, w)),
+          http.setData(ports, state.settings.host, path, roles, value).pipe(Rx.map(function(res) {
+            return Object.assign({ type: E.SPEAKER_WRITE_DONE, ok: !!res.ok, status: res.status || 0, text: String(res.text || "") }, w);
+          }))
+        );
+      }
+      function coalesce(values$, writeOne, gapMs, scheduler) {
+        return new Rx.Observable(function(out) {
+var waiting, value, running, closed, current, source;
+
+          waiting = false;
+          value = null;
+          running = false;
+          closed = false;
+          current = null;
+          function flush() {
+var v, sub;
+
+            if (!waiting || running || closed) return;
+            v = value;
+            waiting = false;
+            value = null;
+            running = true;
+            sub = Rx.concat(writeOne(v), Rx.timer(gapMs, scheduler).pipe(Rx.ignoreElements())).subscribe({
+              next: function(e) {
+                out.next(e);
+              },
+              error: function(err) {
+                out.error(err);
+              },
+              complete: function() {
+                running = false;
+                current = null;
+                flush();
+              }
+            });
+            if (running) current = sub;
+          }
+          source = values$.subscribe({
+            next: function(v) {
+              value = v;
+              waiting = true;
+              flush();
+            },
+            error: function(err) {
+              out.error(err);
+            }
+          });
+          return function() {
+            closed = true;
+            source.unsubscribe();
+            if (current) current.unsubscribe();
+          };
+        });
+      }
+      function writesEffect(event$, state$, ports, scheduler) {
+        return Rx.defer(function() {
+var volume$, revert$, step$, mute$, power$, select$, cooldown$, osd$;
+
+          function on(type) {
+            return event$.pipe(Rx.filter(function(e) {
+              return e.type === type;
+            }), Rx.withLatestFrom(state$));
+          }
+          function now(fn) {
+            return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
+          }
+          volume$ = coalesce(
+            on(E.UI_VOLUME_SET).pipe(
+              Rx.map(function(pair) {
+                return speakerSlice.clampVolume(pair[0].value, pair[1].speaker.maxVolume);
+              }),
+              Rx.filter(function(v) {
+                return v !== null;
+              })
+            ),
+            function(v) {
+              return now(function(s) {
+                return write(s, ports, P.volume, "value", Model.i32(v), true);
+              });
+            },
+            VOLUME_GAP_MS,
+            scheduler
+          );
+          revert$ = event$.pipe(
+            Rx.filter(function(e) {
+              return e.type === E.SPEAKER_WRITE_DONE && !e.ok && e.path === P.volume;
+            }),
+            Rx.withLatestFrom(state$),
+            Rx.filter(function(pair) {
+              return pair[0].generation === pair[1].speaker.generation;
+            }),
+            Rx.mergeMap(function(pair) {
+var generation;
+
+              generation = pair[0].generation;
+              return http.getData(ports, pair[1].settings.host, P.volume).pipe(Rx.mergeMap(function(res) {
+                if (!res.ok) return Rx.EMPTY;
+                return Rx.of({ type: E.SPEAKER_READ, generation, path: P.volume, value: Model.unwrap(res.json), at: ports.now() });
+              }));
+            })
+          );
+          step$ = on(E.UI_VOLUME_STEP).pipe(Rx.mergeMap(function(pair) {
+var s, target;
+
+            s = pair[1];
+            if (!sel.acceptsVolumeWrites(s)) return Rx.EMPTY;
+            target = Model.stepVolume(
+              s.speaker.volume,
+              pair[0].direction,
+              s.settings.volumeStep,
+              s.speaker.maxVolume,
+              s.settings.limitMin >= 0 ? s.settings.limitMin : null,
+              s.settings.limitMax >= 0 ? s.settings.limitMax : null
+            );
+            return Rx.of({ type: E.UI_VOLUME_SET, value: target }, { type: E.OSD_SHOWN });
+          }));
+          mute$ = on(E.UI_MUTE_TOGGLE).pipe(Rx.mergeMap(function(pair) {
+var s, out$;
+
+            s = pair[1];
+            if (sel.muteRoute(s) !== "speaker") return Rx.EMPTY;
+            out$ = write(s, ports, P.mute, "value", Model.boolEnvelope(!s.speaker.muted), true);
+            if (!pair[0].osd) return out$;
+            return out$.pipe(Rx.mergeMap(function(ev) {
+              return ev.type === E.SPEAKER_WRITE_SENT ? Rx.of(ev, { type: E.OSD_SHOWN }) : Rx.of(ev);
+            }));
+          }));
+          power$ = on(E.UI_POWER).pipe(Rx.mergeMap(function(pair) {
+var s, wake;
+
+            s = pair[1];
+            wake = sel.standby(s);
+            return Rx.concat(
+              Rx.of(line("info", "power: " + (wake ? "wake" : "standby"))),
+              wake ? write(s, ports, P.speakerStatus, "value", Model.statusEnvelope("powerOn"), false) : write(s, ports, P.physicalSource, "value", Model.sourceEnvelope("standby"), false)
+            );
+          }));
+          select$ = on(E.UI_SOURCE_SELECT).pipe(Rx.mergeMap(function(pair) {
+var raw, s;
+
+            raw = pair[0].raw;
+            s = pair[1];
+            if (raw === s.speaker.source && !sel.standby(s)) return Rx.EMPTY;
+            if (s.speaker.switchingSource || !Model.isSelectableSource(raw)) return Rx.EMPTY;
+            return Rx.concat(
+              Rx.of(line("info", "select input: " + raw)),
+              write(s, ports, P.physicalSource, "value", Model.sourceEnvelope(raw), false)
+            );
+          }));
+          cooldown$ = event$.pipe(
+            Rx.filter(speakerSlice.startsCooldown),
+            Rx.switchMap(function() {
+              return Rx.timer(SOURCE_COOLDOWN_MS, scheduler);
+            }),
+            Rx.map(function() {
+              return { type: E.SPEAKER_SOURCE_COOLDOWN_ENDED };
+            })
+          );
+          osd$ = on(E.OSD_SHOWN).pipe(
+            Rx.tap(function(pair) {
+              ports.osd(sel.osdPayload(pair[1]));
+            }),
+            Rx.ignoreElements()
+          );
+          return Rx.merge(volume$, revert$, step$, mute$, power$, select$, cooldown$, osd$);
+        });
+      }
+      module.exports = { writesEffect, VOLUME_GAP_MS, SOURCE_COOLDOWN_MS };
     }
   });
 
@@ -9774,7 +10177,8 @@ var Rx, reducer, MAX_START_FAILURES, defaultEffects;
       defaultEffects = [
         require_settings2().settingsEffect,
         require_log().logEffect,
-        require_speaker2().speakerEffect
+        require_speaker2().speakerEffect,
+        require_writes().writesEffect
       ];
       function createStore(ports, options) {
 var opts, scheduler, effects, viewsOf, state, events, queue2, draining, state$, event$, subscription;
@@ -9880,38 +10284,6 @@ var starting, failedWhileStarting;
         };
       }
       module.exports = { createStore, defaultEffects };
-    }
-  });
-
-  // core/selectors.js
-  require_selectors = __commonJS({
-    "core/selectors.js"(exports, module) {
-var Model;
-
-      init_timers_inject();
-      Model = require_Model();
-      function connected(state) {
-        return state.speaker.connection === "connected";
-      }
-      function standby(state) {
-        return state.speaker.status === "standby";
-      }
-      function acceptsVolumeWrites(state) {
-        return connected(state) && !standby(state);
-      }
-      function isPhysicalInput(state) {
-        return Model.isPhysicalInput(state.speaker.nowPlaying);
-      }
-      function playing(state) {
-        return !!state.speaker.nowPlaying && state.speaker.nowPlaying.state === "playing";
-      }
-      module.exports = {
-        connected,
-        standby,
-        acceptsVolumeWrites,
-        isPhysicalInput,
-        playing
-      };
     }
   });
 

@@ -15,7 +15,8 @@ var MAX_START_FAILURES = 3
 var defaultEffects = [
   require("./effects/settings.js").settingsEffect,
   require("./effects/log.js").logEffect,
-  require("./effects/speaker.js").speakerEffect
+  require("./effects/speaker.js").speakerEffect,
+  require("./effects/writes.js").writesEffect
 ]
 
 function createStore(ports, options) {

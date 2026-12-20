@@ -11,31 +11,16 @@ var Rx = require("rxjs")
 var Model = require("../../Model.js")
 var E = require("../events.js").E
 var MAX_BACKOFF_S = require("../slices/speaker.js").MAX_BACKOFF_S
+var http = require("../speaker-http.js")
+var reason = http.reason
 
-var TIMEOUT_MS = 15000
 var POLL_TIMEOUT_S = 10
 var MAX_POLL_ITEMS = 200
 
-var NO_ANSWER = { ok: false, status: 0, json: null, text: "" }
-
-function reason(res) { return res.status ? "HTTP " + res.status : "no answer" }
-
 function connection(host, generation, ports, scheduler) {
-  var base = "http://" + host + ":80"
   var backoff = 1
 
-  // One request; always one reply (a failure is a reply that is not ok).
-  function request(method, path, body) {
-    var req = { method: method, url: base + path, timeoutMs: TIMEOUT_MS }
-    if (body !== undefined) {
-      req.headers = { "Content-Type": "application/json" }
-      req.body = JSON.stringify(body)
-    }
-    return Rx.defer(function () { return ports.http(req) }).pipe(
-      Rx.take(1),
-      Rx.defaultIfEmpty(NO_ANSWER),
-      Rx.catchError(function (err) { return Rx.of({ ok: false, status: 0, json: null, text: String(err) }) }))
-  }
+  function request(method, path, body) { return http.request(ports, host, method, path, body) }
 
   function ev(event) { event.generation = generation; return { event: event } }
 
@@ -66,7 +51,7 @@ function connection(host, generation, ports, scheduler) {
     },
     refresh: function () {
       return Rx.from(Model.subscribedPaths).pipe(Rx.mergeMap(function (path) {
-        return request("GET", "/api/getData?path=" + encodeURIComponent(path) + "&roles=value").pipe(
+        return http.getData(ports, host, path).pipe(
           Rx.map(function (res) {
             return res.ok
               ? ev({ type: E.SPEAKER_READ, path: path, value: Model.unwrap(res.json), at: ports.now() })
@@ -117,4 +102,4 @@ function speakerEffect(event$, state$, ports, scheduler) {
   })
 }
 
-module.exports = { speakerEffect: speakerEffect, TIMEOUT_MS: TIMEOUT_MS }
+module.exports = { speakerEffect: speakerEffect, TIMEOUT_MS: http.TIMEOUT_MS }
