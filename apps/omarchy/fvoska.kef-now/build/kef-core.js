@@ -11550,20 +11550,20 @@ var path, m;
       function log(level, text) {
         return { type: E.LOG_LINE, level, text };
       }
-      function fetchCover(url, ports, scheduler) {
+      function fetchCover(url, ports, scheduler, nextId) {
 var dir, name, final, tmp, loaded;
 
         dir = String(ports.paths.cache) + "/kef-now/covers";
         name = hash(url) + extension(url);
         final = dir + "/" + name;
-        tmp = dir + "/." + hash(url) + ".part";
+        tmp = "";
         loaded = { type: E.COVER_LOADED, url, file: "file://" + final };
         function download() {
           return run(ports, ["test", "-s", final]).pipe(Rx.mergeMap(function(have) {
             if (have.code === 0) return Rx.of({ ok: true, fresh: false });
             return run(ports, ["mkdir", "-p", dir]).pipe(
               Rx.mergeMap(function() {
-                return run(ports, ["curl", "-fsSL", "--max-time", "10", "--max-filesize", "8388608", "-o", tmp, "--", url]);
+                return run(ports, ["curl", "-fsSL", "--globoff", "--proto", "=http,https", "--proto-redir", "=http,https", "--max-time", "10", "--max-filesize", "8388608", "-o", tmp, "--", url]);
               }),
               Rx.mergeMap(function(got) {
                 if (got.code !== 0) return run(ports, ["rm", "-f", tmp]).pipe(Rx.map(function() {
@@ -11577,6 +11577,7 @@ var dir, name, final, tmp, loaded;
           }));
         }
         function attempt(n) {
+          tmp = dir + "/." + hash(url) + "." + ports.now() + "." + nextId() + ".part";
           return download().pipe(Rx.mergeMap(function(r) {
 var failed;
 
@@ -11597,6 +11598,12 @@ var failed;
         return attempt(1);
       }
       function coverEffect(event$, state$, ports, scheduler) {
+var counter;
+
+        counter = 0;
+        function nextId() {
+          return ++counter;
+        }
         return state$.pipe(
           Rx.map(selectors.wantedCoverUrl),
           Rx.distinctUntilChanged(),
@@ -11607,7 +11614,7 @@ var failed;
           Rx.switchMap(function(url) {
             if (/^file:\/\//i.test(url)) return Rx.of({ type: E.COVER_LOADING, url }, { type: E.COVER_LOADED, url, file: url });
             if (!/^https?:\/\//i.test(url)) return Rx.of({ type: E.COVER_CLEARED });
-            return Rx.concat(Rx.of({ type: E.COVER_LOADING, url }), fetchCover(url, ports, scheduler));
+            return Rx.concat(Rx.of({ type: E.COVER_LOADING, url }), fetchCover(url, ports, scheduler, nextId));
           })
         );
       }

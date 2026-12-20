@@ -78,8 +78,8 @@ test("an http url is downloaded to a temp name, then moved; loaded; then pruned"
   t.answer("mkdir", 0)
   const curl = t.runs()[2]
   const tmp = curl[curl.indexOf("-o") + 1]
-  assert.match(tmp, /^\/tmp\/cache\/kef-now\/covers\/\.[0-9a-f]{8}\.part$/)
-  assert.deepEqual(curl, ["curl", "-fsSL", "--max-time", "10", "--max-filesize", "8388608", "-o", tmp, "--", A])
+  assert.match(tmp, /^\/tmp\/cache\/kef-now\/covers\/\.[0-9a-f]{8}\.\d+\.\d+\.part$/)
+  assert.deepEqual(curl, ["curl", "-fsSL", "--globoff", "--proto", "=http,https", "--proto-redir", "=http,https", "--max-time", "10", "--max-filesize", "8388608", "-o", tmp, "--", A])
   t.answer("curl", 0)
   assert.deepEqual(t.runs()[3], ["mv", "-f", tmp, final])
   assert.equal(t.cover().status, "loading")
@@ -183,4 +183,31 @@ test("nothing wanted: cleared", () => {
   t.answer("test", 0)
   t.want("")
   assert.deepEqual(t.cover(), { url: "", file: "", status: "none", attempt: 0 })
+})
+
+test("two tries for the same url write to different temp files (A, B, A)", () => {
+  const t = setup()
+  const tmpOf = (c) => c.args[0][c.args[0].indexOf("-o") + 1]
+  t.want(A)
+  t.answer("test", 1)
+  t.answer("mkdir", 0)
+  t.want(B)
+  t.want(A)
+  // The dropped tries of A and B stay open in the fake; answer the live one.
+  const live = (cmd) => t.ports.callsTo("run").filter((c) => c.args[0][0] === cmd && c.subject.observed).pop()
+  live("test").subject.next({ code: 1 })
+  live("mkdir").subject.next({ code: 0 })
+  const curls = t.ports.callsTo("run").filter((c) => c.args[0][0] === "curl")
+  assert.equal(curls.length, 2)
+  assert.equal(curls[0].subject.observed, false)
+  assert.notEqual(tmpOf(curls[0]), tmpOf(curls[1]))
+})
+
+test("a hostile wanted url is cleared and no run starts", () => {
+  for (const url of ["-o/etc/x", "-K/tmp/cfg", "ftp://x/a.jpg", "javascript:alert(1)", " https://x/a.jpg", "--config=/x"]) {
+    const t = setup()
+    t.want(url)
+    assert.equal(t.cover().status, "none", url)
+    assert.deepEqual(t.runs(), [], url)
+  }
 })
