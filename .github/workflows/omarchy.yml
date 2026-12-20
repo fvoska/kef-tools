@@ -1,6 +1,7 @@
 name: Omarchy plugin
 
-# The plugin has no build: the shell loads its QML and JavaScript as they are.
+# The shell loads the plugin's QML and JavaScript as they are; the one generated
+# file, build/kef-core.js, is committed and checked here.
 # These checks are what stands between a push and users' bars.
 
 on:
@@ -37,8 +38,17 @@ jobs:
         with:
           node-version: 22
 
-      - name: Logic tests (Model.js) and the Roon helper (Python)
+      - name: Install build tools (RxJS, esbuild, acorn)
+        run: npm ci --no-audit --no-fund
+        working-directory: apps/omarchy
+
+      - name: Logic tests (node) and the Roon helper (Python)
         run: make omarchy-test
+
+      - name: The committed bundle is current
+        run: |
+          make omarchy-bundle
+          git diff --exit-code -- "$PLUGIN/build/" || { echo "::error::bundle is stale: run make omarchy-bundle"; exit 1; }
 
       - name: Manifest (omarchy plugin validate)
         run: |

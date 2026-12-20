@@ -16,3 +16,4 @@ docs/capture/flows/
 # Swift package build output for apps/macos
 apps/macos/.build/
 apps/macos/build/
+apps/omarchy/node_modules/
