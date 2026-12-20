@@ -40,9 +40,15 @@ function logEffect(event$, state$, ports, scheduler) {
     var actions$ = Rx.merge(states$, events$).pipe(
       Rx.mergeMap(function (item) {
         if (item.state) {
-          track.prev = track.cur
+          // The first state (the replay on subscribe) has no before: it is its own.
+          if (track.cur === null) {
+            track.prev = item.state
+            track.moved = false
+          } else {
+            track.prev = track.cur
+            track.moved = true
+          }
           track.cur = item.state
-          track.moved = true
           return Rx.EMPTY
         }
         var e = item.event

@@ -9341,9 +9341,14 @@ var track, states$, events$, actions$, buffer$, requests$;
 var e, prev, acts;
 
               if (item.state) {
-                track.prev = track.cur;
+                if (track.cur === null) {
+                  track.prev = item.state;
+                  track.moved = false;
+                } else {
+                  track.prev = track.cur;
+                  track.moved = true;
+                }
                 track.cur = item.state;
-                track.moved = true;
                 return Rx.EMPTY;
               }
               e = item.event;

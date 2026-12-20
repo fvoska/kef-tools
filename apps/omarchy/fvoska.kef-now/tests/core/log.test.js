@@ -195,3 +195,20 @@ test("events through the store give today's lines (describe is wired in)", () =>
   assert.equal(lines.length, 2)
   assert.ok(lines[0].endsWith("info  settings: step 4, limits -1..-1, cliamp on, bar cover on"))
 })
+
+test("the first event logs no speaker lines from the initial state (no state change yet)", () => {
+  const reducer = require("../../core/reducer.js")
+  const stub = { key: "speaker", initial: () => speaker({ connection: "idle", source: "unknown" }), reduce: (slice) => slice }
+  reducer.slices.push(stub)
+  try {
+    const { scheduler, store, saves } = setup({ saveLog: () => of(true) })
+    store.dispatch({ type: E.LOG_LOADED, text: "" })
+    store.dispatch({ type: E.LOG_LINE, level: "info", text: "marker" })
+    scheduler.flush()
+    const text = saves()[0]
+    assert.match(text, /marker/)
+    assert.doesNotMatch(text, /connection:|input:|status:|mute:/)
+  } finally {
+    reducer.slices.pop()
+  }
+})
