@@ -13,7 +13,8 @@ var reducer = require("./reducer.js")
 var MAX_START_FAILURES = 3
 
 var defaultEffects = [
-  require("./effects/settings.js").settingsEffect
+  require("./effects/settings.js").settingsEffect,
+  require("./effects/log.js").logEffect
 ]
 
 function createStore(ports, options) {

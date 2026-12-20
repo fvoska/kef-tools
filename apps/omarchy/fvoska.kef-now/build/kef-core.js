@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_ui, require_reducer, require_settings2, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_ui, require_reducer, require_settings2, require_describe, require_log, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -8989,7 +8989,15 @@ var E;
         UI_SETTINGS_CHANGED: "ui/settingsChanged",
         // { patch } — in the state's shape
         UI_SETTINGS_OPEN: "ui/settingsOpen",
-        UI_SETTINGS_CLOSE: "ui/settingsClose"
+        UI_SETTINGS_CLOSE: "ui/settingsClose",
+        LOG_LOADED: "log/loaded",
+        // { text } — the log file of the last run, as read ("" if none)
+        LOG_LINE: "log/line",
+        // { level, text } — level: info | warn | error
+        LOG_SAVED: "log/saved",
+        // { ok }
+        UI_OPEN_LOG: "ui/openLog",
+        UI_COPY_LOG: "ui/copyLog"
       };
       module.exports = { E };
     }
@@ -9238,6 +9246,191 @@ var Rx, E, toFileText, SAVE_DELAY_MS;
     }
   });
 
+  // core/describe.js
+  require_describe = __commonJS({
+    "core/describe.js"(exports, module) {
+var E;
+
+      init_timers_inject();
+      E = require_events().E;
+      function trackText(speaker) {
+var np;
+
+        np = speaker && speaker.nowPlaying || {};
+        return [np.state, np.serviceName || np.serviceID, np.title, np.artist].filter(function(x) {
+          return !!x;
+        }).join(" \xB7 ");
+      }
+      function describe(prev, next, event) {
+var out, a, b, pa, t, s;
+
+        out = [];
+        function add(level, text) {
+          out.push({ level, text });
+        }
+        a = prev && prev.speaker;
+        b = next && next.speaker;
+        if (b) {
+          pa = a || {};
+          if (b.connection !== pa.connection)
+            add("info", "connection: " + b.connection + (b.detail ? " (" + b.detail + ")" : ""));
+          if (b.source !== pa.source) add("info", "input: " + b.source);
+          if (b.status !== pa.status) add("info", "status: " + b.status);
+          if (b.muted !== pa.muted) add("info", "mute: " + (b.muted ? "on" : "off"));
+          t = trackText(b);
+          if (t !== trackText(a)) add("info", "now playing: " + (t || "(nothing)"));
+          if (b.lastError !== pa.lastError && b.lastError) add("error", "shown in the card: " + b.lastError);
+        }
+        if ((event.type === E.SETTINGS_READ || event.type === E.SETTINGS_MISSING) && next && next.settings) {
+          s = next.settings;
+          add("info", "settings: step " + s.volumeStep + ", limits " + s.limitMin + ".." + s.limitMax + ", cliamp " + (s.cliamp ? "on" : "off") + ", bar cover " + (s.barCover ? "on" : "off"));
+        }
+        return out;
+      }
+      module.exports = { describe };
+    }
+  });
+
+  // core/effects/log.js
+  require_log = __commonJS({
+    "core/effects/log.js"(exports, module) {
+var Rx, E, describe, LOG_LIMIT, FLUSH_DELAY_MS, MAX_LINE;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      describe = require_describe().describe;
+      LOG_LIMIT = 2e3;
+      FLUSH_DELAY_MS = 1e3;
+      MAX_LINE = 600;
+      function pad(n, w) {
+var t;
+
+        t = String(n);
+        while (t.length < (w || 2)) t = "0" + t;
+        return t;
+      }
+      function stamp(ms) {
+var d;
+
+        d = new Date(ms);
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + "." + pad(d.getMilliseconds(), 3);
+      }
+      function formatLine(ms, level, msg) {
+var text;
+
+        text = String(msg).replace(/[\r\n]+/g, " ").slice(0, MAX_LINE);
+        return { text, line: stamp(ms) + " " + (String(level) + "     ").slice(0, 5) + " " + text };
+      }
+      function fileText(lines) {
+        return lines.join("\n") + (lines.length ? "\n" : "");
+      }
+      function logEffect(event$, state$, ports, scheduler) {
+        return Rx.defer(function() {
+var track, states$, events$, actions$, buffer$, requests$;
+
+          track = { prev: null, cur: null, moved: false };
+          states$ = state$.pipe(Rx.map(function(s) {
+            return { state: s };
+          }));
+          events$ = event$.pipe(Rx.map(function(e) {
+            return { event: e };
+          }));
+          actions$ = Rx.merge(states$, events$).pipe(
+            Rx.mergeMap(function(item) {
+var e, prev, acts;
+
+              if (item.state) {
+                track.prev = track.cur;
+                track.cur = item.state;
+                track.moved = true;
+                return Rx.EMPTY;
+              }
+              e = item.event;
+              prev = track.moved ? track.prev : track.cur;
+              track.moved = false;
+              acts = describe(prev, track.cur, e).map(function(l) {
+                return { kind: "line", level: l.level, text: l.text };
+              });
+              if (e.type === E.LOG_LINE) acts.push({ kind: "line", level: e.level || "info", text: e.text });
+              else if (e.type === E.LOG_LOADED) acts.push({ kind: "loaded", text: e.text });
+              else if (e.type === E.UI_OPEN_LOG) acts.push({ kind: "line", level: "info", text: "log opened in the editor" }, { kind: "open" });
+              else if (e.type === E.UI_COPY_LOG) acts.push({ kind: "line", level: "info", text: "log copied to the clipboard" }, { kind: "copy" });
+              return Rx.from(acts);
+            })
+          );
+          buffer$ = actions$.pipe(
+            Rx.scan(function(acc, a) {
+var lines, loaded, f, old;
+
+              lines = acc.lines;
+              loaded = acc.loaded;
+              if (a.kind === "line") {
+                f = formatLine(ports.now(), a.level, a.text);
+                if (a.level === "error" || a.level === "warn") ports.warn("kef-now: " + f.text);
+                lines = lines.concat([f.line]);
+                if (lines.length > LOG_LIMIT) lines = lines.slice(lines.length - LOG_LIMIT);
+              } else if (a.kind === "loaded" && !loaded) {
+                old = String(a.text || "").split("\n").filter(function(l) {
+                  return l !== "";
+                });
+                lines = old.concat(lines).slice(-LOG_LIMIT);
+                loaded = true;
+              }
+              return { lines, loaded, action: a };
+            }, { lines: [], loaded: false, action: null })
+          );
+          requests$ = buffer$.pipe(
+            Rx.switchMap(function(b) {
+var kind;
+
+              kind = b.action.kind;
+              if (kind === "open" || kind === "copy")
+                return Rx.of({ text: fileText(b.lines), loaded: b.loaded, then: kind });
+              if (!b.loaded) return Rx.EMPTY;
+              return Rx.timer(FLUSH_DELAY_MS, scheduler).pipe(
+                Rx.map(function() {
+                  return { text: fileText(b.lines), loaded: true, then: null };
+                })
+              );
+            })
+          );
+          return requests$.pipe(
+            Rx.concatMap(function(r) {
+var saved$;
+
+              saved$ = r.loaded ? ports.saveLog(r.text).pipe(Rx.take(1), Rx.map(function(ok) {
+                return !!ok;
+              })) : Rx.of(true);
+              return saved$.pipe(Rx.mergeMap(function(ok) {
+var out;
+
+                out = [];
+                if (r.loaded) out.push({ type: E.LOG_SAVED, ok });
+                if (!ok) ports.warn("kef-now: could not write " + ports.paths.logPath);
+                if (r.then === "open") {
+                  ports.launch(["omarchy", "launch", "editor", ports.paths.logPath]);
+                } else if (r.then === "copy") {
+                  return Rx.concat(
+                    Rx.from(out),
+                    ports.run(["sh", "-c", 'wl-copy < "$1"', "kef-now", ports.paths.logPath]).pipe(
+                      Rx.take(1),
+                      Rx.mergeMap(function(res) {
+                        return res.code === 0 ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "warn", text: "wl-copy failed (exit " + res.code + ")" });
+                      })
+                    )
+                  );
+                }
+                return Rx.from(out);
+              }));
+            })
+          );
+        });
+      }
+      module.exports = { logEffect, LOG_LIMIT, FLUSH_DELAY_MS };
+    }
+  });
+
   // core/store.js
   require_store = __commonJS({
     "core/store.js"(exports, module) {
@@ -9248,7 +9441,8 @@ var Rx, reducer, MAX_START_FAILURES, defaultEffects;
       reducer = require_reducer();
       MAX_START_FAILURES = 3;
       defaultEffects = [
-        require_settings2().settingsEffect
+        require_settings2().settingsEffect,
+        require_log().logEffect
       ];
       function createStore(ports, options) {
 var opts, scheduler, effects, viewsOf, state, events, queue2, draining, state$, event$, subscription;
