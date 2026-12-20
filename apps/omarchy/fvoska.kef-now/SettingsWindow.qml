@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -51,6 +52,36 @@ FloatingWindow {
     if (discovered.length === 0) discover()
     if (openSections.mass) dispatch({ type: ev.UI_MASS_CHECK })
     keys.forceActiveFocus()
+    focusTries = 0
+    focusTimer.restart()
+  }
+
+  // Keys must reach this window, not the one focused before (a terminal,
+  // say): Hyprland does not always focus a window that maps again. So ask it
+  // to, by address, as the shell's notifications do. The toplevel can show up
+  // a moment after the window maps: look for it for up to 2 s.
+  property int focusTries: 0
+  Timer {
+    id: focusTimer
+    interval: 50
+    repeat: true
+    onTriggered: root.focusSelf()
+  }
+  function focusSelf() {
+    focusTries++
+    if (!visible || focusTries > 40) { focusTimer.stop(); return }
+    var list = Hyprland.toplevels ? Hyprland.toplevels.values : []
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].title) !== title) continue
+      var address = String(list[i].address || "")
+      if (address !== "" && address.indexOf("0x") !== 0) address = "0x" + address
+      if (!/^0x[0-9a-f]+$/i.test(address)) continue
+      Hyprland.dispatch('hl.dsp.focus({window = hl.get_window("address:' + address + '")})')
+      keys.forceActiveFocus()
+      focusTimer.stop()
+      return
+    }
+    if (focusTries % 4 === 1) Hyprland.refreshToplevels()
   }
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
