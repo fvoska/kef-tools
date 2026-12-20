@@ -3,12 +3,16 @@
 // dispatched back. Events emitted while a dispatch runs wait in a queue and
 // run after it (never nested); dispatch() returns when the queue is empty.
 //
-// createStore(ports, { scheduler, effects, views }) →
+// createStore(ports, { scheduler, effects }) →
 //   { dispatch(event), state$, views$, getState(), dispose() }
+// views$ gives { bar, card, settings } (selectors.views). A view that is the
+// same as before (JSON) keeps its old object, and views$ emits only when one
+// changed: QML re-assigns only what changed.
 // effects: (event$, state$, ports, scheduler) → Observable<Event>. To add
 // one, add it to `defaultEffects`. Tests can pass their own list.
 var Rx = require("rxjs")
 var reducer = require("./reducer.js")
+var selectors = require("./selectors.js")
 
 var MAX_START_FAILURES = 3
 
@@ -24,12 +28,40 @@ var defaultEffects = [
   require("./effects/cover.js").coverEffect
 ]
 
+// Each subscriber has its own last views.
+function keepSameViews(views$) {
+  return Rx.defer(function () {
+    var last = null
+    var json = {}
+    return views$.pipe(
+      Rx.map(function (views) {
+        var out = {}
+        var changed = last === null
+        for (var k in views) {
+          var text = JSON.stringify(views[k])
+          if (last !== null && json[k] === text) {
+            out[k] = last[k]
+          } else {
+            out[k] = views[k]
+            json[k] = text
+            changed = true
+          }
+        }
+        if (!changed) return last
+        last = out
+        return out
+      }),
+      Rx.distinctUntilChanged()
+    )
+  })
+}
+
 function createStore(ports, options) {
   var opts = options || {}
   var scheduler = opts.scheduler || Rx.asyncScheduler
   var effects = opts.effects || defaultEffects
-  // The selectors (a later task) give the views; until then there are none.
-  var viewsOf = opts.views || function () { return {} }
+  var paths = (ports && ports.paths) || {}
+  var env = { logPath: paths.logPath, roonHelper: paths.roonHelper }
 
   var state = new Rx.BehaviorSubject(reducer.initialState())
   var events = new Rx.Subject()
@@ -111,7 +143,7 @@ function createStore(ports, options) {
   return {
     dispatch: dispatch,
     state$: state$,
-    views$: state$.pipe(Rx.map(viewsOf)),
+    views$: keepSameViews(state$.pipe(Rx.map(function (st) { return selectors.views(st, env) }))),
     getState: function () { return state.getValue() },
     dispose: dispose
   }

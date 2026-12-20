@@ -1,5 +1,5 @@
-// Derived facts: pure functions of the state. QML reads them (later through
-// the views) and never computes these rules itself.
+// Derived facts: pure functions of the state, and the views QML reads.
+// QML never computes these rules itself.
 var Model = require("../Model.js")
 
 function connected(state) { return state.speaker.connection === "connected" }
@@ -173,6 +173,345 @@ function wantedCoverUrl(state) {
   return String(playback(state).coverUrl || "")
 }
 
+// ------------------------------------------------------------ the views
+//
+// What each surface reads. QML shows them and does not compute these rules.
+// Text in a view is not translated: a text is { key, args } (QML shows
+// strings.t(key).arg(args[0]).arg(args[1])…; an arg is a string, a number or
+// a text of its own) or { text } (shown as it is). null is no text.
+// The Music Assistant token is in no view: only whether it is set.
+
+function t(key, args) { return { key: key, args: args || [] } }
+function plain(text) { return { text: String(text) } }
+
+// The name of an input: Panel.qml's sourceLabel.
+function sourceLabel(state, raw) {
+  var kind = Model.sourceKind(raw)
+  if (kind === "network") return t("medium." + state.speaker.medium)
+  if (kind === "unknown") return plain(raw)
+  return t("source." + kind)
+}
+
+// The speaker answers, and its track is read.
+function ready(state) { return connected(state) && state.speaker.loadedNowPlaying }
+function setupNeeded(state) { return state.settings.loaded && state.settings.host === "" }
+
+// Pause, not stop: cliamp, a stream with controls of its own, or one whose
+// sender (Roon, Music Assistant) pauses and resumes it. Bare AirPlay can only
+// be stopped here and resumed at its source.
+function pausable(state) {
+  return fromCliamp(state) || !!state.speaker.nowPlaying.controls || sender(state) !== ""
+}
+
+function headline(state, pb) {
+  if (!ready(state)) return t("loading")
+  if (fromCliamp(state) || pb.fromSender) return plain(pb.title)
+  var h = Model.headline(state.speaker.nowPlaying, state.speaker.source, state.speaker.medium)
+  if (h.key === "headline.input") return t("headline.input", [sourceLabel(state, state.speaker.source)])
+  if (h.key === "headline.nothing") return t("headline.nothing")
+  return plain(h.arg)
+}
+
+// The parts of the line under the track; QML joins them with " · ".
+function sourceLine(state) {
+  var s = state.speaker
+  if (fromCliamp(state)) {
+    return [plain("cliamp"), plain(state.cliamp.station), sourceLabel(state, s.source)]
+      .filter(function (p) { return p.text !== "" })
+  }
+  if (isPhysicalInput(state)) return [t(playing(state) ? "input.receiving" : "input.idle")]
+  var parts = []
+  var from = sender(state)
+  if (from) parts.push(t("sender." + from))
+  if (s.nowPlaying.serviceName) parts.push(plain(s.nowPlaying.serviceName))
+  parts.push(sourceLabel(state, s.source))
+  return parts
+}
+
+function statusText(state) {
+  switch (state.speaker.connection) {
+  case "idle": return t("status.noSpeaker")
+  case "connecting": return t("status.connecting")
+  case "reconnecting": return t("status.reconnecting")
+  }
+  if (standby(state)) return t("status.standby")
+  return t("status.connected", [sourceLabel(state, state.speaker.source)])
+}
+
+// The card's clock. kind "speaker": the speaker's playTime; "sender": the
+// sender's position (Roon or Music Assistant); "cliamp": QML reads MPRIS.
+// clockPositionMs gives the position to show.
+function clock(state, pb) {
+  var base = { durationMs: pb.durationMs }
+  if (pb.origin === "cliamp") return Object.assign({ kind: "cliamp", ms: 0, at: 0, playing: pb.playing }, base)
+  if (pb.positionFromSender) {
+    // The inputs of Model.senderPositionMs; ms -1 is "not known".
+    var from = sender(state)
+    var zone = roonZone(state)
+    var player = state.mass.player
+    if (from === "roon" && zone) {
+      return Object.assign({ kind: "sender", ms: state.roon.position.sec * 1000, at: state.roon.position.at,
+        playing: Model.roonZoneState(zone) === "playing" }, base)
+    }
+    if (from === "mass" && player && typeof player.elapsedMs === "number") {
+      return Object.assign({ kind: "sender", ms: player.elapsedMs, at: player.elapsedAt,
+        playing: player.state === "playing" }, base)
+    }
+    return Object.assign({ kind: "sender", ms: -1, at: 0, playing: false }, base)
+  }
+  var pt = state.speaker.playTime
+  return Object.assign({ kind: "speaker", ms: pt.ms, at: pt.at, playing: playing(state) }, base)
+}
+
+// Where the card's progress bar is at `nowMs`, in ms. The speaker pushes
+// playTime about once a second: between pushes it runs on (2 s at most)
+// while playing. The sender's clock runs on from its last stamp. For
+// "cliamp" QML reads the MPRIS position; this gives 0.
+function clockPositionMs(c, nowMs) {
+  if (!c) return 0
+  if (c.kind === "speaker") {
+    var base = c.ms
+    if (c.playing && c.at > 0) base += Math.max(0, Math.min(2000, nowMs - c.at))
+    return Math.min(base, c.durationMs)
+  }
+  if (c.kind === "sender") {
+    var at = c.ms < 0 ? -1 : c.ms + (c.playing && c.at > 0 ? Math.max(0, nowMs - c.at) : 0)
+    return Math.max(0, Math.min(at, c.durationMs))
+  }
+  return 0
+}
+
+// The cover to show, from the one cover state: only once its file is there,
+// and only for the cover wanted now (not one of the track before).
+function readyCoverFile(state) {
+  var c = state.cover
+  return c.status === "ready" && c.url === wantedCoverUrl(state) ? c.file : ""
+}
+
+// The bar icon: the cover only while playing, else the speaker glyph.
+function barView(state) {
+  var live = connected(state)
+  var sb = standby(state)
+  var show = state.settings.barCover && live && !sb && playback(state).playing && !showsInputTile(state)
+  return { live: live, standby: sb, dim: !(live && !sb), coverFile: show ? readyCoverFile(state) : "" }
+}
+
+function cardView(state) {
+  var s = state.speaker
+  var live = connected(state)
+  var sb = standby(state)
+  var isReady = ready(state)
+  var pb = playback(state)
+  var cliamp = fromCliamp(state)
+  var tile = showsInputTile(state)
+  var muteHeld = muteHeldBySource(state)
+  var range = limitRange(state)
+  var limited = limitsActive(state)
+  var canPause = pausable(state)
+  var led = ledColor(state)
+  var drives = live || cliamp
+  return {
+    name: s.deviceName,
+    live: live,
+    standby: sb,
+    ready: isReady,
+    setupNeeded: setupNeeded(state),
+    // The header's speaker glyph and LED: bright while on.
+    awake: live && !sb,
+    ledColor: live && led !== "" ? led : "",
+    status: statusText(state),
+    power: { shown: state.settings.host !== "", on: live && !sb, busy: !live,
+      label: t(live && sb ? "power.on" : "power.standby") },
+    // The standby page in place of the player.
+    standbyShown: live && sb,
+    headline: headline(state, pb),
+    sourceLine: sourceLine(state),
+    playback: {
+      origin: pb.origin, fromSender: !!pb.fromSender,
+      title: pb.title, artist: pb.artist, album: pb.album, durationMs: pb.durationMs,
+      playing: pb.playing, transport: pb.transport, canSeek: !!pb.canSeek, positionFromSender: !!pb.positionFromSender
+    },
+    coverFile: tile ? "" : readyCoverFile(state),
+    showsInputTile: tile,
+    inputGlyph: tile ? Model.sourceGlyph(s.source, s.medium) : "",
+    clock: clock(state, pb),
+    showsProgress: isReady && !sb && pb.durationMs > 0,
+    showsTransport: isReady && !sb && !tile,
+    controls: {
+      previous: drives && pb.transport.previous,
+      next: drives && pb.transport.next,
+      playPause: drives && pb.transport.playPause
+    },
+    pausable: canPause,
+    playPauseLabel: t(pb.playing ? (canPause ? "transport.pause" : "transport.stop") : "transport.play"),
+    hint: pb.transport.hint !== "" ? t(pb.transport.hint) : null,
+    volumeEnabled: isReady && !sb,
+    volume: s.volume,
+    maxVolume: s.maxVolume,
+    muted: s.muted,
+    muteHeld: muteHeld,
+    canMute: live && !muteHeld,
+    muteLabel: t(muteHeld ? "mute.heldBySource" : (s.muted ? "mute.off" : "mute.on")),
+    limitRange: range,
+    limitsActive: limited,
+    // The slider's marks; null is no limit.
+    limitLow: state.settings.limitMin >= 0 ? range.min : null,
+    limitHigh: state.settings.limitMax >= 0 ? range.max : null,
+    volumeNote: muteHeld ? t("mute.heldBySource") : (limited ? t("volume.limited", [range.min, range.max]) : null),
+    sourcesEnabled: live,
+    sources: availableSources(state).map(function (raw) {
+      var active = live && s.source === raw && !sb
+      var held = live && s.switchingSource && !active
+      var label = sourceLabel(state, raw)
+      return {
+        raw: raw, active: active, held: held, label: label, glyph: Model.sourceGlyph(raw, s.medium),
+        tip: active ? t("source.current", [label])
+          : (held ? t("source.switching") : (live && sb ? t("source.wake", [label]) : t("source.switch", [label])))
+      }
+    }),
+    lastError: s.lastError
+  }
+}
+
+function massStatusText(state) {
+  if (!massConfigured(state)) return t("mass.off")
+  switch (state.mass.status) {
+  case "checking": return t("mass.checking")
+  case "ok": return t("mass.ok", [state.mass.playerName])
+  case "noPlayer": case "chosenGone": case "keyring": case "auth": case "haToken": case "unreachable":
+    return t("mass." + state.mass.status)
+  }
+  return null
+}
+
+function roonStatusText(state) {
+  var r = state.roon
+  switch (r.status) {
+  case "starting": return t("roon.starting")
+  case "searching": return t("roon.searching")
+  case "connecting": return t("roon.connecting", [r.detail])
+  case "awaiting": return t("roon.awaiting", [r.core])
+  case "connected":
+    var zone = roonZone(state)
+    if (zone) return t("roon.connectedZone", [r.core, zone.name])
+    return state.settings.roon.zone !== "" ? t("roon.zoneGone") : t("roon.noZone", [r.core, state.speaker.deviceName])
+  case "disconnected": return t("roon.disconnected", [r.detail])
+  case "failed": return t("roon.failed", [r.detail])
+  }
+  return null
+}
+
+// A dropdown: automatic first, then the list, then the chosen one if it is gone.
+function options(chosen, auto, list, gone) {
+  var out = [{ value: "", label: auto }]
+  var known = false
+  list.forEach(function (o) {
+    if (o.value === chosen) known = true
+    out.push(o)
+  })
+  if (chosen !== "" && !known) out.push({ value: chosen, label: t(gone) })
+  return out
+}
+
+// env: { logPath, roonHelper } (the ports' paths).
+function settingsView(state, env) {
+  var st = state.settings
+  var m = state.mass
+  var zone = roonZone(state)
+  var players = m.players.map(function (p) { return { id: p.id, name: p.name, matches: !!p.matches } })
+  var zones = state.roon.zones.map(function (z) { return { id: String(z.id), name: String(z.name) } })
+  var e = env || {}
+  return {
+    open: state.ui.settingsOpen,
+    loaded: st.loaded,
+    setupNeeded: setupNeeded(state),
+    host: st.host,
+    deviceName: state.speaker.deviceName,
+    volumeStep: st.volumeStep,
+    limits: { min: st.limitMin, max: st.limitMax },
+    maxVolume: state.speaker.maxVolume,
+    cliamp: st.cliamp,
+    barCover: st.barCover,
+    mass: {
+      url: st.mass.url,
+      tokenSet: m.token !== "",
+      configured: massConfigured(state),
+      status: m.status,
+      statusText: massStatusText(state),
+      problem: ["auth", "haToken", "unreachable", "chosenGone", "keyring"].indexOf(m.status) >= 0,
+      playerName: m.playerName,
+      players: players,
+      player: st.mass.player,
+      options: options(st.mass.player,
+        st.mass.player === "" && m.playerName !== "" ? t("mass.autoNamed", [m.playerName]) : t("mass.auto"),
+        players.map(function (p) { return { value: p.id, label: p.matches ? t("mass.thisSpeaker", [p.name]) : plain(p.name) } }),
+        "mass.gonePlayer")
+    },
+    roon: {
+      enabled: st.roon.enabled,
+      address: st.roon.address,
+      zone: st.roon.zone,
+      status: state.roon.status,
+      detail: state.roon.detail,
+      core: state.roon.core,
+      ready: roonReady(state),
+      statusText: roonStatusText(state),
+      problem: state.roon.status === "failed" || state.roon.status === "awaiting",
+      zones: zones,
+      zoneOptions: options(st.roon.zone,
+        st.roon.zone === "" && zone ? t("roon.autoNamed", [zone.name]) : t("roon.auto"),
+        zones.map(function (z) { return { value: z.id, label: plain(z.name) } }),
+        "roon.goneZone")
+    },
+    logPath: String(e.logPath || ""),
+    roonHelper: String(e.roonHelper || "")
+  }
+}
+
+// The IPC `status` answer (today's Service.qml status()), at `nowMs`.
+function statusView(state, nowMs) {
+  var s = state.speaker
+  var st = state.settings
+  var pb = playback(state)
+  var zone = roonZone(state)
+  var player = state.mass.player
+  var c = state.cliamp
+  return {
+    host: st.host, connection: s.connection, name: s.deviceName, status: s.status,
+    roon: st.roon.enabled ? { status: state.roon.status, core: state.roon.core, zone: zone ? zone.name : "",
+      state: zone ? zone.state : "", title: zone ? zone.title : "" } : null,
+    musicAssistant: massConfigured(state) ? { url: st.mass.url, status: state.mass.status, player: state.mass.playerName,
+      state: player ? player.state : "", title: player ? player.title : "" } : null,
+    source: s.source, sender: sender(state), volume: s.volume, muted: s.muted, state: s.nowPlaying.state,
+    title: s.nowPlaying.title, artist: s.nowPlaying.artist,
+    positionMs: pb.positionFromSender ? senderPositionMs(state, nowMs) : s.playTime.ms,
+    durationMs: pb.durationMs, canSeek: pb.canSeek,
+    origin: origin(state), cliamp: c.present ? {
+      bus: c.bus, state: c.state, title: c.title,
+      artist: pb.artist, station: c.station, enabled: st.cliamp
+    } : null
+  }
+}
+
+// What the IPC functions may do now. A key the speaker cannot take answers
+// "unavailable" at once (bin/kef-now then uses the system volume).
+function ipc(state) {
+  var writes = acceptsVolumeWrites(state)
+  return {
+    canStepVolume: writes,
+    canMute: writes && !muteHeldBySource(state),
+    ownsMediaKeys: ownsMediaKeys(state),
+    canPower: connected(state),
+    canSeek: !!playback(state).canSeek,
+    canSetVolume: connected(state)
+  }
+}
+
+// The streamed views (store.views$). The status is asked for, not streamed.
+function views(state, env) {
+  return { bar: barView(state), card: cardView(state), settings: settingsView(state, env) }
+}
+
 module.exports = {
   showsInputTile: showsInputTile, wantedCoverUrl: wantedCoverUrl,
   connected: connected, standby: standby, acceptsVolumeWrites: acceptsVolumeWrites,
@@ -183,5 +522,7 @@ module.exports = {
   massConfigured: massConfigured, massWatch: massWatch, roonReady: roonReady, roonZone: roonZone,
   sender: sender, senderTrackAny: senderTrackAny, senderTrack: senderTrack, senderTiming: senderTiming,
   senderSeekable: senderSeekable, senderPositionMs: senderPositionMs,
-  transport: transport, ownsMediaKeys: ownsMediaKeys, playback: playback
+  transport: transport, ownsMediaKeys: ownsMediaKeys, playback: playback,
+  ready: ready, setupNeeded: setupNeeded, pausable: pausable, clockPositionMs: clockPositionMs,
+  barView: barView, cardView: cardView, settingsView: settingsView, statusView: statusView, ipc: ipc, views: views
 }

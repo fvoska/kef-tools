@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_ui, require_reducer, require_settings2, require_selectors, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_ui, require_reducer, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9825,46 +9825,6 @@ var value;
     }
   });
 
-  // core/effects/settings.js
-  require_settings2 = __commonJS({
-    "core/effects/settings.js"(exports, module) {
-var Rx, E, toFileText, SAVE_DELAY_MS;
-
-      init_timers_inject();
-      Rx = (init_esm5(), __toCommonJS(esm5_exports));
-      E = require_events().E;
-      toFileText = require_settings().toFileText;
-      SAVE_DELAY_MS = 200;
-      function settingsEffect(event$, state$, ports, scheduler) {
-        return event$.pipe(
-          Rx.filter(function(e) {
-            return e.type === E.UI_SETTINGS_CHANGED || e.type === E.SETTINGS_MISSING || e.type === E.SETTINGS_READ;
-          }),
-          // Same as debounceTime(200), but a read cancels the wait.
-          Rx.switchMap(function(e) {
-            if (e.type === E.SETTINGS_READ) return Rx.EMPTY;
-            return Rx.timer(SAVE_DELAY_MS, scheduler).pipe(
-              Rx.withLatestFrom(state$),
-              Rx.map(function(pair) {
-                return toFileText(pair[1].settings);
-              })
-            );
-          }),
-          // A save that has started runs to its end, one at a time.
-          Rx.concatMap(function(text) {
-            return ports.saveSettings(text).pipe(
-              Rx.take(1),
-              Rx.map(function(ok) {
-                return { type: E.SETTINGS_SAVED, ok: !!ok };
-              })
-            );
-          })
-        );
-      }
-      module.exports = { settingsEffect, SAVE_DELAY_MS };
-    }
-  });
-
   // core/selectors.js
   require_selectors = __commonJS({
     "core/selectors.js"(exports, module) {
@@ -10060,6 +10020,406 @@ var c, np, any, timing, shown, common;
         if (showsInputTile(state)) return "";
         return String(playback(state).coverUrl || "");
       }
+      function t(key, args) {
+        return { key, args: args || [] };
+      }
+      function plain(text) {
+        return { text: String(text) };
+      }
+      function sourceLabel(state, raw) {
+var kind;
+
+        kind = Model.sourceKind(raw);
+        if (kind === "network") return t("medium." + state.speaker.medium);
+        if (kind === "unknown") return plain(raw);
+        return t("source." + kind);
+      }
+      function ready(state) {
+        return connected(state) && state.speaker.loadedNowPlaying;
+      }
+      function setupNeeded(state) {
+        return state.settings.loaded && state.settings.host === "";
+      }
+      function pausable(state) {
+        return fromCliamp(state) || !!state.speaker.nowPlaying.controls || sender(state) !== "";
+      }
+      function headline(state, pb) {
+var h;
+
+        if (!ready(state)) return t("loading");
+        if (fromCliamp(state) || pb.fromSender) return plain(pb.title);
+        h = Model.headline(state.speaker.nowPlaying, state.speaker.source, state.speaker.medium);
+        if (h.key === "headline.input") return t("headline.input", [sourceLabel(state, state.speaker.source)]);
+        if (h.key === "headline.nothing") return t("headline.nothing");
+        return plain(h.arg);
+      }
+      function sourceLine(state) {
+var s, parts, from2;
+
+        s = state.speaker;
+        if (fromCliamp(state)) {
+          return [plain("cliamp"), plain(state.cliamp.station), sourceLabel(state, s.source)].filter(function(p) {
+            return p.text !== "";
+          });
+        }
+        if (isPhysicalInput(state)) return [t(playing(state) ? "input.receiving" : "input.idle")];
+        parts = [];
+        from2 = sender(state);
+        if (from2) parts.push(t("sender." + from2));
+        if (s.nowPlaying.serviceName) parts.push(plain(s.nowPlaying.serviceName));
+        parts.push(sourceLabel(state, s.source));
+        return parts;
+      }
+      function statusText(state) {
+        switch (state.speaker.connection) {
+          case "idle":
+            return t("status.noSpeaker");
+          case "connecting":
+            return t("status.connecting");
+          case "reconnecting":
+            return t("status.reconnecting");
+        }
+        if (standby(state)) return t("status.standby");
+        return t("status.connected", [sourceLabel(state, state.speaker.source)]);
+      }
+      function clock(state, pb) {
+var base, from2, zone, player, pt;
+
+        base = { durationMs: pb.durationMs };
+        if (pb.origin === "cliamp") return Object.assign({ kind: "cliamp", ms: 0, at: 0, playing: pb.playing }, base);
+        if (pb.positionFromSender) {
+          from2 = sender(state);
+          zone = roonZone(state);
+          player = state.mass.player;
+          if (from2 === "roon" && zone) {
+            return Object.assign({
+              kind: "sender",
+              ms: state.roon.position.sec * 1e3,
+              at: state.roon.position.at,
+              playing: Model.roonZoneState(zone) === "playing"
+            }, base);
+          }
+          if (from2 === "mass" && player && typeof player.elapsedMs === "number") {
+            return Object.assign({
+              kind: "sender",
+              ms: player.elapsedMs,
+              at: player.elapsedAt,
+              playing: player.state === "playing"
+            }, base);
+          }
+          return Object.assign({ kind: "sender", ms: -1, at: 0, playing: false }, base);
+        }
+        pt = state.speaker.playTime;
+        return Object.assign({ kind: "speaker", ms: pt.ms, at: pt.at, playing: playing(state) }, base);
+      }
+      function clockPositionMs(c, nowMs) {
+var base, at;
+
+        if (!c) return 0;
+        if (c.kind === "speaker") {
+          base = c.ms;
+          if (c.playing && c.at > 0) base += Math.max(0, Math.min(2e3, nowMs - c.at));
+          return Math.min(base, c.durationMs);
+        }
+        if (c.kind === "sender") {
+          at = c.ms < 0 ? -1 : c.ms + (c.playing && c.at > 0 ? Math.max(0, nowMs - c.at) : 0);
+          return Math.max(0, Math.min(at, c.durationMs));
+        }
+        return 0;
+      }
+      function readyCoverFile(state) {
+var c;
+
+        c = state.cover;
+        return c.status === "ready" && c.url === wantedCoverUrl(state) ? c.file : "";
+      }
+      function barView(state) {
+var live, sb, show;
+
+        live = connected(state);
+        sb = standby(state);
+        show = state.settings.barCover && live && !sb && playback(state).playing && !showsInputTile(state);
+        return { live, standby: sb, dim: !(live && !sb), coverFile: show ? readyCoverFile(state) : "" };
+      }
+      function cardView(state) {
+var s, live, sb, isReady, pb, cliamp, tile, muteHeld, range2, limited, canPause, led, drives;
+
+        s = state.speaker;
+        live = connected(state);
+        sb = standby(state);
+        isReady = ready(state);
+        pb = playback(state);
+        cliamp = fromCliamp(state);
+        tile = showsInputTile(state);
+        muteHeld = muteHeldBySource(state);
+        range2 = limitRange(state);
+        limited = limitsActive(state);
+        canPause = pausable(state);
+        led = ledColor(state);
+        drives = live || cliamp;
+        return {
+          name: s.deviceName,
+          live,
+          standby: sb,
+          ready: isReady,
+          setupNeeded: setupNeeded(state),
+          // The header's speaker glyph and LED: bright while on.
+          awake: live && !sb,
+          ledColor: live && led !== "" ? led : "",
+          status: statusText(state),
+          power: {
+            shown: state.settings.host !== "",
+            on: live && !sb,
+            busy: !live,
+            label: t(live && sb ? "power.on" : "power.standby")
+          },
+          // The standby page in place of the player.
+          standbyShown: live && sb,
+          headline: headline(state, pb),
+          sourceLine: sourceLine(state),
+          playback: {
+            origin: pb.origin,
+            fromSender: !!pb.fromSender,
+            title: pb.title,
+            artist: pb.artist,
+            album: pb.album,
+            durationMs: pb.durationMs,
+            playing: pb.playing,
+            transport: pb.transport,
+            canSeek: !!pb.canSeek,
+            positionFromSender: !!pb.positionFromSender
+          },
+          coverFile: tile ? "" : readyCoverFile(state),
+          showsInputTile: tile,
+          inputGlyph: tile ? Model.sourceGlyph(s.source, s.medium) : "",
+          clock: clock(state, pb),
+          showsProgress: isReady && !sb && pb.durationMs > 0,
+          showsTransport: isReady && !sb && !tile,
+          controls: {
+            previous: drives && pb.transport.previous,
+            next: drives && pb.transport.next,
+            playPause: drives && pb.transport.playPause
+          },
+          pausable: canPause,
+          playPauseLabel: t(pb.playing ? canPause ? "transport.pause" : "transport.stop" : "transport.play"),
+          hint: pb.transport.hint !== "" ? t(pb.transport.hint) : null,
+          volumeEnabled: isReady && !sb,
+          volume: s.volume,
+          maxVolume: s.maxVolume,
+          muted: s.muted,
+          muteHeld,
+          canMute: live && !muteHeld,
+          muteLabel: t(muteHeld ? "mute.heldBySource" : s.muted ? "mute.off" : "mute.on"),
+          limitRange: range2,
+          limitsActive: limited,
+          // The slider's marks; null is no limit.
+          limitLow: state.settings.limitMin >= 0 ? range2.min : null,
+          limitHigh: state.settings.limitMax >= 0 ? range2.max : null,
+          volumeNote: muteHeld ? t("mute.heldBySource") : limited ? t("volume.limited", [range2.min, range2.max]) : null,
+          sourcesEnabled: live,
+          sources: availableSources(state).map(function(raw) {
+var active, held, label;
+
+            active = live && s.source === raw && !sb;
+            held = live && s.switchingSource && !active;
+            label = sourceLabel(state, raw);
+            return {
+              raw,
+              active,
+              held,
+              label,
+              glyph: Model.sourceGlyph(raw, s.medium),
+              tip: active ? t("source.current", [label]) : held ? t("source.switching") : live && sb ? t("source.wake", [label]) : t("source.switch", [label])
+            };
+          }),
+          lastError: s.lastError
+        };
+      }
+      function massStatusText(state) {
+        if (!massConfigured(state)) return t("mass.off");
+        switch (state.mass.status) {
+          case "checking":
+            return t("mass.checking");
+          case "ok":
+            return t("mass.ok", [state.mass.playerName]);
+          case "noPlayer":
+          case "chosenGone":
+          case "keyring":
+          case "auth":
+          case "haToken":
+          case "unreachable":
+            return t("mass." + state.mass.status);
+        }
+        return null;
+      }
+      function roonStatusText(state) {
+var r, zone;
+
+        r = state.roon;
+        switch (r.status) {
+          case "starting":
+            return t("roon.starting");
+          case "searching":
+            return t("roon.searching");
+          case "connecting":
+            return t("roon.connecting", [r.detail]);
+          case "awaiting":
+            return t("roon.awaiting", [r.core]);
+          case "connected":
+            zone = roonZone(state);
+            if (zone) return t("roon.connectedZone", [r.core, zone.name]);
+            return state.settings.roon.zone !== "" ? t("roon.zoneGone") : t("roon.noZone", [r.core, state.speaker.deviceName]);
+          case "disconnected":
+            return t("roon.disconnected", [r.detail]);
+          case "failed":
+            return t("roon.failed", [r.detail]);
+        }
+        return null;
+      }
+      function options(chosen, auto, list, gone) {
+var out, known;
+
+        out = [{ value: "", label: auto }];
+        known = false;
+        list.forEach(function(o) {
+          if (o.value === chosen) known = true;
+          out.push(o);
+        });
+        if (chosen !== "" && !known) out.push({ value: chosen, label: t(gone) });
+        return out;
+      }
+      function settingsView(state, env) {
+var st, m, zone, players, zones, e;
+
+        st = state.settings;
+        m = state.mass;
+        zone = roonZone(state);
+        players = m.players.map(function(p) {
+          return { id: p.id, name: p.name, matches: !!p.matches };
+        });
+        zones = state.roon.zones.map(function(z) {
+          return { id: String(z.id), name: String(z.name) };
+        });
+        e = env || {};
+        return {
+          open: state.ui.settingsOpen,
+          loaded: st.loaded,
+          setupNeeded: setupNeeded(state),
+          host: st.host,
+          deviceName: state.speaker.deviceName,
+          volumeStep: st.volumeStep,
+          limits: { min: st.limitMin, max: st.limitMax },
+          maxVolume: state.speaker.maxVolume,
+          cliamp: st.cliamp,
+          barCover: st.barCover,
+          mass: {
+            url: st.mass.url,
+            tokenSet: m.token !== "",
+            configured: massConfigured(state),
+            status: m.status,
+            statusText: massStatusText(state),
+            problem: ["auth", "haToken", "unreachable", "chosenGone", "keyring"].indexOf(m.status) >= 0,
+            playerName: m.playerName,
+            players,
+            player: st.mass.player,
+            options: options(
+              st.mass.player,
+              st.mass.player === "" && m.playerName !== "" ? t("mass.autoNamed", [m.playerName]) : t("mass.auto"),
+              players.map(function(p) {
+                return { value: p.id, label: p.matches ? t("mass.thisSpeaker", [p.name]) : plain(p.name) };
+              }),
+              "mass.gonePlayer"
+            )
+          },
+          roon: {
+            enabled: st.roon.enabled,
+            address: st.roon.address,
+            zone: st.roon.zone,
+            status: state.roon.status,
+            detail: state.roon.detail,
+            core: state.roon.core,
+            ready: roonReady(state),
+            statusText: roonStatusText(state),
+            problem: state.roon.status === "failed" || state.roon.status === "awaiting",
+            zones,
+            zoneOptions: options(
+              st.roon.zone,
+              st.roon.zone === "" && zone ? t("roon.autoNamed", [zone.name]) : t("roon.auto"),
+              zones.map(function(z) {
+                return { value: z.id, label: plain(z.name) };
+              }),
+              "roon.goneZone"
+            )
+          },
+          logPath: String(e.logPath || ""),
+          roonHelper: String(e.roonHelper || "")
+        };
+      }
+      function statusView(state, nowMs) {
+var s, st, pb, zone, player, c;
+
+        s = state.speaker;
+        st = state.settings;
+        pb = playback(state);
+        zone = roonZone(state);
+        player = state.mass.player;
+        c = state.cliamp;
+        return {
+          host: st.host,
+          connection: s.connection,
+          name: s.deviceName,
+          status: s.status,
+          roon: st.roon.enabled ? {
+            status: state.roon.status,
+            core: state.roon.core,
+            zone: zone ? zone.name : "",
+            state: zone ? zone.state : "",
+            title: zone ? zone.title : ""
+          } : null,
+          musicAssistant: massConfigured(state) ? {
+            url: st.mass.url,
+            status: state.mass.status,
+            player: state.mass.playerName,
+            state: player ? player.state : "",
+            title: player ? player.title : ""
+          } : null,
+          source: s.source,
+          sender: sender(state),
+          volume: s.volume,
+          muted: s.muted,
+          state: s.nowPlaying.state,
+          title: s.nowPlaying.title,
+          artist: s.nowPlaying.artist,
+          positionMs: pb.positionFromSender ? senderPositionMs(state, nowMs) : s.playTime.ms,
+          durationMs: pb.durationMs,
+          canSeek: pb.canSeek,
+          origin: origin(state),
+          cliamp: c.present ? {
+            bus: c.bus,
+            state: c.state,
+            title: c.title,
+            artist: pb.artist,
+            station: c.station,
+            enabled: st.cliamp
+          } : null
+        };
+      }
+      function ipc(state) {
+var writes;
+
+        writes = acceptsVolumeWrites(state);
+        return {
+          canStepVolume: writes,
+          canMute: writes && !muteHeldBySource(state),
+          ownsMediaKeys: ownsMediaKeys(state),
+          canPower: connected(state),
+          canSeek: !!playback(state).canSeek,
+          canSetVolume: connected(state)
+        };
+      }
+      function views(state, env) {
+        return { bar: barView(state), card: cardView(state), settings: settingsView(state, env) };
+      }
       module.exports = {
         showsInputTile,
         wantedCoverUrl,
@@ -10089,8 +10449,58 @@ var c, np, any, timing, shown, common;
         senderPositionMs,
         transport,
         ownsMediaKeys,
-        playback
+        playback,
+        ready,
+        setupNeeded,
+        pausable,
+        clockPositionMs,
+        barView,
+        cardView,
+        settingsView,
+        statusView,
+        ipc,
+        views
       };
+    }
+  });
+
+  // core/effects/settings.js
+  require_settings2 = __commonJS({
+    "core/effects/settings.js"(exports, module) {
+var Rx, E, toFileText, SAVE_DELAY_MS;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      toFileText = require_settings().toFileText;
+      SAVE_DELAY_MS = 200;
+      function settingsEffect(event$, state$, ports, scheduler) {
+        return event$.pipe(
+          Rx.filter(function(e) {
+            return e.type === E.UI_SETTINGS_CHANGED || e.type === E.SETTINGS_MISSING || e.type === E.SETTINGS_READ;
+          }),
+          // Same as debounceTime(200), but a read cancels the wait.
+          Rx.switchMap(function(e) {
+            if (e.type === E.SETTINGS_READ) return Rx.EMPTY;
+            return Rx.timer(SAVE_DELAY_MS, scheduler).pipe(
+              Rx.withLatestFrom(state$),
+              Rx.map(function(pair) {
+                return toFileText(pair[1].settings);
+              })
+            );
+          }),
+          // A save that has started runs to its end, one at a time.
+          Rx.concatMap(function(text) {
+            return ports.saveSettings(text).pipe(
+              Rx.take(1),
+              Rx.map(function(ok) {
+                return { type: E.SETTINGS_SAVED, ok: !!ok };
+              })
+            );
+          })
+        );
+      }
+      module.exports = { settingsEffect, SAVE_DELAY_MS };
     }
   });
 
@@ -11625,11 +12035,12 @@ var counter;
   // core/store.js
   require_store = __commonJS({
     "core/store.js"(exports, module) {
-var Rx, reducer, MAX_START_FAILURES, defaultEffects;
+var Rx, reducer, selectors, MAX_START_FAILURES, defaultEffects;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
       reducer = require_reducer();
+      selectors = require_selectors();
       MAX_START_FAILURES = 3;
       defaultEffects = [
         require_settings2().settingsEffect,
@@ -11642,15 +12053,44 @@ var Rx, reducer, MAX_START_FAILURES, defaultEffects;
         require_transport().transportEffect,
         require_cover2().coverEffect
       ];
+      function keepSameViews(views$) {
+        return Rx.defer(function() {
+var last3, json;
+
+          last3 = null;
+          json = {};
+          return views$.pipe(
+            Rx.map(function(views) {
+var out, changed, k, text;
+
+              out = {};
+              changed = last3 === null;
+              for (k in views) {
+                text = JSON.stringify(views[k]);
+                if (last3 !== null && json[k] === text) {
+                  out[k] = last3[k];
+                } else {
+                  out[k] = views[k];
+                  json[k] = text;
+                  changed = true;
+                }
+              }
+              if (!changed) return last3;
+              last3 = out;
+              return out;
+            }),
+            Rx.distinctUntilChanged()
+          );
+        });
+      }
       function createStore(ports, options) {
-var opts, scheduler, effects, viewsOf, state, events, queue2, draining, state$, event$, subscription;
+var opts, scheduler, effects, paths, env, state, events, queue2, draining, state$, event$, subscription;
 
         opts = options || {};
         scheduler = opts.scheduler || Rx.asyncScheduler;
         effects = opts.effects || defaultEffects;
-        viewsOf = opts.views || function() {
-          return {};
-        };
+        paths = ports && ports.paths || {};
+        env = { logPath: paths.logPath, roonHelper: paths.roonHelper };
         state = new Rx.BehaviorSubject(reducer.initialState());
         events = new Rx.Subject();
         queue2 = [];
@@ -11738,7 +12178,9 @@ var starting, failedWhileStarting;
         return {
           dispatch,
           state$,
-          views$: state$.pipe(Rx.map(viewsOf)),
+          views$: keepSameViews(state$.pipe(Rx.map(function(st) {
+            return selectors.views(st, env);
+          }))),
           getState: function() {
             return state.getValue();
           },
