@@ -7,6 +7,7 @@ var slices = [
   require("./slices/cliamp.js"),
   require("./slices/mass.js"),
   require("./slices/roon.js"),
+  require("./slices/sender.js"),
   require("./slices/ui.js")
 ]
 

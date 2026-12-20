@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_ui, require_reducer, require_settings2, require_selectors, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_ui, require_reducer, require_settings2, require_selectors, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9069,8 +9069,26 @@ var E;
         // { code }
         ROON_RESULT: "roon/result",
         // { id, ok, status } — the helper's answer to a roonSend command
-        ROON_ZONE_PICKED: "roon/zonePicked"
+        ROON_ZONE_PICKED: "roon/zonePicked",
         // { at } — another zone is the speaker's: its position is taken again
+        // Transport (effects/transport.js): to cliamp, the sender or the speaker.
+        UI_PLAY_PAUSE: "ui/playPause",
+        UI_NEXT: "ui/next",
+        UI_PREVIOUS: "ui/previous",
+        UI_SEEK: "ui/seek",
+        // { ms }
+        SENDER_HELD: "sender/held",
+        // { sender } — the sender while the speaker plays; it stays through a pause
+        SENDER_MUTE_SENT: "sender/muteSent",
+        // { muted } — the mute went to Roon or Music Assistant: shown at once
+        SENDER_MUTE_FAILED: "sender/muteFailed",
+        // { muted } — that mute failed: the old mute shows again
+        ROON_POSITION_SET: "roon/positionSet",
+        // { sec, at } — after a seek, so the bar does not snap back
+        MASS_POSITION_SET: "mass/positionSet",
+        // { ms, at } — after a seek, so the bar does not snap back
+        MASS_REFRESH_WANTED: "mass/refreshWanted"
+        // ask Music Assistant again now (before a transport command); no "checking" status
       };
       module.exports = { E };
     }
@@ -9398,6 +9416,12 @@ var volume, v;
             return volume === null ? slice : set(slice, { volume });
           case E.SPEAKER_SOURCE_COOLDOWN_ENDED:
             return set(slice, { switchingSource: false });
+          // The mute went to Roon or Music Assistant (effects/transport.js): shown
+          // at once, the old one again when it fails.
+          case E.SENDER_MUTE_SENT:
+            return set(slice, { muted: !!event.muted });
+          case E.SENDER_MUTE_FAILED:
+            return set(slice, { muted: !event.muted });
         }
         if (event.generation !== slice.generation) return slice;
         switch (event.type) {
@@ -9568,6 +9592,9 @@ var settings, p, q;
             return set(slice, { status: "noPlayer" });
           case E.MASS_FOUND:
             return found(slice, event, state);
+          case E.MASS_POSITION_SET:
+            if (!slice.player || typeof event.ms !== "number" || !isFinite(event.ms)) return slice;
+            return Object.assign({}, slice, { player: Object.assign({}, slice.player, { elapsedMs: event.ms, elapsedAt: event.at || 0 }) });
           case E.MASS_FAILED:
             return set(slice, { status: failedStatus(event.status, slice.token), playerName: "", player: null });
         }
@@ -9662,10 +9689,34 @@ var after;
             return line(slice, event.event, event.at, state);
           case E.ROON_ZONE_PICKED:
             return takePosition(slice, state, event.at);
+          case E.ROON_POSITION_SET:
+            if (typeof event.sec !== "number" || !isFinite(event.sec)) return slice;
+            return Object.assign({}, slice, { position: { sec: event.sec, at: event.at || 0 } });
         }
         return slice;
       }
       module.exports = { key: "roon", initial, reduce: reduce2, wanted, MAX_ZONES };
+    }
+  });
+
+  // core/slices/sender.js
+  require_sender = __commonJS({
+    "core/slices/sender.js"(exports, module) {
+var E;
+
+      init_timers_inject();
+      E = require_events().E;
+      function initial() {
+        return { held: "" };
+      }
+      function reduce2(slice, event) {
+var held;
+
+        if (event.type !== E.SENDER_HELD) return slice;
+        held = event.sender === "roon" || event.sender === "mass" ? event.sender : "";
+        return held === slice.held ? slice : { held };
+      }
+      module.exports = { key: "sender", initial, reduce: reduce2 };
     }
   });
 
@@ -9703,6 +9754,7 @@ var slices;
         require_cliamp(),
         require_mass(),
         require_roon(),
+        require_sender(),
         require_ui()
       ];
       function initialState() {
@@ -9826,10 +9878,15 @@ var c;
         return Model.ledColor(state.speaker.source, standby(state), state.speaker.nowPlaying.serviceID);
       }
       function muteHeldBySource(state) {
-        return Model.muteHeldBySource(state.speaker.muted, state.speaker.nowPlaying, "");
+        return Model.muteHeldBySource(state.speaker.muted, state.speaker.nowPlaying, sender(state));
       }
       function muteRoute(state) {
+var s;
+
         if (muteHeldBySource(state)) return "none";
+        s = sender(state);
+        if (s === "roon" && roonZone(state)) return "roon";
+        if (s === "mass" && state.mass.player) return "mass";
         return "speaker";
       }
       function osdPayload(state) {
@@ -9853,6 +9910,109 @@ var np;
       function roonZone(state) {
         return roonReady(state) ? Model.roonPickZone(state.roon.zones, state.speaker.deviceName, state.settings.roon.zone) : null;
       }
+      function sender(state) {
+var zone;
+
+        zone = roonZone(state);
+        return Model.nowPlayingSender(
+          state.speaker.source,
+          state.speaker.nowPlaying,
+          zone ? { state: Model.roonZoneState(zone), title: zone.title } : null,
+          massConfigured(state) ? state.mass.player : null,
+          state.sender.held
+        );
+      }
+      function senderTrackAny(state) {
+var s;
+
+        s = sender(state);
+        return s !== "" ? Model.senderTrack(s, roonZone(state), state.mass.player) : null;
+      }
+      function senderTrack(state) {
+        return Model.placeholderMetadata(state.speaker.nowPlaying) ? senderTrackAny(state) : null;
+      }
+      function senderTiming(state) {
+        return Model.senderTimes(state.speaker.nowPlaying, senderTrackAny(state));
+      }
+      function senderSeekable(state) {
+        return senderTiming(state) && Model.senderCanSeek(sender(state), roonZone(state), state.mass.player);
+      }
+      function senderPositionMs(state, nowMs) {
+var zone;
+
+        zone = roonZone(state);
+        return Model.senderPositionMs(
+          sender(state),
+          zone ? { state: Model.roonZoneState(zone), position: state.roon.position.sec } : null,
+          state.roon.position.at,
+          state.mass.player,
+          nowMs
+        );
+      }
+      function transport(state) {
+var np;
+
+        np = state.speaker.nowPlaying;
+        if ((massConfigured(state) || roonReady(state)) && Model.sourceKind(state.speaker.source) === "network" && !(np && np.controls))
+          return { previous: true, next: true, playPause: true, hint: "" };
+        return Model.transport(np);
+      }
+      function ownsMediaKeys(state) {
+        return Model.mediaKeyOwner(
+          connected(state),
+          standby(state),
+          state.speaker.source,
+          state.speaker.nowPlaying,
+          fromCliamp(state)
+        ) !== "";
+      }
+      function playback(state) {
+var c, np, any, timing, shown, common;
+
+        if (fromCliamp(state)) {
+          c = state.cliamp;
+          return {
+            origin: "cliamp",
+            title: c.title,
+            artist: c.artist,
+            album: c.album,
+            coverUrl: Model.safeArtUrl(c.artUrl),
+            durationMs: c.lengthMs,
+            playing: c.state === "playing",
+            transport: { previous: c.canPrevious, next: c.canNext, playPause: c.canToggle, hint: "" },
+            canSeek: c.canSeek && c.lengthMs > 0
+          };
+        }
+        np = state.speaker.nowPlaying;
+        any = senderTrackAny(state);
+        timing = Model.senderTimes(np, any);
+        shown = Model.placeholderMetadata(np) ? any : null;
+        common = {
+          positionFromSender: timing,
+          playing: playing(state),
+          transport: transport(state),
+          canSeek: timing && Model.senderCanSeek(sender(state), roonZone(state), state.mass.player)
+        };
+        if (shown) {
+          return Object.assign({
+            origin: "kef",
+            fromSender: true,
+            title: shown.title,
+            artist: shown.artist,
+            album: shown.album,
+            coverUrl: shown.coverUrl,
+            durationMs: timing ? any.durationMs : 0
+          }, common);
+        }
+        return Object.assign({
+          origin: "kef",
+          title: np.title,
+          artist: np.artist,
+          album: np.album,
+          coverUrl: np.coverUrl,
+          durationMs: timing ? any.durationMs : np.durationMs
+        }, common);
+      }
       module.exports = {
         connected,
         standby,
@@ -9871,7 +10031,16 @@ var np;
         massConfigured,
         massWatch,
         roonReady,
-        roonZone
+        roonZone,
+        sender,
+        senderTrackAny,
+        senderTrack,
+        senderTiming,
+        senderSeekable,
+        senderPositionMs,
+        transport,
+        ownsMediaKeys,
+        playback
       };
     }
   });
@@ -9967,6 +10136,16 @@ var e;
         else if (e.event === "log")
           add(e.level === "error" || e.level === "warn" ? e.level : "info", "roon helper: " + String(e.message || "").slice(0, 500));
       }
+      function senderLines(prev, next, add) {
+var has, b;
+
+        has = function(s) {
+          return s && s.speaker && s.settings && s.mass && s.roon && s.sender;
+        };
+        if (!has(prev) || !has(next)) return;
+        b = selectors.sender(next);
+        if (b !== selectors.sender(prev)) add("info", "sender: " + (b || "(none)"));
+      }
       function describe(prev, next, event) {
 var out, a, b, pa, t, oa, ob, s;
 
@@ -10004,6 +10183,7 @@ var out, a, b, pa, t, oa, ob, s;
         senderSettingsLines(prev, next, event, add);
         massLines(next, event, add);
         roonLines(next, event, add);
+        senderLines(prev, next, add);
         connectionLines(a, next, event, false, add);
         return out;
       }
@@ -10522,7 +10702,7 @@ var raw, s;
           return Rx.merge(volume$, revert$, step$, mute$, power$, select$, cooldown$, osd$);
         });
       }
-      module.exports = { writesEffect, VOLUME_GAP_MS, SOURCE_COOLDOWN_MS };
+      module.exports = { writesEffect, write, VOLUME_GAP_MS, SOURCE_COOLDOWN_MS };
     }
   });
 
@@ -10779,7 +10959,7 @@ var p;
       }
       function massEffect(event$, state$, ports, scheduler) {
         return Rx.defer(function() {
-var checks$, every$, afterTrack$, afterSeek$, polls$, finds$, tokenSets$;
+var checks$, every$, afterTrack$, afterSeek$, polls$, refresh$, finds$, tokenSets$;
 
           function on(type) {
             return event$.pipe(Rx.filter(function(e) {
@@ -10828,7 +11008,16 @@ var checks$, every$, afterTrack$, afterSeek$, polls$, finds$, tokenSets$;
               return { kind: "poll", state: pair[1] };
             })
           );
-          finds$ = Rx.merge(checks$, polls$).pipe(Rx.switchMap(function(req) {
+          refresh$ = on(E.MASS_REFRESH_WANTED).pipe(
+            Rx.withLatestFrom(state$),
+            Rx.filter(function(pair) {
+              return sel.massConfigured(pair[1]);
+            }),
+            Rx.map(function(pair) {
+              return { kind: "poll", state: pair[1] };
+            })
+          );
+          finds$ = Rx.merge(checks$, polls$, refresh$).pipe(Rx.switchMap(function(req) {
             return req.kind === "check" ? check(ports, req.state) : massFind(ports, req.state, false);
           }));
           tokenSets$ = on(E.UI_MASS_TOKEN_SET).pipe(Rx.concatMap(function(e) {
@@ -10995,6 +11184,277 @@ var z;
     }
   });
 
+  // core/effects/transport.js
+  require_transport = __commonJS({
+    "core/effects/transport.js"(exports, module) {
+var Rx, Model, E, sel, writes, mass, roon, REFRESH_WAIT_MS, LABELS, CLIAMP;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      Model = require_Model();
+      E = require_events().E;
+      sel = require_selectors();
+      writes = require_writes();
+      mass = require_mass2();
+      roon = require_roon2();
+      REFRESH_WAIT_MS = 5e3;
+      LABELS = { play_pause: "play/pause", next: "next", previous: "previous" };
+      CLIAMP = {
+        play_pause: { name: "togglePlaying", can: "canToggle" },
+        next: { name: "next", can: "canNext" },
+        previous: { name: "previous", can: "canPrevious" }
+      };
+      function line(level, text) {
+        return { type: E.LOG_LINE, level, text };
+      }
+      function answer(status) {
+        return status ? "HTTP " + status : "no answer";
+      }
+      function massError(res) {
+        return answer(res.status) + " " + String(res.text || "").slice(0, 200);
+      }
+      function safe(obs$, failed) {
+        return Rx.defer(function() {
+          return obs$();
+        }).pipe(
+          Rx.take(1),
+          Rx.defaultIfEmpty(failed),
+          Rx.catchError(function(err) {
+            return Rx.of(Object.assign({}, failed, { status: String(err) }));
+          })
+        );
+      }
+      function massCall(ports, state, command, args) {
+        return safe(
+          function() {
+            return mass.massRequest(ports, state, command, args);
+          },
+          { ok: false, status: 0, json: null, text: "", serverMs: NaN }
+        );
+      }
+      function roonCall(ports, state, event$, scheduler, cmd) {
+        return safe(function() {
+          return roon.roonSend(ports, state, event$, scheduler, cmd);
+        }, { ok: false, status: "no answer" });
+      }
+      function transportEffect(event$, state$, ports, scheduler) {
+        return Rx.defer(function() {
+var seek$, mute$, held$;
+
+          function on(type) {
+            return event$.pipe(Rx.filter(function(e) {
+              return e.type === type;
+            }), Rx.withLatestFrom(state$));
+          }
+          function now(fn) {
+            return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
+          }
+          function speaker(command) {
+            return now(function(s) {
+var np, t, cmd, can;
+
+              np = s.speaker.nowPlaying;
+              t = Model.transport(np);
+              if (command === "play_pause") {
+                cmd = Model.playPauseCommand(np);
+                return Rx.concat(
+                  Rx.of(line("info", "play/pause -> speaker (" + (t.playPause ? cmd : "not available") + ")")),
+                  t.playPause ? writes.write(s, ports, Model.paths.playerControl, "activate", Model.control(cmd), false) : Rx.EMPTY
+                );
+              }
+              can = command === "next" ? t.next : t.previous;
+              return Rx.concat(
+                Rx.of(line("info", command + " -> speaker" + (can ? "" : " (not available)"))),
+                can ? writes.write(s, ports, Model.paths.playerControl, "activate", Model.control(command), false) : Rx.EMPTY
+              );
+            });
+          }
+          function viaRoon(command, s, zone) {
+            return Rx.concat(
+              Rx.of(line("info", command + " -> Roon (" + zone.name + ", " + zone.state + ")")),
+              roonCall(ports, s, event$, scheduler, { cmd: "control", zone: zone.id, control: Model.roonControl(command) }).pipe(
+                Rx.mergeMap(function(res) {
+                  if (res.ok) return Rx.of(line("info", "  -> " + res.status));
+                  return Rx.concat(Rx.of(line("error", "Roon " + command + " failed: " + res.status)), speaker(command));
+                })
+              )
+            );
+          }
+          function viaMass(command, s, p) {
+var viaQueue;
+
+            viaQueue = !!p.queueId;
+            return Rx.concat(
+              Rx.of(line("info", command + " -> Music Assistant (" + p.name + ", " + p.state + ", " + (viaQueue ? "queue" : "player") + ")")),
+              massCall(
+                ports,
+                s,
+                viaQueue ? "player_queues/" + command : "players/cmd/" + command,
+                viaQueue ? { queue_id: p.queueId } : { player_id: p.id }
+              ).pipe(
+                Rx.mergeMap(function(res) {
+                  if (res.ok) return Rx.of(line("info", "  -> " + (res.status ? "HTTP " + res.status : "ok")));
+                  return Rx.concat(Rx.of(line("error", "Music Assistant " + command + " failed: " + massError(res))), speaker(command));
+                })
+              )
+            );
+          }
+          function route(command, s) {
+var to, zone, p, maText, head;
+
+            to = sel.sender(s);
+            zone = sel.roonZone(s);
+            p = s.mass.player;
+            maText = p ? p.state : sel.massConfigured(s) ? s.mass.status : "-";
+            head = Rx.of(line("info", command + ": Roon " + (zone ? zone.state : "-") + ", Music Assistant " + maText + " -> " + (to || "speaker")));
+            if (to === "roon" && zone) return Rx.concat(head, viaRoon(command, s, zone));
+            if (to === "mass" && p) return Rx.concat(head, viaMass(command, s, p));
+            return Rx.concat(head, speaker(command));
+          }
+          function viaSender(command, s) {
+var answered$;
+
+            if (!Model.senderTakesTransport(s.speaker.source, s.speaker.nowPlaying, "playing")) return speaker(command);
+            if (!sel.massConfigured(s)) return route(command, s);
+            answered$ = Rx.race(
+              event$.pipe(Rx.filter(function(e) {
+                return e.type === E.MASS_FOUND || e.type === E.MASS_FAILED;
+              })),
+              Rx.timer(REFRESH_WAIT_MS, scheduler)
+            ).pipe(Rx.take(1), Rx.mergeMap(function() {
+              return now(function(fresh) {
+                return route(command, fresh);
+              });
+            }));
+            return Rx.merge(answered$, Rx.of({ type: E.MASS_REFRESH_WANTED }));
+          }
+          function transportCommand(type, cmd) {
+            return on(type).pipe(Rx.mergeMap(function(pair) {
+var s, c;
+
+              s = pair[1];
+              if (sel.fromCliamp(s)) {
+                c = CLIAMP[cmd];
+                if (s.cliamp[c.can]) {
+                  try {
+                    ports.cliamp.command(c.name);
+                  } catch (err) {
+                    return Rx.of(line("info", LABELS[cmd] + " -> cliamp"), line("error", "cliamp " + c.name + " failed: " + err));
+                  }
+                }
+                return Rx.of(line("info", LABELS[cmd] + " -> cliamp"));
+              }
+              return viaSender(cmd, s);
+            }));
+          }
+          seek$ = on(E.UI_SEEK).pipe(Rx.mergeMap(function(pair) {
+var s, pb, ms, target, seconds, to, zone, p;
+
+            s = pair[1];
+            pb = sel.playback(s);
+            ms = Number(pair[0].ms);
+            if (!pb.canSeek || !isFinite(ms)) return Rx.EMPTY;
+            target = Math.max(0, Math.min(ms, pb.durationMs));
+            if (pb.origin === "cliamp") {
+              try {
+                ports.cliamp.command("setPosition", target / 1e3);
+              } catch (err) {
+                return Rx.of(line("error", "cliamp setPosition failed: " + err));
+              }
+              return Rx.EMPTY;
+            }
+            seconds = Math.round(target / 1e3);
+            to = sel.sender(s);
+            zone = sel.roonZone(s);
+            p = s.mass.player;
+            if (to === "roon" && zone) {
+              return Rx.concat(
+                Rx.of(
+                  line("info", "seek " + seconds + " s -> Roon (" + zone.name + ")"),
+                  // The bar does not snap back meanwhile.
+                  { type: E.ROON_POSITION_SET, sec: seconds, at: ports.now() }
+                ),
+                roonCall(ports, s, event$, scheduler, { cmd: "seek", zone: zone.id, seconds }).pipe(
+                  Rx.mergeMap(function(res) {
+                    return res.ok ? Rx.EMPTY : Rx.of(line("error", "Roon seek failed: " + res.status));
+                  })
+                )
+              );
+            }
+            if (to === "mass" && p) {
+              return Rx.concat(
+                Rx.of(
+                  line("info", "seek " + seconds + " s -> Music Assistant (" + p.name + ")"),
+                  { type: E.MASS_POSITION_SET, ms: target, at: ports.now() }
+                ),
+                massCall(ports, s, "players/cmd/seek", { player_id: p.id, position: seconds }).pipe(
+                  Rx.mergeMap(function(res) {
+var sent;
+
+                    sent = { type: E.MASS_SEEK_SENT };
+                    return res.ok ? Rx.of(sent) : Rx.of(line("error", "Music Assistant seek failed: " + massError(res)), sent);
+                  })
+                )
+              );
+            }
+            return Rx.EMPTY;
+          }));
+          mute$ = on(E.UI_MUTE_TOGGLE).pipe(Rx.mergeMap(function(pair) {
+var s, to, target, verb, sent, failed, zone, p;
+
+            s = pair[1];
+            to = sel.muteRoute(s);
+            if (to !== "roon" && to !== "mass") return Rx.EMPTY;
+            target = !s.speaker.muted;
+            verb = target ? "mute" : "unmute";
+            sent = [{ type: E.SENDER_MUTE_SENT, muted: target }];
+            if (pair[0].osd) sent.push({ type: E.OSD_SHOWN });
+            failed = { type: E.SENDER_MUTE_FAILED, muted: target };
+            if (to === "roon") {
+              zone = sel.roonZone(s);
+              return Rx.concat(
+                Rx.of(line("info", verb + " -> Roon (" + zone.name + ")")),
+                Rx.from(sent),
+                roonCall(ports, s, event$, scheduler, { cmd: "mute", zone: zone.id, muted: target }).pipe(
+                  Rx.mergeMap(function(res) {
+                    return res.ok ? Rx.EMPTY : Rx.of(line("error", "Roon mute failed: " + res.status), failed);
+                  })
+                )
+              );
+            }
+            p = s.mass.player;
+            return Rx.concat(
+              Rx.of(line("info", verb + " -> Music Assistant (" + p.name + ")")),
+              Rx.from(sent),
+              massCall(ports, s, "players/cmd/volume_mute", { player_id: p.id, muted: target }).pipe(
+                Rx.mergeMap(function(res) {
+                  return res.ok ? Rx.EMPTY : Rx.of(line("error", "Music Assistant mute failed: " + massError(res)), failed);
+                })
+              )
+            );
+          }));
+          held$ = state$.pipe(
+            Rx.filter(function(s) {
+              return sel.playing(s) && sel.sender(s) !== s.sender.held;
+            }),
+            Rx.map(function(s) {
+              return { type: E.SENDER_HELD, sender: sel.sender(s) };
+            })
+          );
+          return Rx.merge(
+            transportCommand(E.UI_PLAY_PAUSE, "play_pause"),
+            transportCommand(E.UI_NEXT, "next"),
+            transportCommand(E.UI_PREVIOUS, "previous"),
+            seek$,
+            mute$,
+            held$
+          );
+        });
+      }
+      module.exports = { transportEffect, REFRESH_WAIT_MS };
+    }
+  });
+
   // core/store.js
   require_store = __commonJS({
     "core/store.js"(exports, module) {
@@ -11011,7 +11471,8 @@ var Rx, reducer, MAX_START_FAILURES, defaultEffects;
         require_writes().writesEffect,
         require_cliamp2().cliampEffect,
         require_mass2().massEffect,
-        require_roon2().roonEffect
+        require_roon2().roonEffect,
+        require_transport().transportEffect
       ];
       function createStore(ports, options) {
 var opts, scheduler, effects, viewsOf, state, events, queue2, draining, state$, event$, subscription;

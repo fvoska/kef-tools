@@ -157,6 +157,12 @@ function reduce(slice, event) {
     return volume === null ? slice : set(slice, { volume: volume })
   case E.SPEAKER_SOURCE_COOLDOWN_ENDED:
     return set(slice, { switchingSource: false })
+  // The mute went to Roon or Music Assistant (effects/transport.js): shown
+  // at once, the old one again when it fails.
+  case E.SENDER_MUTE_SENT:
+    return set(slice, { muted: !!event.muted })
+  case E.SENDER_MUTE_FAILED:
+    return set(slice, { muted: !event.muted })
   }
   // The rest are replies: only those of the current connection count.
   if (event.generation !== slice.generation) return slice

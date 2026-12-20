@@ -91,6 +91,14 @@ function roonLines(next, event, add) {
     add(e.level === "error" || e.level === "warn" ? e.level : "info", "roon helper: " + String(e.message || "").slice(0, 500))
 }
 
+// Who feeds the speaker. Only when both states have every slice it needs.
+function senderLines(prev, next, add) {
+  var has = function (s) { return s && s.speaker && s.settings && s.mass && s.roon && s.sender }
+  if (!has(prev) || !has(next)) return
+  var b = selectors.sender(next)
+  if (b !== selectors.sender(prev)) add("info", "sender: " + (b || "(none)"))
+}
+
 function describe(prev, next, event) {
   var out = []
   function add(level, text) { out.push({ level: level, text: text }) }
@@ -132,6 +140,7 @@ function describe(prev, next, event) {
   senderSettingsLines(prev, next, event, add)
   massLines(next, event, add)
   roonLines(next, event, add)
+  senderLines(prev, next, add)
 
   connectionLines(a, next, event, false, add)
   return out

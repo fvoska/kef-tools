@@ -59,6 +59,9 @@ function reduce(slice, event, state) {
     return set(slice, { status: "noPlayer" })
   case E.MASS_FOUND:
     return found(slice, event, state)
+  case E.MASS_POSITION_SET:
+    if (!slice.player || typeof event.ms !== "number" || !isFinite(event.ms)) return slice
+    return Object.assign({}, slice, { player: Object.assign({}, slice.player, { elapsedMs: event.ms, elapsedAt: event.at || 0 }) })
   case E.MASS_FAILED:
     return set(slice, { status: failedStatus(event.status, slice.token), playerName: "", player: null })
   }

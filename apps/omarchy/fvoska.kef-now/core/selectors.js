@@ -27,16 +27,20 @@ function ledColor(state) {
   return Model.ledColor(state.speaker.source, standby(state), state.speaker.nowPlaying.serviceID)
 }
 
-// The sender ("" until the sender selector exists) holds the mute over AirPlay.
+// A bare AirPlay sender holds the mute; Roon and Music Assistant do not
+// (the mute goes to them).
 function muteHeldBySource(state) {
-  return Model.muteHeldBySource(state.speaker.muted, state.speaker.nowPlaying, "")
+  return Model.muteHeldBySource(state.speaker.muted, state.speaker.nowPlaying, sender(state))
 }
 
-// Where ui/muteToggle goes: "none" (the source holds the mute) or "speaker".
-// A sender that takes the mute (Roon, Music Assistant) gets its own value
-// here, and the speaker's mute path then does nothing.
+// Where ui/muteToggle goes: "none" (the source holds the mute), "roon",
+// "mass" (the sender that feeds the speaker over AirPlay: it carries the
+// sender's mute, and would put its own back over the speaker's) or "speaker".
 function muteRoute(state) {
   if (muteHeldBySource(state)) return "none"
+  var s = sender(state)
+  if (s === "roon" && roonZone(state)) return "roon"
+  if (s === "mass" && state.mass.player) return "mass"
   return "speaker"
 }
 
@@ -67,11 +71,106 @@ function roonZone(state) {
   return roonReady(state) ? Model.roonPickZone(state.roon.zones, state.speaker.deviceName, state.settings.roon.zone) : null
 }
 
+// ------------------------------------------------------------ the sender
+
+// Who feeds the speaker: "roon" | "mass" | "" (neither, or unknown). Worked
+// out while it plays, then held through a pause or stop (sender.held, set
+// by the transport effect; Model.nowPlayingSender).
+function sender(state) {
+  var zone = roonZone(state)
+  return Model.nowPlayingSender(state.speaker.source, state.speaker.nowPlaying,
+    zone ? { state: Model.roonZoneState(zone), title: zone.title } : null,
+    massConfigured(state) ? state.mass.player : null, state.sender.held)
+}
+
+// What the sender plays or last played, or null.
+function senderTrackAny(state) {
+  var s = sender(state)
+  return s !== "" ? Model.senderTrack(s, roonZone(state), state.mass.player) : null
+}
+// The sender's track, shown while the speaker has no real metadata of its
+// own (MA's AirPlay stream ends on pause, and on resume sends only
+// "cliairplay"), else null.
+function senderTrack(state) {
+  return Model.placeholderMetadata(state.speaker.nowPlaying) ? senderTrackAny(state) : null
+}
+// The progress bar and seeking follow the sender while its track is the
+// speaker's (or the speaker has only a placeholder).
+function senderTiming(state) { return Model.senderTimes(state.speaker.nowPlaying, senderTrackAny(state)) }
+function senderSeekable(state) {
+  return senderTiming(state) && Model.senderCanSeek(sender(state), roonZone(state), state.mass.player)
+}
+// Where the sender is in its track at `nowMs`, in ms; -1 when unknown.
+function senderPositionMs(state, nowMs) {
+  var zone = roonZone(state)
+  return Model.senderPositionMs(sender(state),
+    zone ? { state: Model.roonZoneState(zone), position: state.roon.position.sec } : null,
+    state.roon.position.at, state.mass.player, nowMs)
+}
+
+// The card's transport buttons. With a sender set up, a network source
+// without controls of its own gets them all: the sender takes them.
+function transport(state) {
+  var np = state.speaker.nowPlaying
+  if ((massConfigured(state) || roonReady(state)) && Model.sourceKind(state.speaker.source) === "network" && !(np && np.controls))
+    return { previous: true, next: true, playPause: true, hint: "" }
+  return Model.transport(np)
+}
+
+// The keyboard's media keys are ours (see Model.mediaKeyOwner).
+function ownsMediaKeys(state) {
+  return Model.mediaKeyOwner(connected(state), standby(state), state.speaker.source, state.speaker.nowPlaying,
+    fromCliamp(state)) !== ""
+}
+
+// What the card shows, from whichever side origin picked. Plain data: the
+// cliamp position is read in QML; positionFromSender says the position is
+// senderPositionMs.
+function playback(state) {
+  if (fromCliamp(state)) {
+    var c = state.cliamp
+    return {
+      origin: "cliamp",
+      title: c.title, artist: c.artist, album: c.album,
+      coverUrl: Model.safeArtUrl(c.artUrl),
+      durationMs: c.lengthMs,
+      playing: c.state === "playing",
+      transport: { previous: c.canPrevious, next: c.canNext, playPause: c.canToggle, hint: "" },
+      canSeek: c.canSeek && c.lengthMs > 0
+    }
+  }
+  var np = state.speaker.nowPlaying
+  var any = senderTrackAny(state)
+  var timing = Model.senderTimes(np, any)
+  var shown = Model.placeholderMetadata(np) ? any : null
+  var common = {
+    positionFromSender: timing,
+    playing: playing(state),
+    transport: transport(state),
+    canSeek: timing && Model.senderCanSeek(sender(state), roonZone(state), state.mass.player)
+  }
+  if (shown) {
+    return Object.assign({
+      origin: "kef", fromSender: true,
+      title: shown.title, artist: shown.artist, album: shown.album, coverUrl: shown.coverUrl,
+      durationMs: timing ? any.durationMs : 0
+    }, common)
+  }
+  return Object.assign({
+    origin: "kef",
+    title: np.title, artist: np.artist, album: np.album, coverUrl: np.coverUrl,
+    durationMs: timing ? any.durationMs : np.durationMs
+  }, common)
+}
+
 module.exports = {
   connected: connected, standby: standby, acceptsVolumeWrites: acceptsVolumeWrites,
   origin: origin, fromCliamp: fromCliamp,
   isPhysicalInput: isPhysicalInput, playing: playing,
   limitRange: limitRange, limitsActive: limitsActive, availableSources: availableSources, ledColor: ledColor,
   muteHeldBySource: muteHeldBySource, muteRoute: muteRoute, osdPayload: osdPayload,
-  massConfigured: massConfigured, massWatch: massWatch, roonReady: roonReady, roonZone: roonZone
+  massConfigured: massConfigured, massWatch: massWatch, roonReady: roonReady, roonZone: roonZone,
+  sender: sender, senderTrackAny: senderTrackAny, senderTrack: senderTrack, senderTiming: senderTiming,
+  senderSeekable: senderSeekable, senderPositionMs: senderPositionMs,
+  transport: transport, ownsMediaKeys: ownsMediaKeys, playback: playback
 }

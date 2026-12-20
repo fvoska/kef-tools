@@ -12,8 +12,9 @@
 // speaker host, the URL, the token or the chosen player change, and on
 // ui/massCheck. While selectors.massWatch is true, Music Assistant is asked
 // again every 5000 ms, 400 ms after a track change and 2500 ms after a seek
-// (mass/seekSent). Only the newest of these sets the status: a new one
-// cancels the one in flight (switchMap).
+// (mass/seekSent), and on mass/refreshWanted (transport wants fresh state).
+// Only the newest of these sets the status: a new one cancels the one in
+// flight (switchMap).
 //
 // For Task 8 (transport):
 //   massRequest(ports, state, command, args) → Observable<{ ok, status, json, text, serverMs }>
@@ -199,7 +200,14 @@ function massEffect(event$, state$, ports, scheduler) {
       Rx.filter(function (pair) { return sel.massWatch(pair[1]) }),
       Rx.map(function (pair) { return { kind: "poll", state: pair[1] } }))
 
-    var finds$ = Rx.merge(checks$, polls$).pipe(Rx.switchMap(function (req) {
+    // Transport asks for MA's state now (effects/transport.js): a find like
+    // a poll, in the same switchMap, so only the newest find sets the status.
+    var refresh$ = on(E.MASS_REFRESH_WANTED).pipe(
+      Rx.withLatestFrom(state$),
+      Rx.filter(function (pair) { return sel.massConfigured(pair[1]) }),
+      Rx.map(function (pair) { return { kind: "poll", state: pair[1] } }))
+
+    var finds$ = Rx.merge(checks$, polls$, refresh$).pipe(Rx.switchMap(function (req) {
       return req.kind === "check" ? check(ports, req.state) : massFind(ports, req.state, false)
     }))
 

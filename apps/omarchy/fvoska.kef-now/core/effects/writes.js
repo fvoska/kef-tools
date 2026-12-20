@@ -6,8 +6,8 @@
 //
 // Volume: one write in flight; the newest value is written next, 100 ms
 // after the reply. A failed volume write reads the volume again.
-// Mute: the speaker's path only (selectors.muteRoute is "speaker"); a sender
-// that takes the mute is routed in front of it.
+// Mute: the speaker's path only (selectors.muteRoute is "speaker"); the mute
+// for Roon and Music Assistant is in effects/transport.js.
 // Inputs: a successful switch holds the input row for 2000 ms.
 var Rx = require("rxjs")
 var Model = require("../../Model.js")
@@ -156,4 +156,4 @@ function writesEffect(event$, state$, ports, scheduler) {
   })
 }
 
-module.exports = { writesEffect: writesEffect, VOLUME_GAP_MS: VOLUME_GAP_MS, SOURCE_COOLDOWN_MS: SOURCE_COOLDOWN_MS }
+module.exports = { writesEffect: writesEffect, write: write, VOLUME_GAP_MS: VOLUME_GAP_MS, SOURCE_COOLDOWN_MS: SOURCE_COOLDOWN_MS }

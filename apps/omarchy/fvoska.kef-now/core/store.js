@@ -19,7 +19,8 @@ var defaultEffects = [
   require("./effects/writes.js").writesEffect,
   require("./effects/cliamp.js").cliampEffect,
   require("./effects/mass.js").massEffect,
-  require("./effects/roon.js").roonEffect
+  require("./effects/roon.js").roonEffect,
+  require("./effects/transport.js").transportEffect
 ]
 
 function createStore(ports, options) {

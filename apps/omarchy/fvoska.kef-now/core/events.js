@@ -53,7 +53,18 @@ var E = {
   ROON_LINE: "roon/line",                     // { event, at } — one JSON line of the helper, parsed in QML; at: when read
   ROON_EXITED: "roon/exited",                 // { code }
   ROON_RESULT: "roon/result",                 // { id, ok, status } — the helper's answer to a roonSend command
-  ROON_ZONE_PICKED: "roon/zonePicked"         // { at } — another zone is the speaker's: its position is taken again
+  ROON_ZONE_PICKED: "roon/zonePicked",        // { at } — another zone is the speaker's: its position is taken again
+  // Transport (effects/transport.js): to cliamp, the sender or the speaker.
+  UI_PLAY_PAUSE: "ui/playPause",
+  UI_NEXT: "ui/next",
+  UI_PREVIOUS: "ui/previous",
+  UI_SEEK: "ui/seek",                         // { ms }
+  SENDER_HELD: "sender/held",                 // { sender } — the sender while the speaker plays; it stays through a pause
+  SENDER_MUTE_SENT: "sender/muteSent",        // { muted } — the mute went to Roon or Music Assistant: shown at once
+  SENDER_MUTE_FAILED: "sender/muteFailed",    // { muted } — that mute failed: the old mute shows again
+  ROON_POSITION_SET: "roon/positionSet",      // { sec, at } — after a seek, so the bar does not snap back
+  MASS_POSITION_SET: "mass/positionSet",      // { ms, at } — after a seek, so the bar does not snap back
+  MASS_REFRESH_WANTED: "mass/refreshWanted"   // ask Music Assistant again now (before a transport command); no "checking" status
 }
 
 module.exports = { E: E }

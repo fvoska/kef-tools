@@ -91,6 +91,9 @@ function reduce(slice, event, state) {
     return line(slice, event.event, event.at, state)
   case E.ROON_ZONE_PICKED:
     return takePosition(slice, state, event.at)
+  case E.ROON_POSITION_SET:
+    if (typeof event.sec !== "number" || !isFinite(event.sec)) return slice
+    return Object.assign({}, slice, { position: { sec: event.sec, at: event.at || 0 } })
   }
   return slice
 }
