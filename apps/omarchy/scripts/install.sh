@@ -1,7 +1,8 @@
 #!/bin/bash
 # Link the plugin into Omarchy's plugin folder, enable it (bar widget and
-# service), put the kef-now helper on PATH, and optionally hand the keyboard's
-# volume keys to the speaker. Re-running is safe; a link means edits in this
+# service), put the kef-now helper on PATH, make the Settings window float
+# (hypr/windows.lua), and optionally hand the keyboard's volume keys to the
+# speaker. Re-running is safe; a link means edits in this
 # repo reach the shell as soon as they are saved.
 #
 #   install.sh [--volume-keys | --no-volume-keys]
@@ -23,7 +24,7 @@ for arg in "$@"; do
   case "$arg" in
     --volume-keys) volume_keys=yes ;;
     --no-volume-keys) volume_keys=no ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -75,6 +76,9 @@ case "$volume_keys" in
     fi
     ;;
 esac
+
+# The Settings window floats: always, whatever the volume keys answer.
+hypr_windows_add
 
 echo "Installed. Open it from the speaker icon in the bar, or: kef-now open"
 echo "After an update, run 'omarchy restart shell': the shell caches the service's code."

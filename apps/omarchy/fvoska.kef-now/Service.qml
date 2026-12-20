@@ -13,7 +13,8 @@ import "build/kef-core.js" as K
 // build/kef-core.js): events go in through dispatch(), views come out. This
 // file only gives the core its ports (HTTP, processes, files, MPRIS, the Roon
 // helper, the OSD), turns what QML sees (files, MPRIS, the helper's output,
-// IPC calls) into events, and gives the views to Panel.qml.
+// IPC calls) into events, and gives the views to Panel.qml and the
+// Settings window.
 //
 // Network: plain HTTP to the speaker's address on the LAN (and to Music
 // Assistant when set up), nothing else.
@@ -423,91 +424,11 @@ Item {
     }
   }
 
-  // ------------------------------------------------------------ compat
-  //
-  // What Panel.qml still reads and calls. Each property is one view field
-  // (a few still read the state), each function one dispatch.
+  // ------------------------------------------------------------ Settings window
 
-  property var coreState: core.initialState()                                             // compat: removed in Task 12
-  readonly property bool connected: cardView.live                                         // compat: removed in Task 12
-  readonly property bool standby: cardView.standby                                        // compat: removed in Task 12
-  readonly property bool ready: cardView.ready                                            // compat: removed in Task 12
-  readonly property bool settingsLoaded: settingsView.loaded                              // compat: removed in Task 12
-  readonly property string host: settingsView.host                                        // compat: removed in Task 12
-  readonly property string deviceName: cardView.name                                      // compat: removed in Task 12
-  readonly property string ledColor: cardView.ledColor                                    // compat: removed in Task 12
-  readonly property string lastError: cardView.lastError                                  // compat: removed in Task 12
-  readonly property var playback: Object.assign({ coverUrl: cardView.coverFile }, cardView.playback) // compat: removed in Task 12
-  readonly property bool fromCliamp: cardView.playback.origin === "cliamp"                // compat: removed in Task 12
-  readonly property int volume: cardView.volume                                           // compat: removed in Task 12
-  readonly property int maxVolume: cardView.maxVolume                                     // compat: removed in Task 12
-  readonly property bool muted: cardView.muted                                            // compat: removed in Task 12
-  readonly property bool muteHeldBySource: cardView.muteHeld                              // compat: removed in Task 12
-  readonly property var limitRange: cardView.limitRange                                   // compat: removed in Task 12
-  readonly property bool limitsActive: cardView.limitsActive                              // compat: removed in Task 12
-  readonly property var availableSources: cardView.sources.map(function (s) { return s.raw }) // compat: removed in Task 12
-  readonly property int limitMin: settingsView.limits.min                                 // compat: removed in Task 12
-  readonly property int limitMax: settingsView.limits.max                                 // compat: removed in Task 12
-  readonly property int volumeStep: settingsView.volumeStep                               // compat: removed in Task 12
-  readonly property bool cliampEnabled: settingsView.cliamp                               // compat: removed in Task 12
-  readonly property bool barCoverEnabled: settingsView.barCover                           // compat: removed in Task 12
-  readonly property bool roonEnabled: settingsView.roon.enabled                           // compat: removed in Task 12
-  readonly property string roonAddress: settingsView.roon.address                         // compat: removed in Task 12
-  readonly property string roonZoneId: settingsView.roon.zone                             // compat: removed in Task 12
-  readonly property string roonStatus: settingsView.roon.status                           // compat: removed in Task 12
-  readonly property string roonDetail: settingsView.roon.detail                           // compat: removed in Task 12
-  readonly property string roonCoreName: settingsView.roon.core                           // compat: removed in Task 12
-  readonly property bool roonReady: settingsView.roon.ready                               // compat: removed in Task 12
-  readonly property var roonZones: settingsView.roon.zones                                // compat: removed in Task 12
-  readonly property string massUrl: settingsView.mass.url                                 // compat: removed in Task 12
-  // Only whether a token is set; never the token.
-  readonly property string massToken: settingsView.mass.tokenSet ? "set" : ""             // compat: removed in Task 12
-  readonly property string massStatus: settingsView.mass.status                           // compat: removed in Task 12
-  readonly property string massPlayerName: settingsView.mass.playerName                   // compat: removed in Task 12
-  readonly property string massPlayerId: settingsView.mass.player                         // compat: removed in Task 12
-  readonly property var massPlayers: settingsView.mass.players                            // compat: removed in Task 12
-  readonly property var roonZone: core.selectors.roonZone(coreState)                      // compat: removed in Task 12
-  readonly property var nowPlaying: coreState.speaker.nowPlaying                          // compat: removed in Task 12
-  readonly property string connection: coreState.speaker.connection                      // compat: removed in Task 12
-  readonly property string source: coreState.speaker.source                               // compat: removed in Task 12
-  readonly property string networkMedium: coreState.speaker.medium                        // compat: removed in Task 12
-  readonly property bool switchingSource: coreState.speaker.switchingSource               // compat: removed in Task 12
-  readonly property int playTimeMs: coreState.speaker.playTime.ms                         // compat: removed in Task 12
-  readonly property double playTimeAt: coreState.speaker.playTime.at                      // compat: removed in Task 12
-  readonly property bool playing: core.selectors.playing(coreState)                       // compat: removed in Task 12
-  readonly property bool isPhysicalInput: core.selectors.isPhysicalInput(coreState)       // compat: removed in Task 12
-  readonly property string sender: core.selectors.sender(coreState)                       // compat: removed in Task 12
-  readonly property string cliampStation: coreState.cliamp.station                        // compat: removed in Task 12
-
-  function patch(p) { dispatch({ type: ev.UI_SETTINGS_CHANGED, patch: p }) }                // compat: removed in Task 12
-  function log(level, msg) { logLine(level, msg) }                                         // compat: removed in Task 12
-  function toggleMute() { dispatch({ type: ev.UI_MUTE_TOGGLE, osd: false }) }               // compat: removed in Task 12
-  function stepVolume(direction) { dispatch({ type: ev.UI_VOLUME_STEP, direction: direction }) } // compat: removed in Task 12
-  function setVolume(value) { dispatch({ type: ev.UI_VOLUME_SET, value: value }) }          // compat: removed in Task 12
-  function playPause() { dispatch({ type: ev.UI_PLAY_PAUSE }) }                             // compat: removed in Task 12
-  function next() { dispatch({ type: ev.UI_NEXT }) }                                        // compat: removed in Task 12
-  function previous() { dispatch({ type: ev.UI_PREVIOUS }) }                                // compat: removed in Task 12
-  function seekTo(ms) { dispatch({ type: ev.UI_SEEK, ms: ms }) }                            // compat: removed in Task 12
-  function togglePower() { dispatch({ type: ev.UI_POWER }) }                                // compat: removed in Task 12
-  function selectSource(raw) { dispatch({ type: ev.UI_SOURCE_SELECT, raw: raw }) }          // compat: removed in Task 12
-  function setVolumeStep(step) { patch({ volumeStep: step }) }                             // compat: removed in Task 12
-  function setLimits(minValue, maxValue) { patch({ limitMin: minValue, limitMax: maxValue }) } // compat: removed in Task 12
-  function setCliampEnabled(on) { patch({ cliamp: !!on }) }                                // compat: removed in Task 12
-  function setBarCoverEnabled(on) { patch({ barCover: !!on }) }                            // compat: removed in Task 12
-  function setRoonEnabled(on) { patch({ roon: { enabled: !!on } }) }                       // compat: removed in Task 12
-  function setRoonZone(id) { patch({ roon: { zone: String(id || "") } }) }                 // compat: removed in Task 12
-  function setMassPlayer(id) { patch({ mass: { player: String(id || "") } }) }             // compat: removed in Task 12
-  function setMassToken(token) { dispatch({ type: ev.UI_MASS_TOKEN_SET, token: String(token || "") }) } // compat: removed in Task 12
-  function massCheck() { dispatch({ type: ev.UI_MASS_CHECK }) }                             // compat: removed in Task 12
-  function openLog() { dispatch({ type: ev.UI_OPEN_LOG }) }                                 // compat: removed in Task 12
-  function copyLog() { dispatch({ type: ev.UI_COPY_LOG }) }                                 // compat: removed in Task 12
-  function pokeCliampPosition() { if (fromCliamp && cliampPlayer && cliampPlayer.positionSupported) cliampPlayer.positionChanged() } // compat: removed in Task 12
-  function cliampElapsedMs() { return cliampPositionMs() }                                 // compat: removed in Task 12
-  function senderPositionMs(nowMs) { return core.selectors.senderPositionMs(store.getState(), nowMs || Date.now()) } // compat: removed in Task 12
-  // Panel.qml tells a bad value from its return; the slice drops one too.
-  function setHost(h) { var v = String(h || "").trim(); if (v !== "" && !Model.isValidHost(v)) return false; patch({ host: v }); return true } // compat: removed in Task 12
-  function setMassUrl(u) { var v = String(u || "").trim().replace(/\/+$/, ""); if (v !== "" && !Model.isMassUrl(v)) return false; patch({ mass: { url: v } }); return true } // compat: removed in Task 12
-  function setRoonAddress(a) { var v = String(a || "").trim(); if (v !== "" && !Model.isRoonAddress(v)) return false; patch({ roon: { address: v } }); return true } // compat: removed in Task 12
+  // One for the shell; it shows while settingsView.open (ui/settingsOpen,
+  // ui/settingsClose).
+  SettingsWindow { kef: root }
 
   // ------------------------------------------------------------ start
 
@@ -524,8 +445,7 @@ Item {
         if (v.bar !== root.barViewNow) root.barViewNow = v.bar
         if (v.card !== root.cardViewNow) root.cardViewNow = v.card
         if (v.settings !== root.settingsViewNow) root.settingsViewNow = v.settings
-      }),
-      store.state$.subscribe(function (s) { root.coreState = s })   // compat: removed in Task 12
+      })
     ]
     logLine("info", "KEF Now started" + (manifest && manifest.version ? " (plugin " + manifest.version + ")" : ""))
     sendCliampSnapshot()

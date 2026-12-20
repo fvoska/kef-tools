@@ -49,8 +49,8 @@
   "medium.wifi": "Wi-Fi",
   "medium.unknown": "Network",
 
-  "settings.open": "Settings",
-  "settings.back": "Back to the player",
+  "settings.title": "Settings",
+  "card.openSettings": "Open Settings",
   "settings.speaker": "Speaker",
   "settings.hostPlaceholder": "Speaker address, e.g. 192.168.1.22",
   "settings.use": "Use",

@@ -21,7 +21,11 @@ QML, and neither re-enabling the plugin nor `omarchy-shell shell
 reloadPlugins` reliably replaces it. After you change any `.qml` or `Model.js`,
 run `omarchy restart shell`.
 
-On first open, the card searches the network for KEF speakers
+With no speaker set, a click on the bar icon opens Settings. Settings has
+its own window (`KEF Now – Settings`): it floats in the middle of the screen,
+and Hyprland's float toggle (Super+T) tiles it. Open it with the cog in the
+card, S in the card, or `omarchy-shell fvoska.kef-now settings`; Esc closes
+it. It searches the network for KEF speakers
 (`avahi-browse -tpr _airplay._tcp`, keeping entries whose TXT record says
 `manufacturer=KEF`, as the macOS app's Bonjour search does). You can also
 enter the address by hand. Settings are kept in
@@ -87,7 +91,7 @@ cliamp is running.
 | Card: ←/→ (or ↑/↓) | Volume |
 | Card: Space | Play/pause |
 | Card: M, N, P | Mute, next, previous |
-| Card: S | Settings (speaker, volume step) |
+| Card: S | Open the Settings window (and close the card) |
 | Card: Esc | Close |
 | Card: Tab | Move to the neighbouring bar panel |
 
@@ -142,6 +146,12 @@ Omarchy's default volume keys come back. Re-running the install keeps the
 earlier answer and never adds the block twice. `make omarchy-uninstall` (or
 `install.sh --no-volume-keys`) removes the block and checks the config with
 `hyprctl configerrors`.
+
+The install also always adds a second guarded block, `-- >>> kef-now windows`
+… `-- <<< kef-now windows`, that loads
+[`fvoska.kef-now/hypr/windows.lua`](fvoska.kef-now/hypr/windows.lua): the rule
+that makes the Settings window float, centered, at 460×640. The uninstall
+removes it too.
 
 Omarchy has no way for a plugin to declare keybindings, and runtime
 `hyprctl` binds don't survive a Hyprland reload. A guarded line in the user's
@@ -262,11 +272,13 @@ copies it all to the clipboard (`wl-copy`). Both work over IPC too:
 fvoska.kef-now/
 ├── manifest.json   service + bar-widget
 ├── Service.qml     the one speaker connection: event queue long-poll, state, writes, IPC "kef-now"
-├── Panel.qml       bar icon + KeyboardPanel card (player and settings pages), IPC "fvoska.kef-now"
+├── Panel.qml       bar icon + KeyboardPanel card (the player), IPC "fvoska.kef-now" (open, close, toggle, settings)
+├── SettingsWindow.qml  the Settings window (one, made by Service.qml)
 ├── Model.js        pure logic ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing, cliamp resolver
 ├── i18n/en.json    strings (other languages fall back to English)
 ├── bin/kef-now     hotkey helper
 ├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
+├── hypr/windows.lua   the Settings window floats, loaded by a second block install.sh adds
 └── tests/          node --test (the macOS app's speaker fixtures), fake-cliamp-mpris.py
 ```
 
