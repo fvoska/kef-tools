@@ -85,8 +85,15 @@ Item {
 
   // ------------------------------------------------------------ ports
 
-  readonly property int speakerReplyLimit: 512 * 1024
-  readonly property int otherReplyLimit: 4 * 1024 * 1024
+  // The port contract (the core relies on it; tests/helpers/ports.js fakes it):
+  // - A port that returns an Observable gives exactly one answer, then
+  //   completes. It never errors: a failure is an answer (ok false, code -1).
+  // - The answer always comes later than the call (never during it).
+  // - Unsubscribing before the answer cancels the work: an HTTP request is
+  //   aborted, a command is killed, a save's answer is dropped.
+  // Ports with no result (roon, cliamp, osd, launch, warn) return nothing.
+
+  readonly property int defaultReplyLimit: 4 * 1024 * 1024
 
   // Emits once, always later than the call.
   function later(value) {
@@ -108,12 +115,11 @@ Item {
     return { ok: status >= 200 && status < 300 && parsed, status: status, json: json, text: text, dateMs: dateMs }
   }
 
-  // { method, url, headers, body, timeoutMs } → one { ok, status, json, text, dateMs }.
-  // Unsubscribing aborts the request.
+  // { method, url, headers, body, timeoutMs, maxBytes } → one { ok, status, json, text, dateMs }.
+  // A reply longer than maxBytes (the core chooses it; default 4 MiB) is not ok.
   function httpPort(req) {
     return new core.Rx.Observable(function (sub) {
-      var host = store ? store.getState().settings.host : ""
-      var limit = host !== "" && String(req.url).indexOf("http://" + host + ":80/") === 0 ? speakerReplyLimit : otherReplyLimit
+      var limit = req.maxBytes > 0 ? req.maxBytes : defaultReplyLimit
       var done = false
       var calling = true
       var early = null
@@ -202,23 +208,35 @@ Item {
     })
   }
 
-  // Waiting saves, per file: FileView answers them in order.
+  // Waiting saves, per file: FileView answers them in order, so the first
+  // answer is for the first entry. A save that is unsubscribed (the core's
+  // timeout) keeps its entry, marked cancelled: its late answer is dropped,
+  // not given to the next save. A cancelled entry whose answer has not come
+  // in cancelledSaveMs is taken as never answered, and removed.
   property var waitingSaves: ({ settings: [], log: [] })
+  readonly property int cancelledSaveMs: 10000
 
   function saveText(file, key, dir, text) {
     return runPort(["mkdir", "-p", dir], {}).pipe(core.Rx.mergeMap(function () {
       return new core.Rx.Observable(function (sub) {
-        var queue = waitingSaves[key]
-        queue.push(sub)
+        var entry = { sub: sub, cancelledAt: -1 }
+        waitingSaves[key].push(entry)
         file.setText(text)
-        return function () { var i = queue.indexOf(sub); if (i >= 0) queue.splice(i, 1) }
+        return function () { if (entry.sub) { entry.sub = null; entry.cancelledAt = Date.now() } }
       })
     }))
   }
 
   function saveAnswered(key, ok) {
-    var sub = waitingSaves[key].shift()
-    if (sub) { sub.next(ok); sub.complete() }
+    var queue = waitingSaves[key]
+    var now = Date.now()
+    while (queue.length > 0 && !queue[0].sub && now - queue[0].cancelledAt > cancelledSaveMs) queue.shift()
+    var entry = queue.shift()
+    if (!entry || !entry.sub) return
+    var sub = entry.sub
+    entry.sub = null
+    sub.next(ok)
+    sub.complete()
   }
 
   property var cliampCommands: ({

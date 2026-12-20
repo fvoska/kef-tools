@@ -37,12 +37,8 @@ Panel {
   readonly property bool live: hasService && card.live
   readonly property bool setupNeeded: hasService && card.setupNeeded
 
-  // core/events.js names, for the events this card sends.
-  readonly property var ev: ({
-    muteToggle: "ui/muteToggle", playPause: "ui/playPause", next: "ui/next", previous: "ui/previous",
-    volumeStep: "ui/volumeStep", volumeSet: "ui/volumeSet", seek: "ui/seek", power: "ui/power",
-    sourceSelect: "ui/sourceSelect", settingsOpen: "ui/settingsOpen"
-  })
+  // The core's event names (core/events.js E).
+  readonly property var ev: hasService ? kef.ev : ({})
   function send(type, payload) {
     if (hasService) kef.dispatch(Object.assign({ type: type }, payload || {}))
   }
@@ -66,7 +62,7 @@ Panel {
   }
   function openSettings() {
     close()
-    send(ev.settingsOpen)
+    send(ev.UI_SETTINGS_OPEN)
   }
 
   ShellIpc {
@@ -115,14 +111,14 @@ Panel {
     }
     tooltipText: ""
     onPressed: function(b) {
-      if (b === Qt.MiddleButton) { if (root.live) root.send(root.ev.muteToggle, { osd: false }) }
-      else if (b === Qt.RightButton) { if (root.live) root.send(root.ev.playPause) }
+      if (b === Qt.MiddleButton) { if (root.live) root.send(root.ev.UI_MUTE_TOGGLE, { osd: false }) }
+      else if (b === Qt.RightButton) { if (root.live) root.send(root.ev.UI_PLAY_PAUSE) }
       else if (root.setupNeeded) root.openSettings()
       else root.toggle()
     }
     onWheelMoved: function(delta) {
       if (!root.live || delta === 0) return
-      root.send(root.ev.volumeStep, { direction: delta > 0 ? "up" : "down" })
+      root.send(root.ev.UI_VOLUME_STEP, { direction: delta > 0 ? "up" : "down" })
     }
   }
 
@@ -158,19 +154,19 @@ Panel {
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onMoveRequested: function(dx, dy) {
         if (!root.live) return
-        if (dx !== 0) root.send(root.ev.volumeStep, { direction: dx > 0 ? "up" : "down" })
-        else if (dy !== 0) root.send(root.ev.volumeStep, { direction: dy < 0 ? "up" : "down" })
+        if (dx !== 0) root.send(root.ev.UI_VOLUME_STEP, { direction: dx > 0 ? "up" : "down" })
+        else if (dy !== 0) root.send(root.ev.UI_VOLUME_STEP, { direction: dy < 0 ? "up" : "down" })
       }
-      onActivateRequested: if (root.live) root.send(root.ev.playPause)
+      onActivateRequested: if (root.live) root.send(root.ev.UI_PLAY_PAUSE)
       onTextKey: function(t) {
         if (!root.hasService) return
         var k = String(t).toLowerCase()
         if (k === "s") { root.openSettings(); return }
         if (!root.live) return
-        if (k === "m") root.send(root.ev.muteToggle, { osd: false })
-        else if (k === "n") root.send(root.ev.next)
-        else if (k === "p") root.send(root.ev.previous)
-        else if (k === " ") root.send(root.ev.playPause)
+        if (k === "m") root.send(root.ev.UI_MUTE_TOGGLE, { osd: false })
+        else if (k === "n") root.send(root.ev.UI_NEXT)
+        else if (k === "p") root.send(root.ev.UI_PREVIOUS)
+        else if (k === " ") root.send(root.ev.UI_PLAY_PAUSE)
       }
 
       Column {
@@ -220,7 +216,7 @@ Panel {
                 checked: root.hasService && root.card.power.on
                 busy: root.hasService && root.card.power.busy
                 foreground: root.foreground
-                onToggled: root.send(root.ev.power)
+                onToggled: root.send(root.ev.UI_POWER)
                 PanelToolTip {
                   visible: powerSwitch.containsMouse
                   text: root.hasService ? root.tr(root.card.power.label) : ""
@@ -437,7 +433,7 @@ Panel {
                 enabled: root.hasService && root.card.controls.previous
                 opacity: enabled ? 1 : 0.4
                 tooltipText: strings.t("transport.previous")
-                onClicked: root.send(root.ev.previous)
+                onClicked: root.send(root.ev.UI_PREVIOUS)
               }
               Button {
                 anchors.verticalCenter: parent.verticalCenter
@@ -449,7 +445,7 @@ Panel {
                 enabled: root.hasService && root.card.controls.playPause
                 opacity: enabled ? 1 : 0.4
                 tooltipText: root.hasService ? root.tr(root.card.playPauseLabel) : ""
-                onClicked: root.send(root.ev.playPause)
+                onClicked: root.send(root.ev.UI_PLAY_PAUSE)
               }
               Button {
                 anchors.verticalCenter: parent.verticalCenter
@@ -458,7 +454,7 @@ Panel {
                 enabled: root.hasService && root.card.controls.next
                 opacity: enabled ? 1 : 0.4
                 tooltipText: strings.t("transport.next")
-                onClicked: root.send(root.ev.next)
+                onClicked: root.send(root.ev.UI_NEXT)
               }
             }
 
@@ -494,7 +490,7 @@ Panel {
                 fontFamily: root.fontFamily
                 enabled: root.hasService && root.card.canMute
                 tooltipText: root.hasService ? root.tr(root.card.muteLabel) : ""
-                onClicked: root.send(root.ev.muteToggle, { osd: false })
+                onClicked: root.send(root.ev.UI_MUTE_TOGGLE, { osd: false })
               }
 
               LimitSlider {
@@ -509,8 +505,8 @@ Panel {
                 value: root.hasService ? root.card.volume : 0
                 limitLow: root.hasService && root.card.limitLow !== null ? root.card.limitLow : NaN
                 limitHigh: root.hasService && root.card.limitHigh !== null ? root.card.limitHigh : NaN
-                onMoved: function(v) { root.send(root.ev.volumeSet, { value: v, withinLimits: true }) }
-                onRightClicked: root.send(root.ev.muteToggle, { osd: false })
+                onMoved: function(v) { root.send(root.ev.UI_VOLUME_SET, { value: v, withinLimits: true }) }
+                onRightClicked: root.send(root.ev.UI_MUTE_TOGGLE, { osd: false })
               }
 
               PlainLabel {
@@ -581,7 +577,7 @@ Panel {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: tile.modelData.active || tile.modelData.held ? Qt.ArrowCursor : Qt.PointingHandCursor
-                  onClicked: if (!tile.modelData.active && !tile.modelData.held) root.send(root.ev.sourceSelect, { raw: tile.modelData.raw })
+                  onClicked: if (!tile.modelData.active && !tile.modelData.held) root.send(root.ev.UI_SOURCE_SELECT, { raw: tile.modelData.raw })
                 }
 
                 PanelToolTip {
@@ -648,7 +644,7 @@ Panel {
     id: seekDebounce
     interval: 300
     onTriggered: {
-      if (root.pendingSeekMs >= 0) root.send(root.ev.seek, { ms: root.pendingSeekMs })
+      if (root.pendingSeekMs >= 0) root.send(root.ev.UI_SEEK, { ms: root.pendingSeekMs })
       root.pendingSeekMs = -1
     }
   }
