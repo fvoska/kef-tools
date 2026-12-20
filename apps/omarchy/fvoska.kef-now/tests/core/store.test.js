@@ -53,18 +53,56 @@ test("effects get (event$, state$, ports, scheduler); their events are dispatche
 
 test("events an effect emits during a dispatch run after it, in order, not nested", () => {
   const log = []
-  // Each ping makes two follow-ups at once; a follow-up makes nothing.
-  const fx = (event$, state$) => event$.pipe(
+  // A ping makes two follow-ups at once; each follow-up opens or closes the
+  // settings, so the state shows which of them has been reduced.
+  const fx = (event$) => event$.pipe(
     filter((e) => e.type === "test/ping"),
-    mergeMap((e) => of({ type: "test/a", n: e.n }, { type: "test/b", n: e.n })))
-  const watch = (event$, state$) => {
-    event$.subscribe((e) => log.push("start " + e.type))
+    mergeMap(() => of({ type: E.UI_SETTINGS_OPEN, tag: "a" }, { type: E.UI_SETTINGS_CLOSE, tag: "b" })))
+  // Subscribed after fx: with nested dispatch it would see "a" before "ping".
+  const watch = (event$) => {
+    event$.subscribe((e) => log.push((e.tag || e.type) + " open=" + store.getState().ui.settingsOpen))
     return of()
   }
-  const store = createStore(fakePorts(), { effects: [watch, fx] })
-  store.dispatch({ type: "test/ping", n: 1 })
-  // Dispatch returned with the queue drained.
-  assert.deepEqual(log, ["start test/ping", "start test/a", "start test/b"])
+  const store = createStore(fakePorts(), { effects: [fx, watch] })
+  store.dispatch({ type: "test/ping" })
+  assert.deepEqual(log, ["test/ping open=false", "a open=true", "b open=false"])
+  // When dispatch returned, "b" had been reduced.
+  assert.equal(store.getState().ui.settingsOpen, false)
+})
+
+test("a failing effect is logged and restarted; the other effects go on", () => {
+  const ports = fakePorts()
+  let failing = 0
+  let healthy = 0
+  const flaky = function flaky(event$) {
+    return event$.pipe(filter((e) => e.type === "test/boom"), mergeMap(() => {
+      failing++
+      throw new Error("bad port")
+    }))
+  }
+  const steady = (event$) => event$.pipe(filter((e) => e.type === "test/boom"),
+    map(() => { healthy++; return { type: "test/none" } }))
+  const store = createStore(ports, { effects: [flaky, steady] })
+  store.dispatch({ type: "test/boom" })
+  store.dispatch({ type: "test/boom" })
+  assert.equal(failing, 2) // reacts again after its failure
+  assert.equal(healthy, 2)
+  const warns = ports.callsTo("warn").map((c) => c.args[0])
+  assert.equal(warns.length, 2)
+  assert.match(warns[0], /flaky failed: Error: bad port/)
+})
+
+test("an effect that fails when it starts is stopped after a few tries", () => {
+  const ports = fakePorts()
+  let starts = 0
+  const broken = function broken() { starts++; throw new Error("no") }
+  let healthy = 0
+  const steady = (event$) => event$.pipe(map(() => { healthy++; return { type: "test/none" } }), filter(() => false))
+  const store = createStore(ports, { effects: [broken, steady] })
+  store.dispatch({ type: "test/x" })
+  assert.equal(starts, 3)
+  assert.equal(healthy, 1)
+  assert.match(ports.callsTo("warn").pop().args[0], /broken stopped/)
 })
 
 test("an effect sees the state after the event it reacts to", () => {

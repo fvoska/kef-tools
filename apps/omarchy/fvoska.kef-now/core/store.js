@@ -10,6 +10,8 @@
 var Rx = require("rxjs")
 var reducer = require("./reducer.js")
 
+var MAX_START_FAILURES = 3
+
 var defaultEffects = [
   require("./effects/settings.js").settingsEffect
 ]
@@ -49,12 +51,48 @@ function createStore(ports, options) {
   var state$ = state.asObservable()
   var event$ = events.asObservable()
 
-  var subscription = Rx.merge.apply(null, effects.map(function (fx) {
-    return fx(event$, state$, ports, scheduler)
-  })).subscribe({
-    next: dispatch,
-    error: function (err) { if (ports && ports.warn) ports.warn("kef-now: effect failed: " + err) }
-  })
+  function warn(text) { if (ports && ports.warn) ports.warn(text) }
+
+  // Each effect runs on its own: when one fails, it is logged and started
+  // again, and the others go on. An effect that fails while it starts (before
+  // it can react to anything) is tried MAX_START_FAILURES times, then stopped.
+  function isolated(fx, index) {
+    var name = fx.name || "effect " + index
+    return new Rx.Observable(function (out) {
+      var inner = null
+      var startFailures = 0
+      var closed = false
+      function start() {
+        while (!closed) {
+          var starting = true
+          var failedWhileStarting = false
+          inner = Rx.defer(function () { return fx(event$, state$, ports, scheduler) }).subscribe({
+            next: function (ev) { out.next(ev) },
+            error: function (err) {
+              warn("kef-now: effect " + name + " failed: " + err)
+              if (starting) { failedWhileStarting = true; return }
+              startFailures = 0
+              start()
+            }
+          })
+          starting = false
+          if (!failedWhileStarting) return
+          startFailures++
+          if (startFailures >= MAX_START_FAILURES) {
+            warn("kef-now: effect " + name + " stopped: it fails when it starts")
+            return
+          }
+        }
+      }
+      start()
+      return function () {
+        closed = true
+        if (inner) inner.unsubscribe()
+      }
+    })
+  }
+
+  var subscription = Rx.merge.apply(null, effects.map(isolated)).subscribe(dispatch)
 
   function dispose() {
     subscription.unsubscribe()

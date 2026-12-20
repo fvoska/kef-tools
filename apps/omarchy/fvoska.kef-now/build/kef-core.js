@@ -9241,11 +9241,12 @@ var Rx, E, toFileText, SAVE_DELAY_MS;
   // core/store.js
   require_store = __commonJS({
     "core/store.js"(exports, module) {
-var Rx, reducer, defaultEffects;
+var Rx, reducer, MAX_START_FAILURES, defaultEffects;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
       reducer = require_reducer();
+      MAX_START_FAILURES = 3;
       defaultEffects = [
         require_settings2().settingsEffect
       ];
@@ -9285,14 +9286,58 @@ var e, prev, next;
         }
         state$ = state.asObservable();
         event$ = events.asObservable();
-        subscription = Rx.merge.apply(null, effects.map(function(fx) {
-          return fx(event$, state$, ports, scheduler);
-        })).subscribe({
-          next: dispatch,
-          error: function(err) {
-            if (ports && ports.warn) ports.warn("kef-now: effect failed: " + err);
-          }
-        });
+        function warn(text) {
+          if (ports && ports.warn) ports.warn(text);
+        }
+        function isolated(fx, index) {
+var name;
+
+          name = fx.name || "effect " + index;
+          return new Rx.Observable(function(out) {
+var inner, startFailures, closed;
+
+            inner = null;
+            startFailures = 0;
+            closed = false;
+            function start() {
+var starting, failedWhileStarting;
+
+              while (!closed) {
+                starting = true;
+                failedWhileStarting = false;
+                inner = Rx.defer(function() {
+                  return fx(event$, state$, ports, scheduler);
+                }).subscribe({
+                  next: function(ev) {
+                    out.next(ev);
+                  },
+                  error: function(err) {
+                    warn("kef-now: effect " + name + " failed: " + err);
+                    if (starting) {
+                      failedWhileStarting = true;
+                      return;
+                    }
+                    startFailures = 0;
+                    start();
+                  }
+                });
+                starting = false;
+                if (!failedWhileStarting) return;
+                startFailures++;
+                if (startFailures >= MAX_START_FAILURES) {
+                  warn("kef-now: effect " + name + " stopped: it fails when it starts");
+                  return;
+                }
+              }
+            }
+            start();
+            return function() {
+              closed = true;
+              if (inner) inner.unsubscribe();
+            };
+          });
+        }
+        subscription = Rx.merge.apply(null, effects.map(isolated)).subscribe(dispatch);
         function dispose() {
           subscription.unsubscribe();
           events.complete();
