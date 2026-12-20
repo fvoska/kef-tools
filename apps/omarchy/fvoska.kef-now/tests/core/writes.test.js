@@ -65,6 +65,7 @@ test("volumeSet 140 with maxVolume 100: volume 100 at once, then a setData POST"
   assert.equal(reqs[0].method, "POST")
   assert.equal(reqs[0].url, base + "/api/setData")
   assert.equal(reqs[0].timeoutMs, 15000)
+  assert.equal(reqs[0].maxBytes, 512 * 1024)
   assert.deepEqual(reqs[0].headers, { "Content-Type": "application/json" })
   assert.deepEqual(JSON.parse(reqs[0].body), { path: P.volume, roles: "value", value: { type: "i32_", i32_: 100 } })
 })

@@ -223,7 +223,7 @@ test("a check: players/all with the token, then the picked player's active queue
   const reqs = t.http()
   assert.equal(reqs.length, 1)
   assert.deepEqual(reqs[0], {
-    method: "POST", url: URL + "/api", timeoutMs: 5000,
+    method: "POST", url: URL + "/api", timeoutMs: 5000, maxBytes: 4 * 1024 * 1024,
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + TOKEN },
     body: JSON.stringify({ command: "players/all", args: {} })
   })

@@ -148,6 +148,19 @@ test("a save result comes back as log/saved", () => {
   assert.deepEqual(ports.callsTo("warn").map((c) => c.args[0]), ["kef-now: could not write /state/kef-now/kef-now.log"])
 })
 
+test("a log save with no answer fails after 5000 ms, and the next save runs", () => {
+  const answers = [() => new (require("rxjs").Subject)(), () => of(true)]
+  const { scheduler, ports, store, at, saves, line } = setup({ saveLog: () => answers.shift()() })
+  store.dispatch({ type: E.LOG_LOADED, text: "" })
+  at(2000, () => line("info", "second"))
+  scheduler.flush()
+  // The first save starts at 1000, fails at 6000; the second waits for it.
+  assert.equal(saves().length, 2)
+  assert.equal(scheduler.now(), 6000)
+  assert.deepEqual(ports.callsTo("warn").map((c) => c.args[0]), ["kef-now: could not write /state/kef-now/kef-now.log"])
+  assert.ok(saves()[1].includes("info  second"))
+})
+
 test("warn and error lines go to ports.warn; info does not", () => {
   const { store, ports, line } = setup()
   line("info", "fine")

@@ -55,6 +55,7 @@ test("host set: speaker/connecting, then a subscribe POST to the event queue", (
   assert.equal(reqs[0].method, "POST")
   assert.equal(reqs[0].url, base + "/api/event/modifyQueue")
   assert.equal(reqs[0].timeoutMs, 15000)
+  assert.equal(reqs[0].maxBytes, 512 * 1024)
   assert.deepEqual(reqs[0].headers, { "Content-Type": "application/json" })
   assert.deepEqual(JSON.parse(reqs[0].body), {
     subscribe: Model.subscribedPaths.map((p) => ({ path: p, type: "itemWithValue" })), unsubscribe: []
@@ -79,10 +80,11 @@ test("subscribed: connected, a getData per subscribed path, then a long poll", (
   const reads = reqs.filter((r) => r.url.indexOf("/api/getData") >= 0)
   assert.deepEqual(reads.map((r) => r.url),
     Model.subscribedPaths.map((p) => base + "/api/getData?path=" + encodeURIComponent(p) + "&roles=value"))
-  reads.forEach((r) => { assert.equal(r.method, "GET"); assert.equal(r.timeoutMs, 15000); assert.equal(r.body, undefined) })
+  reads.forEach((r) => { assert.equal(r.method, "GET"); assert.equal(r.timeoutMs, 15000); assert.equal(r.maxBytes, 512 * 1024); assert.equal(r.body, undefined) })
   const polls = reqs.filter((r) => r.url.indexOf("pollQueue") >= 0)
   assert.deepEqual(polls.map((r) => r.url), [base + "/api/event/pollQueue?queueId=q%201&timeout=10"])
   assert.equal(polls[0].timeoutMs, 15000)
+  assert.equal(polls[0].maxBytes, 512 * 1024)
 })
 
 test("a subscribe reply that is not a string, or is empty, is a failure", () => {

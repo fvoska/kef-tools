@@ -3,7 +3,7 @@
 var E = {
   SETTINGS_READ: "settings/read",             // { text } — settings.json as read
   SETTINGS_MISSING: "settings/missing",       // no settings.json yet
-  SETTINGS_SAVED: "settings/saved",           // { ok }
+  SETTINGS_SAVED: "settings/saved",           // { ok, text } — text: what was written
   UI_SETTINGS_CHANGED: "ui/settingsChanged",  // { patch } — in the state's shape
   UI_LIMIT_EDITED: "ui/limitEdited",          // { which, value } — which: min | max; value -1 turns that limit off
   UI_SETTINGS_OPEN: "ui/settingsOpen",

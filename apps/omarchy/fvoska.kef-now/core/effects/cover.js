@@ -41,6 +41,12 @@ function run(ports, argv) {
   )
 }
 
+// A file:// URL of a local path: percent-encoded (a space in the cache
+// path is %20); encodeURI keeps "?" and "#", which a path may hold too.
+function fileUrl(path) {
+  return "file://" + encodeURI(path).replace(/[?#]/g, function (c) { return encodeURIComponent(c) })
+}
+
 function log(level, text) { return { type: E.LOG_LINE, level: level, text: text } }
 
 function fetchCover(url, ports, scheduler, nextId) {
@@ -48,7 +54,7 @@ function fetchCover(url, ports, scheduler, nextId) {
   var name = hash(url) + extension(url)
   var final = dir + "/" + name
   var tmp = ""
-  var loaded = { type: E.COVER_LOADED, url: url, file: "file://" + final }
+  var loaded = { type: E.COVER_LOADED, url: url, file: fileUrl(final) }
 
   // true: the file is in the cache.
   function download() {
@@ -80,9 +86,9 @@ function fetchCover(url, ports, scheduler, nextId) {
       }
       var failed = { type: E.COVER_FAILED, url: url, attempt: n }
       if (n >= TRIES)
-        return Rx.of(failed, log("warn", "bar cover, try " + n + " of " + TRIES + " failed; giving up until the cover changes"))
+        return Rx.of(failed, log("warn", "cover, try " + n + " of " + TRIES + " failed; giving up until the cover changes"))
       return Rx.concat(
-        Rx.of(failed, log("info", "bar cover, try " + n + " of " + TRIES + " failed")),
+        Rx.of(failed, log("info", "cover, try " + n + " of " + TRIES + " failed")),
         Rx.timer(RETRY_DELAYS[n - 1], scheduler).pipe(Rx.mergeMap(function () { return attempt(n + 1) }))
       )
     }))

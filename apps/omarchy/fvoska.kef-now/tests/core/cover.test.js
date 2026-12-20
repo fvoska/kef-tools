@@ -21,10 +21,10 @@ function withCover(state, url, source) {
 }
 
 // The effect on a state$ that applies its own events through the reducer, as the store does.
-function setup() {
+function setup(paths) {
   const scheduler = new TestScheduler(assert.deepEqual)
   scheduler.maxFrames = Infinity // the retries wait 1000, 2000, 4000 ms
-  const ports = fakePorts({ now: () => scheduler.now() })
+  const ports = fakePorts({ now: () => scheduler.now(), paths: paths })
   const state = new Rx.BehaviorSubject(initialState())
   const seen = []
   coverEffect(Rx.EMPTY, state.asObservable(), ports, scheduler).subscribe((e) => {
@@ -105,6 +105,14 @@ test("a file that is already cached is not downloaded again", () => {
   assert.deepEqual(t.runs().map((r) => r[0]), ["test"])
 })
 
+test("the file:// URL of a cached cover is percent-encoded; the commands get the plain path", () => {
+  const t = setup({ cache: "/home/me/my cache#1" })
+  t.want(A)
+  assert.equal(t.runs()[0][2].indexOf("/home/me/my cache#1/kef-now/covers/"), 0)
+  t.answer("test", 0)
+  assert.match(t.cover().file, /^file:\/\/\/home\/me\/my%20cache%231\/kef-now\/covers\/[0-9a-f]{8}\.jpg$/)
+})
+
 test("a file:// url is shown as it is, with no run", () => {
   const t = setup()
   t.want("file:///tmp/c.png")
@@ -118,7 +126,7 @@ test("a failed download is tried again after 1000, 2000 and 4000 ms, then given 
   download(t, 22)
   t.answer("rm", 0)
   assert.deepEqual(t.cover(), { url: A, file: "", status: "loading", attempt: 1 })
-  assert.deepEqual(t.seen.filter((e) => e.type === E.LOG_LINE), [{ type: E.LOG_LINE, level: "info", text: "bar cover, try 1 of 4 failed" }])
+  assert.deepEqual(t.seen.filter((e) => e.type === E.LOG_LINE), [{ type: E.LOG_LINE, level: "info", text: "cover, try 1 of 4 failed" }])
   const tests = () => t.runs().filter((r) => r[0] === "test").length
   t.at(999, () => assert.equal(tests(), 1))
   t.at(1001, () => { assert.equal(tests(), 2); download(t, 22); t.answer("rm", 0) })
@@ -129,8 +137,8 @@ test("a failed download is tried again after 1000, 2000 and 4000 ms, then given 
   t.scheduler.flush()
   assert.deepEqual(t.cover(), { url: A, file: "", status: "failed", attempt: 4 })
   assert.deepEqual(t.seen.filter((e) => e.type === E.LOG_LINE).map((e) => [e.level, e.text]), [
-    ["info", "bar cover, try 1 of 4 failed"], ["info", "bar cover, try 2 of 4 failed"],
-    ["info", "bar cover, try 3 of 4 failed"], ["warn", "bar cover, try 4 of 4 failed; giving up until the cover changes"]])
+    ["info", "cover, try 1 of 4 failed"], ["info", "cover, try 2 of 4 failed"],
+    ["info", "cover, try 3 of 4 failed"], ["warn", "cover, try 4 of 4 failed; giving up until the cover changes"]])
   assert.deepEqual(t.seen.filter((e) => e.type === E.COVER_FAILED).map((e) => e.attempt), [1, 2, 3, 4])
   assert.equal(tests(), 4)
 })

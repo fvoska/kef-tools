@@ -129,7 +129,7 @@ function reply(res) {
 
 function massRequest(ports, state, command, args) {
   var req = {
-    method: "POST", url: state.settings.mass.url + "/api", timeoutMs: TIMEOUT_MS,
+    method: "POST", url: state.settings.mass.url + "/api", timeoutMs: TIMEOUT_MS, maxBytes: MAX_REPLY,
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.mass.token },
     body: JSON.stringify({ command: command, args: args || {} })
   }

@@ -1,6 +1,9 @@
 // The settings slice: ~/.config/kef-now/settings.json as state. Reading the
 // file and a UI patch use the same field rules; a field that fails its rule
 // is the default when read, and left unchanged when patched.
+// savedText: the text of our last save that worked ("" if none since the
+// last read). A settings/read of that same text is our own write read back,
+// not a hand edit: it changes nothing, so a UI change made since stays.
 var Model = require("../../Model.js")
 var E = require("../events.js").E
 var validate = require("../validate.js")
@@ -10,7 +13,8 @@ function initial() {
     loaded: false, host: "", volumeStep: Model.defaultStep, limitMin: -1, limitMax: -1,
     cliamp: true, barCover: true,
     mass: { url: "", player: "" },
-    roon: { enabled: false, address: "", zone: "" }
+    roon: { enabled: false, address: "", zone: "" },
+    savedText: ""
   }
 }
 
@@ -83,7 +87,7 @@ function toFileText(st) {
 
 // Keeps the old object when nothing changed, so views do not update for nothing.
 function same(a, b) {
-  return a.loaded === b.loaded && toFileText(a) === toFileText(b)
+  return a.loaded === b.loaded && a.savedText === b.savedText && toFileText(a) === toFileText(b)
 }
 
 // A limit typed or switched in the Settings window: the lowest stays under
@@ -97,8 +101,12 @@ function editLimit(slice, event, state) {
 
 function reduce(slice, event, state) {
   var next = slice
-  if (event.type === E.SETTINGS_READ) next = parse(event.text)
-  else if (event.type === E.SETTINGS_MISSING) next = parse("")
+  if (event.type === E.SETTINGS_READ) {
+    if (slice.savedText !== "" && event.text === slice.savedText) return slice
+    next = parse(event.text)
+  } else if (event.type === E.SETTINGS_SAVED) {
+    if (event.ok && typeof event.text === "string") next = Object.assign({}, slice, { savedText: event.text })
+  } else if (event.type === E.SETTINGS_MISSING) next = parse("")
   else if (event.type === E.UI_SETTINGS_CHANGED) next = merge(slice, event.patch, rules)
   else if (event.type === E.UI_LIMIT_EDITED) next = editLimit(slice, event, state)
   return same(slice, next) ? slice : next

@@ -2,7 +2,8 @@
 // state). Lines come from describe() after each event, and from log/line
 // events. The file is written 1000 ms after the last line, but not before
 // log/loaded (the old file would be lost). ui/openLog and ui/copyLog write
-// it at once, then open or copy it.
+// it at once, then open or copy it. A save that gives no answer in
+// SAVE_TIMEOUT_MS failed (log/saved, ok false), so the next save can start.
 var Rx = require("rxjs")
 var E = require("../events.js").E
 var describe = require("../describe.js").describe
@@ -10,6 +11,7 @@ var describe = require("../describe.js").describe
 var LOG_LIMIT = 2000
 var FLUSH_DELAY_MS = 1000
 var MAX_LINE = 600
+var SAVE_TIMEOUT_MS = 5000
 
 function pad(n, w) { var t = String(n); while (t.length < (w || 2)) t = "0" + t; return t }
 
@@ -95,11 +97,14 @@ function logEffect(event$, state$, ports, scheduler) {
       })
     )
 
-    // One save at a time; one that has started runs to its end.
+    // One save at a time; one that has started runs to its end (or its timeout).
     return requests$.pipe(
       Rx.concatMap(function (r) {
         var saved$ = r.loaded
-          ? ports.saveLog(r.text).pipe(Rx.take(1), Rx.map(function (ok) { return !!ok }))
+          ? ports.saveLog(r.text).pipe(
+            Rx.take(1),
+            Rx.timeout({ first: SAVE_TIMEOUT_MS, scheduler: scheduler, with: function () { return Rx.of(false) } }),
+            Rx.map(function (ok) { return !!ok }))
           : Rx.of(true)
         return saved$.pipe(Rx.mergeMap(function (ok) {
           var out = []
@@ -123,4 +128,4 @@ function logEffect(event$, state$, ports, scheduler) {
   })
 }
 
-module.exports = { logEffect: logEffect, LOG_LIMIT: LOG_LIMIT, FLUSH_DELAY_MS: FLUSH_DELAY_MS }
+module.exports = { logEffect: logEffect, LOG_LIMIT: LOG_LIMIT, FLUSH_DELAY_MS: FLUSH_DELAY_MS, SAVE_TIMEOUT_MS: SAVE_TIMEOUT_MS }

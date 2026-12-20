@@ -8985,7 +8985,7 @@ var E;
         SETTINGS_MISSING: "settings/missing",
         // no settings.json yet
         SETTINGS_SAVED: "settings/saved",
-        // { ok }
+        // { ok, text } — text: what was written
         UI_SETTINGS_CHANGED: "ui/settingsChanged",
         // { patch } — in the state's shape
         UI_LIMIT_EDITED: "ui/limitEdited",
@@ -9156,7 +9156,8 @@ var Model, E, validate, rules;
           cliamp: true,
           barCover: true,
           mass: { url: "", player: "" },
-          roon: { enabled: false, address: "", zone: "" }
+          roon: { enabled: false, address: "", zone: "" },
+          savedText: ""
         };
       }
       function orUndefined(v) {
@@ -9257,7 +9258,7 @@ var file;
         return JSON.stringify(file, null, 2) + "\n";
       }
       function same(a, b) {
-        return a.loaded === b.loaded && toFileText(a) === toFileText(b);
+        return a.loaded === b.loaded && a.savedText === b.savedText && toFileText(a) === toFileText(b);
       }
       function editLimit(slice, event, state) {
 var r;
@@ -9275,8 +9276,12 @@ var r;
 var next;
 
         next = slice;
-        if (event.type === E.SETTINGS_READ) next = parse(event.text);
-        else if (event.type === E.SETTINGS_MISSING) next = parse("");
+        if (event.type === E.SETTINGS_READ) {
+          if (slice.savedText !== "" && event.text === slice.savedText) return slice;
+          next = parse(event.text);
+        } else if (event.type === E.SETTINGS_SAVED) {
+          if (event.ok && typeof event.text === "string") next = Object.assign({}, slice, { savedText: event.text });
+        } else if (event.type === E.SETTINGS_MISSING) next = parse("");
         else if (event.type === E.UI_SETTINGS_CHANGED) next = merge3(slice, event.patch, rules);
         else if (event.type === E.UI_LIMIT_EDITED) next = editLimit(slice, event, state);
         return same(slice, next) ? slice : next;
@@ -10532,17 +10537,29 @@ var writes;
   // core/effects/settings.js
   require_settings2 = __commonJS({
     "core/effects/settings.js"(exports, module) {
-var Rx, E, toFileText, SAVE_DELAY_MS;
+var Rx, E, toFileText, SAVE_DELAY_MS, SAVE_TIMEOUT_MS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
       E = require_events().E;
       toFileText = require_settings().toFileText;
       SAVE_DELAY_MS = 200;
+      SAVE_TIMEOUT_MS = 5e3;
+      function isHandEdit(text, settings) {
+        return settings.savedText === "" || text !== settings.savedText;
+      }
       function settingsEffect(event$, state$, ports, scheduler) {
         return event$.pipe(
-          Rx.filter(function(e) {
-            return e.type === E.UI_SETTINGS_CHANGED || e.type === E.UI_LIMIT_EDITED || e.type === E.SETTINGS_MISSING || e.type === E.SETTINGS_READ;
+          Rx.withLatestFrom(state$),
+          Rx.filter(function(pair) {
+var e;
+
+            e = pair[0];
+            if (e.type === E.SETTINGS_READ) return isHandEdit(e.text, pair[1].settings);
+            return e.type === E.UI_SETTINGS_CHANGED || e.type === E.UI_LIMIT_EDITED || e.type === E.SETTINGS_MISSING;
+          }),
+          Rx.map(function(pair) {
+            return pair[0];
           }),
           // Same as debounceTime(200), but a read cancels the wait.
           Rx.switchMap(function(e) {
@@ -10554,18 +10571,21 @@ var Rx, E, toFileText, SAVE_DELAY_MS;
               })
             );
           }),
-          // A save that has started runs to its end, one at a time.
+          // A save that has started runs to its end (or its timeout), one at a time.
           Rx.concatMap(function(text) {
             return ports.saveSettings(text).pipe(
               Rx.take(1),
+              Rx.timeout({ first: SAVE_TIMEOUT_MS, scheduler, with: function() {
+                return Rx.of(false);
+              } }),
               Rx.map(function(ok) {
-                return { type: E.SETTINGS_SAVED, ok: !!ok };
+                return { type: E.SETTINGS_SAVED, ok: !!ok, text };
               })
             );
           })
         );
       }
-      module.exports = { settingsEffect, SAVE_DELAY_MS };
+      module.exports = { settingsEffect, SAVE_DELAY_MS, SAVE_TIMEOUT_MS };
     }
   });
 
@@ -10718,7 +10738,7 @@ var out, a, b, pa, t, oa, ob, s;
   // core/effects/log.js
   require_log = __commonJS({
     "core/effects/log.js"(exports, module) {
-var Rx, E, describe, LOG_LIMIT, FLUSH_DELAY_MS, MAX_LINE;
+var Rx, E, describe, LOG_LIMIT, FLUSH_DELAY_MS, MAX_LINE, SAVE_TIMEOUT_MS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -10727,6 +10747,7 @@ var Rx, E, describe, LOG_LIMIT, FLUSH_DELAY_MS, MAX_LINE;
       LOG_LIMIT = 2e3;
       FLUSH_DELAY_MS = 1e3;
       MAX_LINE = 600;
+      SAVE_TIMEOUT_MS = 5e3;
       function pad(n, w) {
 var t;
 
@@ -10828,9 +10849,15 @@ var kind;
             Rx.concatMap(function(r) {
 var saved$;
 
-              saved$ = r.loaded ? ports.saveLog(r.text).pipe(Rx.take(1), Rx.map(function(ok) {
-                return !!ok;
-              })) : Rx.of(true);
+              saved$ = r.loaded ? ports.saveLog(r.text).pipe(
+                Rx.take(1),
+                Rx.timeout({ first: SAVE_TIMEOUT_MS, scheduler, with: function() {
+                  return Rx.of(false);
+                } }),
+                Rx.map(function(ok) {
+                  return !!ok;
+                })
+              ) : Rx.of(true);
               return saved$.pipe(Rx.mergeMap(function(ok) {
 var out;
 
@@ -10856,18 +10883,19 @@ var out;
           );
         });
       }
-      module.exports = { logEffect, LOG_LIMIT, FLUSH_DELAY_MS };
+      module.exports = { logEffect, LOG_LIMIT, FLUSH_DELAY_MS, SAVE_TIMEOUT_MS };
     }
   });
 
   // core/speaker-http.js
   require_speaker_http = __commonJS({
     "core/speaker-http.js"(exports, module) {
-var Rx, TIMEOUT_MS, NO_ANSWER;
+var Rx, TIMEOUT_MS, MAX_REPLY, NO_ANSWER;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
       TIMEOUT_MS = 15e3;
+      MAX_REPLY = 512 * 1024;
       NO_ANSWER = { ok: false, status: 0, json: null, text: "" };
       function reason(res) {
         return res.status ? "HTTP " + res.status : "no answer";
@@ -10875,7 +10903,7 @@ var Rx, TIMEOUT_MS, NO_ANSWER;
       function request(ports, host, method, path, body) {
 var req;
 
-        req = { method, url: "http://" + host + ":80" + path, timeoutMs: TIMEOUT_MS };
+        req = { method, url: "http://" + host + ":80" + path, timeoutMs: TIMEOUT_MS, maxBytes: MAX_REPLY };
         if (body !== void 0) {
           req.headers = { "Content-Type": "application/json" };
           req.body = JSON.stringify(body);
@@ -10901,7 +10929,8 @@ var req;
         getData,
         setData,
         reason,
-        TIMEOUT_MS
+        TIMEOUT_MS,
+        MAX_REPLY
       };
     }
   });
@@ -11429,6 +11458,7 @@ var req;
           method: "POST",
           url: state.settings.mass.url + "/api",
           timeoutMs: TIMEOUT_MS,
+          maxBytes: MAX_REPLY,
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.mass.token },
           body: JSON.stringify({ command, args: args || {} })
         };
@@ -12022,6 +12052,11 @@ var path, m;
           })
         );
       }
+      function fileUrl(path) {
+        return "file://" + encodeURI(path).replace(/[?#]/g, function(c) {
+          return encodeURIComponent(c);
+        });
+      }
       function log(level, text) {
         return { type: E.LOG_LINE, level, text };
       }
@@ -12032,7 +12067,7 @@ var dir, name, final, tmp, loaded;
         name = hash(url) + extension(url);
         final = dir + "/" + name;
         tmp = "";
-        loaded = { type: E.COVER_LOADED, url, file: "file://" + final };
+        loaded = { type: E.COVER_LOADED, url, file: fileUrl(final) };
         function download() {
           return run(ports, ["test", "-s", final]).pipe(Rx.mergeMap(function(have) {
             if (have.code === 0) return Rx.of({ ok: true, fresh: false });
@@ -12061,9 +12096,9 @@ var failed;
             }
             failed = { type: E.COVER_FAILED, url, attempt: n };
             if (n >= TRIES)
-              return Rx.of(failed, log("warn", "bar cover, try " + n + " of " + TRIES + " failed; giving up until the cover changes"));
+              return Rx.of(failed, log("warn", "cover, try " + n + " of " + TRIES + " failed; giving up until the cover changes"));
             return Rx.concat(
-              Rx.of(failed, log("info", "bar cover, try " + n + " of " + TRIES + " failed")),
+              Rx.of(failed, log("info", "cover, try " + n + " of " + TRIES + " failed")),
               Rx.timer(RETRY_DELAYS[n - 1], scheduler).pipe(Rx.mergeMap(function() {
                 return attempt(n + 1);
               }))

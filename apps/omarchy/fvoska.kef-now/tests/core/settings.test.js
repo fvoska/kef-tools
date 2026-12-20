@@ -14,7 +14,7 @@ const read = (obj) => reduce(initialState(), { type: E.SETTINGS_READ, text: type
 
 const defaults = {
   loaded: true, host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
-  mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "" }
+  mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "" }, savedText: ""
 }
 
 test("initial settings are the defaults, not loaded", () => {
@@ -180,6 +180,7 @@ test("a save result comes back as settings/saved", () => {
   scheduler.flush()
   assert.deepEqual(seen.map((e) => e.type), [E.SETTINGS_MISSING, E.SETTINGS_SAVED])
   assert.equal(seen[1].ok, true)
+  assert.equal(seen[1].text, require("../../core/slices/settings.js").toFileText(store.getState().settings))
 })
 
 test("settings/missing: defaults, loaded, and one save of the defaults", () => {
@@ -211,6 +212,64 @@ test("the read of our own save starts no new save", () => {
   scheduler.flush()
   assert.equal(savedTexts(ports).length, 1)
   assert.equal(store.getState().settings.volumeStep, 3)
+})
+
+test("a UI change while our own save is read back is kept, and saved", () => {
+  const { scheduler, ports, store, at } = setup()
+  store.dispatch({ type: E.SETTINGS_READ, text: '{"host":"kef.local"}' })
+  at(0, () => store.dispatch({ type: E.UI_SETTINGS_CHANGED, patch: { volumeStep: 3 } }))
+  // The save of step 3 runs at 200; step 5 is set at 250; the file of step 3 is read at 300.
+  at(250, () => store.dispatch({ type: E.UI_SETTINGS_CHANGED, patch: { volumeStep: 5 } }))
+  at(300, () => {
+    const before = store.getState()
+    store.dispatch({ type: E.SETTINGS_READ, text: savedTexts(ports)[0] })
+    assert.equal(store.getState(), before)
+  })
+  scheduler.flush()
+  assert.deepEqual(savedTexts(ports).map((t) => JSON.parse(t).volumeStep), [3, 5])
+  assert.equal(store.getState().settings.volumeStep, 5)
+})
+
+test("a hand edit after our save still wins over a later UI change's pending save", () => {
+  const { scheduler, ports, store, at } = setup()
+  store.dispatch({ type: E.SETTINGS_READ, text: '{"host":"kef.local"}' })
+  at(0, () => store.dispatch({ type: E.UI_SETTINGS_CHANGED, patch: { volumeStep: 3 } }))
+  at(250, () => store.dispatch({ type: E.UI_SETTINGS_CHANGED, patch: { volumeStep: 5 } }))
+  at(300, () => store.dispatch({ type: E.SETTINGS_READ, text: '{"host":"hand.local","volumeStep":7}' }))
+  scheduler.flush()
+  assert.equal(savedTexts(ports).length, 1)
+  assert.equal(store.getState().settings.host, "hand.local")
+  assert.equal(store.getState().settings.volumeStep, 7)
+  assert.equal(store.getState().settings.savedText, "")
+})
+
+test("a save that failed is not taken as our own text: its read is a hand edit", () => {
+  const scheduler = new TestScheduler(assert.deepEqual)
+  const ports = fakePorts({ saveSettings: () => of(false) })
+  const store = createStore(ports, { scheduler: scheduler })
+  store.dispatch({ type: E.SETTINGS_READ, text: '{"host":"kef.local"}' })
+  store.dispatch({ type: E.UI_SETTINGS_CHANGED, patch: { volumeStep: 3 } })
+  scheduler.flush()
+  assert.equal(store.getState().settings.savedText, "")
+})
+
+test("a save with no answer fails after 5000 ms, and the next save runs", () => {
+  const scheduler = new TestScheduler(assert.deepEqual)
+  scheduler.maxFrames = Infinity
+  const seen = []
+  const watch = (event$) => { event$.subscribe((e) => seen.push(e)); return EMPTY }
+  const answers = [() => new (require("rxjs").Subject)(), () => of(true)]
+  const ports = fakePorts({ saveSettings: () => answers.shift()() })
+  const store = createStore(ports, { scheduler: scheduler, effects: [settingsEffect, watch] })
+  const at = (ms, fn) => scheduler.schedule(fn, ms)
+  store.dispatch({ type: E.SETTINGS_READ, text: '{"host":"kef.local"}' })
+  at(0, () => store.dispatch({ type: E.UI_SETTINGS_CHANGED, patch: { volumeStep: 3 } }))
+  at(1000, () => store.dispatch({ type: E.UI_SETTINGS_CHANGED, patch: { volumeStep: 4 } }))
+  scheduler.flush()
+  const saved = seen.filter((e) => e.type === E.SETTINGS_SAVED)
+  assert.deepEqual(saved.map((e) => [e.ok, JSON.parse(e.text).volumeStep]), [[false, 3], [true, 4]])
+  assert.equal(scheduler.now(), 5200)
+  assert.equal(store.getState().settings.savedText, saved[1].text)
 })
 
 test("ui/settingsOpen and ui/settingsClose set ui.settingsOpen", () => {
