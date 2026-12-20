@@ -5,6 +5,7 @@ import { build } from "esbuild"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { hoistVars } from "./hoist-vars.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const out = path.join(root, "build/kef-core.js")
@@ -15,15 +16,16 @@ const res = await build({
   format: "iife",
   globalName: "KefCore",
   target: "es2017",
-  // RxJS's ES2015 build: bundled as scope-hoisted ES modules (its CommonJS build gets
-  // lazy wrappers that make the shell warn qt.qml.usedbeforedeclared far more).
-  alias: { rxjs: path.join(root, "../node_modules/rxjs/dist/esm/index.js") },
+  // RxJS's ES5 build: no classes, so only `var` can be "used before declared"
+  // (hoistVars below fixes those).
+  alias: { rxjs: path.join(root, "../node_modules/rxjs/dist/esm5/index.js") },
   inject: [path.join(root, "tools/timers-inject.mjs")],
   write: false,
   legalComments: "none",
   logLevel: "warning"
 })
-const code = res.outputFiles[0].text
+// The shell warns qt.qml.usedbeforedeclared for a var used above its declaration.
+const code = hoistVars(res.outputFiles[0].text)
 
 // No `.pragma library` line: node must be able to require() this file. Only
 // Service.qml imports it, so one instance is all QML makes.

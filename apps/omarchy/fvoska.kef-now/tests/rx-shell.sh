@@ -15,11 +15,15 @@ out=$(timeout 10 quickshell -p "$tmp/rx-shell.qml" 2>&1 | sed 's/\x1b\[[0-9;]*m/
 printf '%s\n' "$out" | grep -E 'qml: (PASS|FAIL)' | sed 's/^.*qml: //'
 
 pass=$(printf '%s\n' "$out" | grep -c 'qml: PASS')
-# RxJS's own code trips qt.qml.usedbeforedeclared (a harmless hoisting warning); show how many.
-warn=$(printf '%s\n' "$out" | grep -c 'usedbeforedeclared')
-echo "rx-shell: $pass PASS, $warn usedbeforedeclared warnings (RxJS internals, not ours)"
+warn=$(printf '%s\n' "$out" | grep 'usedbeforedeclared')
+echo "rx-shell: $pass PASS"
+if [ -n "$warn" ]; then
+  echo "rx-shell: FAILED, usedbeforedeclared warnings (first 5):"
+  printf '%s\n' "$warn" | head -5
+  exit 1
+fi
 if printf '%s\n' "$out" | grep -q 'qml: FAIL' || [ "$pass" -lt 6 ]; then
   echo "rx-shell: FAILED"
-  printf '%s\n' "$out" | grep -v usedbeforedeclared | tail -15
+  printf '%s\n' "$out" | tail -15
   exit 1
 fi
