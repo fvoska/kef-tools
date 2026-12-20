@@ -34,7 +34,26 @@ var E = {
   SPEAKER_SOURCE_COOLDOWN_ENDED: "speaker/sourceCooldownEnded",
   CLIAMP_CHANGED: "cliamp/changed",           // { snapshot } — the best cliamp MPRIS player, built in QML; present:false when none
   CLIAMP_STATION: "cliamp/station",           // { name } — the radio station of the track ("" if none)
-  OSD_SHOWN: "osd/shown"                      // the effect gives the OSD the speaker's level now
+  OSD_SHOWN: "osd/shown",                     // the effect gives the OSD the speaker's level now
+  // Music Assistant (effects/mass.js). The token is in the state because the
+  // requests need it; it is never in a view or a log line.
+  MASS_TOKEN_LOADED: "mass/tokenLoaded",      // { token } — from the keyring (or moved into it); also after ui/massTokenSet
+  UI_MASS_TOKEN_SET: "ui/massTokenSet",       // { token } — "" removes it from the keyring
+  MASS_KEYRING_FAILED: "mass/keyringFailed",  // the keyring did not save or remove the token
+  MASS_CHECKING: "mass/checking",
+  MASS_IDLE: "mass/idle",                     // not set up (no URL or no token): nothing to show
+  MASS_NO_PLAYER: "mass/noPlayer",            // no speaker host and no chosen player: nothing to match
+  MASS_FOUND: "mass/found",                   // { players, player, queue, serverMs, at, check } — players/all as given; player: Model.massPickPlayer or null
+  MASS_FAILED: "mass/failed",                 // { status, text, check } — players/all failed
+  MASS_SEEK_SENT: "mass/seekSent",            // a seek went to Music Assistant: ask it again in 2500 ms
+  UI_MASS_CHECK: "ui/massCheck",
+  // Roon (effects/roon.js): bin/kef-now-roon runs while Roon is on.
+  ROON_STARTING: "roon/starting",             // the helper was started
+  ROON_STOPPED: "roon/stopped",               // the helper was stopped (Roon off)
+  ROON_LINE: "roon/line",                     // { event, at } — one JSON line of the helper, parsed in QML; at: when read
+  ROON_EXITED: "roon/exited",                 // { code }
+  ROON_RESULT: "roon/result",                 // { id, ok, status } — the helper's answer to a roonSend command
+  ROON_ZONE_PICKED: "roon/zonePicked"         // { at } — another zone is the speaker's: its position is taken again
 }
 
 module.exports = { E: E }

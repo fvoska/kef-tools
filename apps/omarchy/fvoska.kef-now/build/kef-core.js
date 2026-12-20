@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_ui, require_reducer, require_settings2, require_selectors, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_ui, require_reducer, require_settings2, require_selectors, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9036,8 +9036,41 @@ var E;
         // { snapshot } — the best cliamp MPRIS player, built in QML; present:false when none
         CLIAMP_STATION: "cliamp/station",
         // { name } — the radio station of the track ("" if none)
-        OSD_SHOWN: "osd/shown"
+        OSD_SHOWN: "osd/shown",
         // the effect gives the OSD the speaker's level now
+        // Music Assistant (effects/mass.js). The token is in the state because the
+        // requests need it; it is never in a view or a log line.
+        MASS_TOKEN_LOADED: "mass/tokenLoaded",
+        // { token } — from the keyring (or moved into it); also after ui/massTokenSet
+        UI_MASS_TOKEN_SET: "ui/massTokenSet",
+        // { token } — "" removes it from the keyring
+        MASS_KEYRING_FAILED: "mass/keyringFailed",
+        // the keyring did not save or remove the token
+        MASS_CHECKING: "mass/checking",
+        MASS_IDLE: "mass/idle",
+        // not set up (no URL or no token): nothing to show
+        MASS_NO_PLAYER: "mass/noPlayer",
+        // no speaker host and no chosen player: nothing to match
+        MASS_FOUND: "mass/found",
+        // { players, player, queue, serverMs, at, check } — players/all as given; player: Model.massPickPlayer or null
+        MASS_FAILED: "mass/failed",
+        // { status, text, check } — players/all failed
+        MASS_SEEK_SENT: "mass/seekSent",
+        // a seek went to Music Assistant: ask it again in 2500 ms
+        UI_MASS_CHECK: "ui/massCheck",
+        // Roon (effects/roon.js): bin/kef-now-roon runs while Roon is on.
+        ROON_STARTING: "roon/starting",
+        // the helper was started
+        ROON_STOPPED: "roon/stopped",
+        // the helper was stopped (Roon off)
+        ROON_LINE: "roon/line",
+        // { event, at } — one JSON line of the helper, parsed in QML; at: when read
+        ROON_EXITED: "roon/exited",
+        // { code }
+        ROON_RESULT: "roon/result",
+        // { id, ok, status } — the helper's answer to a roonSend command
+        ROON_ZONE_PICKED: "roon/zonePicked"
+        // { at } — another zone is the speaker's: its position is taken again
       };
       module.exports = { E };
     }
@@ -9482,6 +9515,160 @@ var snap, next, name;
     }
   });
 
+  // core/slices/mass.js
+  require_mass = __commonJS({
+    "core/slices/mass.js"(exports, module) {
+var Model, E, MAX_TOKEN;
+
+      init_timers_inject();
+      Model = require_Model();
+      E = require_events().E;
+      MAX_TOKEN = 4096;
+      function initial() {
+        return { token: "", tokenLoaded: false, status: "", playerName: "", players: [], player: null };
+      }
+      function set(slice, patch) {
+var k;
+
+        for (k in patch) {
+          if (patch[k] !== slice[k]) return Object.assign({}, slice, patch);
+        }
+        return slice;
+      }
+      function failedStatus(httpStatus, token) {
+        if (httpStatus === 401 || httpStatus === 403) return Model.isHomeAssistantToken(token) ? "haToken" : "auth";
+        return "unreachable";
+      }
+      function found(slice, event, state) {
+var settings, p, q;
+
+        settings = state && state.settings || { host: "", mass: { player: "" } };
+        p = event.player || null;
+        q = event.queue || null;
+        if (p && q) p = Object.assign({}, p, { queueId: q.id, state: q.state });
+        return Object.assign({}, slice, {
+          players: Model.massPlayerOptions(event.players, settings.host),
+          status: p ? "ok" : settings.mass.player !== "" ? "chosenGone" : "noPlayer",
+          playerName: p ? p.name : "",
+          player: p ? Model.massClock(p, event.at, event.serverMs) : null
+        });
+      }
+      function reduce2(slice, event, state) {
+        switch (event.type) {
+          case E.MASS_TOKEN_LOADED:
+            return set(slice, { token: String(event.token || "").trim().slice(0, MAX_TOKEN), tokenLoaded: true });
+          case E.MASS_KEYRING_FAILED:
+            return set(slice, { status: "keyring" });
+          case E.MASS_CHECKING:
+            return set(slice, { status: "checking" });
+          case E.MASS_IDLE:
+            if (slice.status === "" && slice.playerName === "" && slice.players.length === 0 && slice.player === null) return slice;
+            return Object.assign({}, slice, { status: "", playerName: "", players: [], player: null });
+          case E.MASS_NO_PLAYER:
+            return set(slice, { status: "noPlayer" });
+          case E.MASS_FOUND:
+            return found(slice, event, state);
+          case E.MASS_FAILED:
+            return set(slice, { status: failedStatus(event.status, slice.token), playerName: "", player: null });
+        }
+        return slice;
+      }
+      module.exports = { key: "mass", initial, reduce: reduce2, MAX_TOKEN };
+    }
+  });
+
+  // core/slices/roon.js
+  require_roon = __commonJS({
+    "core/slices/roon.js"(exports, module) {
+var Model, E, MAX_ZONES;
+
+      init_timers_inject();
+      Model = require_Model();
+      E = require_events().E;
+      MAX_ZONES = 100;
+      function initial() {
+        return { status: "off", detail: "", core: "", zones: [], position: { sec: 0, at: 0 } };
+      }
+      function set(slice, patch) {
+var k;
+
+        for (k in patch) {
+          if (patch[k] !== slice[k]) return Object.assign({}, slice, patch);
+        }
+        return slice;
+      }
+      function noZones(slice) {
+        return slice.zones.length === 0 ? slice.zones : [];
+      }
+      function text(v, max2) {
+        return String(v || "").slice(0, max2);
+      }
+      function zoneOf(slice, state) {
+var deviceName, chosen;
+
+        if (slice.status !== "connected") return null;
+        deviceName = state && state.speaker ? state.speaker.deviceName : "";
+        chosen = state && state.settings ? state.settings.roon.zone : "";
+        return Model.roonPickZone(slice.zones, deviceName, chosen);
+      }
+      function takePosition(slice, state, at) {
+var zone, position;
+
+        zone = zoneOf(slice, state);
+        position = zone ? { sec: typeof zone.position === "number" ? zone.position : 0, at: at || 0 } : { sec: 0, at: 0 };
+        if (position.sec === slice.position.sec && position.at === slice.position.at) return slice;
+        return Object.assign({}, slice, { position });
+      }
+      function line(slice, e, at, state) {
+var zones, zone;
+
+        if (!e || typeof e.event !== "string") return slice;
+        switch (e.event) {
+          case "searching":
+            return set(slice, { status: "searching" });
+          case "connecting":
+            return set(slice, { status: "connecting", detail: text(e.host, 120) });
+          case "awaitingApproval":
+            return set(slice, { status: "awaiting", core: text(e.core, 120) });
+          case "registered":
+            return takePosition(set(slice, { status: "connected", core: text(e.core && e.core.name, 120) }), state, at);
+          case "zones":
+            zones = Array.isArray(e.zones) ? e.zones.slice(0, MAX_ZONES) : [];
+            return takePosition(Object.assign({}, slice, { zones }), state, at);
+          case "seek":
+            zone = zoneOf(slice, state);
+            if (!zone || e.zone !== zone.id || typeof e.seconds !== "number") return slice;
+            return Object.assign({}, slice, { position: { sec: e.seconds, at: at || 0 } });
+          case "disconnected":
+            return takePosition(set(slice, { status: "disconnected", detail: text(e.reason, 300), zones: noZones(slice) }), state, at);
+        }
+        return slice;
+      }
+      function wanted(state) {
+        return !!state && state.settings.loaded && state.settings.roon.enabled;
+      }
+      function reduce2(slice, event, state) {
+var after;
+
+        switch (event.type) {
+          case E.ROON_STARTING:
+            return set(slice, { status: "starting" });
+          case E.ROON_STOPPED:
+            return takePosition(set(slice, { status: "off", zones: noZones(slice), core: "" }), state, 0);
+          case E.ROON_EXITED:
+            after = wanted(state) ? { status: "failed", detail: "helper exited (" + event.code + ")", zones: noZones(slice) } : { status: "off", zones: noZones(slice) };
+            return takePosition(set(slice, after), state, 0);
+          case E.ROON_LINE:
+            return line(slice, event.event, event.at, state);
+          case E.ROON_ZONE_PICKED:
+            return takePosition(slice, state, event.at);
+        }
+        return slice;
+      }
+      module.exports = { key: "roon", initial, reduce: reduce2, wanted, MAX_ZONES };
+    }
+  });
+
   // core/slices/ui.js
   require_ui = __commonJS({
     "core/slices/ui.js"(exports, module) {
@@ -9514,6 +9701,8 @@ var slices;
         require_settings(),
         require_speaker(),
         require_cliamp(),
+        require_mass(),
+        require_roon(),
         require_ui()
       ];
       function initialState() {
@@ -9649,6 +9838,21 @@ var s;
         s = state.speaker;
         return s.muted ? { icon: "volume-muted", message: s.deviceName || "KEF", duration: "1200" } : { icon: "", value: String(s.volume), max: String(Math.max(1, s.maxVolume)), progressText: String(s.volume), duration: "1200" };
       }
+      function massConfigured(state) {
+        return state.settings.mass.url !== "" && state.mass.token !== "";
+      }
+      function massWatch(state) {
+var np;
+
+        np = state.speaker.nowPlaying;
+        return massConfigured(state) && state.mass.status === "ok" && (np.state === "playing" || np.state === "paused") && Model.senderTakesTransport(state.speaker.source, np, "playing");
+      }
+      function roonReady(state) {
+        return state.roon.status === "connected";
+      }
+      function roonZone(state) {
+        return roonReady(state) ? Model.roonPickZone(state.roon.zones, state.speaker.deviceName, state.settings.roon.zone) : null;
+      }
       module.exports = {
         connected,
         standby,
@@ -9663,7 +9867,11 @@ var s;
         ledColor,
         muteHeldBySource,
         muteRoute,
-        osdPayload
+        osdPayload,
+        massConfigured,
+        massWatch,
+        roonReady,
+        roonZone
       };
     }
   });
@@ -9720,6 +9928,45 @@ var current;
           add("info", "connecting to " + next.settings.host);
         }
       }
+      function senderSettingsLines(prev, next, event, add) {
+var a, b;
+
+        if (event.type !== E.UI_SETTINGS_CHANGED || !prev || !prev.settings || !next || !next.settings) return;
+        a = prev.settings;
+        b = next.settings;
+        if (a.mass.url !== b.mass.url) add("info", "Music Assistant: " + (b.mass.url || "(none)"));
+        if (a.mass.player !== b.mass.player) add("info", "Music Assistant player: " + (b.mass.player || "matched by IP"));
+        if (a.roon.enabled !== b.roon.enabled) add("info", "Roon " + (b.roon.enabled ? "on" : "off"));
+        if (a.roon.address !== b.roon.address) add("info", "Roon Core: " + (b.roon.address || "discovery"));
+        if (a.roon.zone !== b.roon.zone) add("info", "Roon zone: " + (b.roon.zone || "named like the speaker"));
+      }
+      function massLines(next, event, add) {
+var p;
+
+        if (!next || !next.mass) return;
+        if (event.type === E.MASS_FAILED) {
+          add("warn", "Music Assistant players/all failed: " + answer(event.status) + " " + String(event.text || "").slice(0, 200));
+          if (event.check) add("info", "Music Assistant check: " + next.mass.status);
+        }
+        if (event.type === E.MASS_FOUND && event.check) {
+          p = next.mass.player;
+          add("info", "Music Assistant check: " + (p ? p.name + " (" + p.state + ")" : next.mass.status));
+        }
+      }
+      function roonLines(next, event, add) {
+var e;
+
+        if (!next || !next.roon) return;
+        if (event.type === E.ROON_EXITED && next.roon.status === "failed")
+          add("warn", "Roon helper exited (" + event.code + "); restarting");
+        if (event.type !== E.ROON_LINE || !event.event) return;
+        e = event.event;
+        if (e.event === "awaitingApproval") add("info", "Roon: waiting for approval in Roon on " + next.roon.core);
+        else if (e.event === "registered") add("info", "Roon: connected to " + next.roon.core);
+        else if (e.event === "disconnected") add("warn", "Roon: disconnected: " + next.roon.detail);
+        else if (e.event === "log")
+          add(e.level === "error" || e.level === "warn" ? e.level : "info", "roon helper: " + String(e.message || "").slice(0, 500));
+      }
       function describe(prev, next, event) {
 var out, a, b, pa, t, oa, ob, s;
 
@@ -9754,10 +10001,13 @@ var out, a, b, pa, t, oa, ob, s;
         }
         if (prev && prev.settings && next && next.settings && prev.settings.host !== next.settings.host)
           add("info", "speaker " + (next.settings.host || "(none)"));
+        senderSettingsLines(prev, next, event, add);
+        massLines(next, event, add);
+        roonLines(next, event, add);
         connectionLines(a, next, event, false, add);
         return out;
       }
-      module.exports = { describe, writeText };
+      module.exports = { describe, writeText, trackText };
     }
   });
 
@@ -10338,6 +10588,413 @@ var trigger$, gone$, lookup$, clear$;
     }
   });
 
+  // core/effects/mass.js
+  require_mass2 = __commonJS({
+    "core/effects/mass.js"(exports, module) {
+var Rx, Model, E, sel, trackText, MAX_TOKEN, TIMEOUT_MS, MAX_REPLY, POLL_MS, AFTER_TRACK_MS, AFTER_SEEK_MS, TOKEN_KEY, TOKEN_LABEL, NO_RUN, NO_ANSWER;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      Model = require_Model();
+      E = require_events().E;
+      sel = require_selectors();
+      trackText = require_describe().trackText;
+      MAX_TOKEN = require_mass().MAX_TOKEN;
+      TIMEOUT_MS = 5e3;
+      MAX_REPLY = 4 * 1024 * 1024;
+      POLL_MS = 5e3;
+      AFTER_TRACK_MS = 400;
+      AFTER_SEEK_MS = 2500;
+      TOKEN_KEY = "music-assistant-token";
+      TOKEN_LABEL = "KEF Now: Music Assistant token";
+      NO_RUN = { code: -1, stdout: "" };
+      NO_ANSWER = { ok: false, status: 0, json: null, text: "", dateMs: 0 };
+      function line(level, text) {
+        return { type: E.LOG_LINE, level, text };
+      }
+      function tokenLoaded(token) {
+        return { type: E.MASS_TOKEN_LOADED, token };
+      }
+      function legacyTokenPath(ports) {
+        return ports.paths.config + "/music-assistant.token";
+      }
+      function run(ports, argv, opts) {
+        return Rx.defer(function() {
+          return ports.run(argv, opts || {});
+        }).pipe(
+          Rx.take(1),
+          Rx.defaultIfEmpty(NO_RUN),
+          Rx.catchError(function() {
+            return Rx.of(NO_RUN);
+          })
+        );
+      }
+      function secretLookup(ports) {
+        return run(ports, ["secret-tool", "lookup", "service", ports.secretService, "key", TOKEN_KEY]).pipe(
+          Rx.map(function(r) {
+            return { ok: r.code === 0 || r.code === 1, value: r.code === 0 ? String(r.stdout || "").trim().slice(0, MAX_TOKEN) : "" };
+          })
+        );
+      }
+      function secretStore(ports, value) {
+        return run(ports, [
+          "sh",
+          "-c",
+          'printf %s "$KEF_NOW_SECRET" | secret-tool store --label="$1" service "$3" key "$2"',
+          "kef-now",
+          TOKEN_LABEL,
+          TOKEN_KEY,
+          ports.secretService
+        ], { env: { KEF_NOW_SECRET: value } }).pipe(
+          Rx.map(function(r) {
+            return r.code === 0;
+          })
+        );
+      }
+      function secretClear(ports) {
+        return run(ports, ["secret-tool", "clear", "service", ports.secretService, "key", TOKEN_KEY]).pipe(
+          Rx.map(function(r) {
+            return r.code === 0;
+          })
+        );
+      }
+      function migrateToken(ports) {
+var path;
+
+        path = legacyTokenPath(ports);
+        return run(ports, ["cat", path]).pipe(Rx.mergeMap(function(r) {
+var old;
+
+          old = r.code === 0 ? String(r.stdout || "").trim().slice(0, MAX_TOKEN) : "";
+          if (old === "") return Rx.of(tokenLoaded(""));
+          return secretStore(ports, old).pipe(Rx.mergeMap(function(ok) {
+            if (!ok) {
+              return Rx.of(
+                line("error", "could not move the Music Assistant token into the keyring; left it in " + path),
+                tokenLoaded(old)
+              );
+            }
+            return Rx.merge(
+              Rx.of(line("info", "moved the Music Assistant token from " + path + " into the keyring"), tokenLoaded(old)),
+              run(ports, ["rm", "-f", "--", path]).pipe(Rx.ignoreElements())
+            );
+          }));
+        }));
+      }
+      function loadToken(ports) {
+        return secretLookup(ports).pipe(Rx.mergeMap(function(r) {
+var warn$;
+
+          if (r.ok && r.value !== "") return Rx.of(tokenLoaded(r.value));
+          warn$ = r.ok ? Rx.EMPTY : Rx.of(line("warn", "keyring lookup failed; is a Secret Service (gnome-keyring) running?"));
+          return Rx.concat(warn$, migrateToken(ports));
+        }));
+      }
+      function setToken(ports, token) {
+var value;
+
+        value = String(token || "").trim().slice(0, MAX_TOKEN);
+        return (value ? secretStore(ports, value) : secretClear(ports)).pipe(Rx.mergeMap(function(ok) {
+          if (!ok) {
+            return Rx.of(
+              line("error", "could not " + (value ? "save" : "remove") + " the Music Assistant token in the keyring"),
+              { type: E.MASS_KEYRING_FAILED }
+            );
+          }
+          return Rx.of(
+            line("info", "Music Assistant token " + (value ? "saved in" : "removed from") + " the keyring"),
+            tokenLoaded(value)
+          );
+        }));
+      }
+      function reply(res) {
+var text, status, serverMs, json, parsed;
+
+        text = String(res.text || "");
+        status = res.status || 0;
+        serverMs = typeof res.dateMs === "number" && res.dateMs > 0 ? res.dateMs : NaN;
+        if (text.length > MAX_REPLY) return { ok: false, status, json: null, text: "response too large", serverMs };
+        json = res.json === void 0 ? null : res.json;
+        parsed = text === "" || json !== null;
+        return { ok: !!res.ok && parsed, status, json, text, serverMs };
+      }
+      function massRequest(ports, state, command, args) {
+var req;
+
+        req = {
+          method: "POST",
+          url: state.settings.mass.url + "/api",
+          timeoutMs: TIMEOUT_MS,
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.mass.token },
+          body: JSON.stringify({ command, args: args || {} })
+        };
+        return Rx.defer(function() {
+          return ports.http(req);
+        }).pipe(
+          Rx.take(1),
+          Rx.defaultIfEmpty(NO_ANSWER),
+          Rx.catchError(function(err) {
+            return Rx.of({ ok: false, status: 0, json: null, text: String(err), dateMs: 0 });
+          }),
+          Rx.map(reply)
+        );
+      }
+      function massFind(ports, state, check2) {
+var host, chosen;
+
+        host = state.settings.host;
+        chosen = state.settings.mass.player;
+        return massRequest(ports, state, "players/all", {}).pipe(Rx.mergeMap(function(res) {
+var p;
+
+          if (!res.ok) return Rx.of({ type: E.MASS_FAILED, status: res.status, text: res.text.slice(0, 200), check: !!check2 });
+          p = Model.massPickPlayer(res.json, host, chosen);
+          function found(queue2) {
+            return {
+              type: E.MASS_FOUND,
+              players: res.json,
+              player: p,
+              queue: queue2,
+              serverMs: res.serverMs,
+              at: ports.now(),
+              check: !!check2
+            };
+          }
+          if (!p) return Rx.of(found(null));
+          return massRequest(ports, state, "player_queues/get_active_queue", { player_id: p.id }).pipe(
+            Rx.map(function(q) {
+              return found(q.ok ? Model.massQueue(q.json) : null);
+            })
+          );
+        }));
+      }
+      function isIdle(mass) {
+        return mass.status === "" && mass.playerName === "" && mass.players.length === 0 && mass.player === null;
+      }
+      function check(ports, state) {
+        if (state.settings.mass.url === "" || state.mass.token === "")
+          return isIdle(state.mass) ? Rx.EMPTY : Rx.of({ type: E.MASS_IDLE });
+        if (state.settings.host === "" && state.settings.mass.player === "") return Rx.of({ type: E.MASS_NO_PLAYER });
+        return Rx.concat(Rx.of({ type: E.MASS_CHECKING }), massFind(ports, state, true));
+      }
+      function massEffect(event$, state$, ports, scheduler) {
+        return Rx.defer(function() {
+var checks$, every$, afterTrack$, afterSeek$, polls$, finds$, tokenSets$;
+
+          function on(type) {
+            return event$.pipe(Rx.filter(function(e) {
+              return e.type === type;
+            }));
+          }
+          function checkKey(s) {
+            return [s.settings.host, s.settings.mass.url, s.settings.mass.player, s.mass.token].join("\n");
+          }
+          checks$ = Rx.merge(
+            state$.pipe(Rx.distinctUntilChanged(function(a, b) {
+              return checkKey(a) === checkKey(b);
+            })),
+            on(E.UI_MASS_CHECK).pipe(Rx.withLatestFrom(state$), Rx.map(function(pair) {
+              return pair[1];
+            }))
+          ).pipe(Rx.map(function(s) {
+            return { kind: "check", state: s };
+          }));
+          every$ = state$.pipe(
+            Rx.map(sel.massWatch),
+            Rx.distinctUntilChanged(),
+            Rx.switchMap(function(watch) {
+              return watch ? Rx.interval(POLL_MS, scheduler) : Rx.EMPTY;
+            })
+          );
+          afterTrack$ = state$.pipe(
+            Rx.map(function(s) {
+              return trackText(s.speaker);
+            }),
+            Rx.distinctUntilChanged(),
+            Rx.skip(1),
+            Rx.switchMap(function() {
+              return Rx.timer(AFTER_TRACK_MS, scheduler);
+            })
+          );
+          afterSeek$ = on(E.MASS_SEEK_SENT).pipe(Rx.switchMap(function() {
+            return Rx.timer(AFTER_SEEK_MS, scheduler);
+          }));
+          polls$ = Rx.merge(every$, afterTrack$, afterSeek$).pipe(
+            Rx.withLatestFrom(state$),
+            Rx.filter(function(pair) {
+              return sel.massWatch(pair[1]);
+            }),
+            Rx.map(function(pair) {
+              return { kind: "poll", state: pair[1] };
+            })
+          );
+          finds$ = Rx.merge(checks$, polls$).pipe(Rx.switchMap(function(req) {
+            return req.kind === "check" ? check(ports, req.state) : massFind(ports, req.state, false);
+          }));
+          tokenSets$ = on(E.UI_MASS_TOKEN_SET).pipe(Rx.concatMap(function(e) {
+            return setToken(ports, e.token);
+          }));
+          return Rx.merge(loadToken(ports), tokenSets$, finds$);
+        });
+      }
+      module.exports = {
+        massEffect,
+        massRequest,
+        massFind,
+        TIMEOUT_MS,
+        POLL_MS,
+        AFTER_TRACK_MS,
+        AFTER_SEEK_MS
+      };
+    }
+  });
+
+  // core/effects/roon.js
+  require_roon2 = __commonJS({
+    "core/effects/roon.js"(exports, module) {
+var Rx, E, sel, roonSlice, RESTART_MS, ANSWER_MS, MAX_STATUS, nextId;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      sel = require_selectors();
+      roonSlice = require_roon();
+      RESTART_MS = 3e3;
+      ANSWER_MS = 4e3;
+      MAX_STATUS = 300;
+      nextId = 1;
+      function roonRunning(state) {
+        return state.roon.status !== "off" && state.roon.status !== "failed";
+      }
+      function roonSend(ports, state, event$, scheduler, cmd) {
+        return Rx.defer(function() {
+var id;
+
+          if (!roonRunning(state)) return Rx.of({ ok: false, status: "helper not running" });
+          id = nextId++;
+          return new Rx.Observable(function(out) {
+var sub;
+
+            sub = Rx.merge(
+              event$.pipe(
+                Rx.filter(function(e) {
+                  return e.type === E.ROON_RESULT && e.id === id;
+                }),
+                Rx.map(function(e) {
+                  return { ok: !!e.ok, status: e.status };
+                })
+              ),
+              // A command the helper never answers must not hang its fallback.
+              Rx.timer(ANSWER_MS, scheduler).pipe(Rx.map(function() {
+                return { ok: false, status: "no answer" };
+              }))
+            ).pipe(Rx.take(1)).subscribe(out);
+            ports.roon.write(JSON.stringify(Object.assign({}, cmd, { id })) + "\n");
+            return sub;
+          });
+        });
+      }
+      function roonEffect(event$, state$, ports, scheduler) {
+        return Rx.defer(function() {
+var running, startedAddress, wanted$, addressChanged$, exited$, control$, results$, zonePicked$;
+
+          running = false;
+          startedAddress = "";
+          function now(fn) {
+            return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
+          }
+          function apply(s) {
+var argv, was;
+
+            if (roonSlice.wanted(s)) {
+              if (running) return Rx.EMPTY;
+              running = true;
+              startedAddress = s.settings.roon.address;
+              argv = ["python3", "-I", ports.paths.roonHelper];
+              if (startedAddress !== "") argv.push("--address", startedAddress);
+              ports.roon.start(argv);
+              return Rx.of({ type: E.ROON_STARTING });
+            }
+            was = running;
+            running = false;
+            if (was) ports.roon.stop();
+            return was || s.roon.status !== "off" ? Rx.of({ type: E.ROON_STOPPED }) : Rx.EMPTY;
+          }
+          wanted$ = state$.pipe(
+            Rx.map(roonSlice.wanted),
+            Rx.distinctUntilChanged(),
+            Rx.map(function() {
+              return "now";
+            })
+          );
+          addressChanged$ = state$.pipe(
+            Rx.filter(function(s) {
+              return running && s.settings.roon.address !== startedAddress;
+            }),
+            Rx.tap(function() {
+              running = false;
+              ports.roon.stop();
+            }),
+            Rx.map(function() {
+              return "later";
+            })
+          );
+          exited$ = event$.pipe(
+            Rx.filter(function(e) {
+              return e.type === E.ROON_EXITED;
+            }),
+            Rx.tap(function() {
+              running = false;
+            }),
+            Rx.withLatestFrom(state$),
+            Rx.filter(function(pair) {
+              return roonSlice.wanted(pair[1]);
+            }),
+            Rx.map(function() {
+              return "later";
+            })
+          );
+          control$ = Rx.merge(wanted$, addressChanged$, exited$).pipe(Rx.switchMap(function(when) {
+            return when === "now" ? now(apply) : Rx.timer(RESTART_MS, scheduler).pipe(Rx.mergeMap(function() {
+              return now(apply);
+            }));
+          }));
+          results$ = event$.pipe(
+            Rx.filter(function(e) {
+              return e.type === E.ROON_LINE && !!e.event && e.event.event === "result";
+            }),
+            Rx.map(function(e) {
+              return { type: E.ROON_RESULT, id: e.event.id, ok: !!e.event.ok, status: String(e.event.status || "").slice(0, MAX_STATUS) };
+            })
+          );
+          zonePicked$ = state$.pipe(
+            Rx.map(function(s) {
+var z;
+
+              z = sel.roonZone(s);
+              return { why: s.speaker.deviceName + "\n" + s.settings.roon.zone, id: z ? String(z.id) : "" };
+            }),
+            Rx.pairwise(),
+            Rx.filter(function(p) {
+              return p[0].why !== p[1].why && p[0].id !== p[1].id && p[1].id !== "";
+            }),
+            Rx.map(function() {
+              return { type: E.ROON_ZONE_PICKED, at: ports.now() };
+            })
+          );
+          return Rx.merge(control$, results$, zonePicked$);
+        });
+      }
+      module.exports = {
+        roonEffect,
+        roonSend,
+        roonRunning,
+        RESTART_MS,
+        ANSWER_MS
+      };
+    }
+  });
+
   // core/store.js
   require_store = __commonJS({
     "core/store.js"(exports, module) {
@@ -10352,7 +11009,9 @@ var Rx, reducer, MAX_START_FAILURES, defaultEffects;
         require_log().logEffect,
         require_speaker2().speakerEffect,
         require_writes().writesEffect,
-        require_cliamp2().cliampEffect
+        require_cliamp2().cliampEffect,
+        require_mass2().massEffect,
+        require_roon2().roonEffect
       ];
       function createStore(ports, options) {
 var opts, scheduler, effects, viewsOf, state, events, queue2, draining, state$, event$, subscription;

@@ -48,10 +48,30 @@ function osdPayload(state) {
     : { icon: "", value: String(s.volume), max: String(Math.max(1, s.maxVolume)), progressText: String(s.volume), duration: "1200" }
 }
 
+// Music Assistant is set up: a URL and a token.
+function massConfigured(state) { return state.settings.mass.url !== "" && state.mass.token !== "" }
+
+// While the speaker plays a stream a sender could feed (AirPlay without
+// controls of its own), Music Assistant is asked what it plays: it has no
+// push channel the shell can open. Roon's zones arrive by themselves.
+function massWatch(state) {
+  var np = state.speaker.nowPlaying
+  return massConfigured(state) && state.mass.status === "ok" && (np.state === "playing" || np.state === "paused")
+    && Model.senderTakesTransport(state.speaker.source, np, "playing")
+}
+
+function roonReady(state) { return state.roon.status === "connected" }
+// The speaker's Roon zone: the one chosen in Settings, else the one named
+// like the speaker. null while Roon is not connected.
+function roonZone(state) {
+  return roonReady(state) ? Model.roonPickZone(state.roon.zones, state.speaker.deviceName, state.settings.roon.zone) : null
+}
+
 module.exports = {
   connected: connected, standby: standby, acceptsVolumeWrites: acceptsVolumeWrites,
   origin: origin, fromCliamp: fromCliamp,
   isPhysicalInput: isPhysicalInput, playing: playing,
   limitRange: limitRange, limitsActive: limitsActive, availableSources: availableSources, ledColor: ledColor,
-  muteHeldBySource: muteHeldBySource, muteRoute: muteRoute, osdPayload: osdPayload
+  muteHeldBySource: muteHeldBySource, muteRoute: muteRoute, osdPayload: osdPayload,
+  massConfigured: massConfigured, massWatch: massWatch, roonReady: roonReady, roonZone: roonZone
 }

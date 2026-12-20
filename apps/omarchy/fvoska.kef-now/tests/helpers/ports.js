@@ -4,6 +4,7 @@
 // the test decides what it answers and when. Pass `overrides[name]` (a
 // function) to answer in its place; the call is still recorded.
 // Nested ports are named with a dot: "roon.start", "cliamp.command".
+// `ports.secretService` is the keyring service (Service.qml: env KEF_NOW_SECRET_SERVICE, default "kef-now").
 // `ports.answer(name, match, value)` answers the first open call to a stream
 // port whose args match (`match(...args)` is true): its Subject gives
 // `value` and completes. `ports.open(name)` lists the calls not answered yet.
@@ -53,6 +54,7 @@ function fakePorts(overrides) {
   ports.osd = action("osd")
   ports.launch = action("launch")
   ports.warn = action("warn")
+  ports.secretService = typeof o.secretService === "string" ? o.secretService : "kef-now"
   ports.paths = Object.assign({
     config: "/cfg/kef-now", state: "/state/kef-now", cache: "/cache/kef-now",
     roonHelper: "/plugin/bin/kef-now-roon", logPath: "/state/kef-now/kef-now.log"

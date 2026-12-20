@@ -50,6 +50,47 @@ function connectionLines(a, next, event, before, add) {
   }
 }
 
+// Settings lines for changes made in the card or the Settings window (a
+// hand edit of the file logs none, as today).
+function senderSettingsLines(prev, next, event, add) {
+  if (event.type !== E.UI_SETTINGS_CHANGED || !prev || !prev.settings || !next || !next.settings) return
+  var a = prev.settings
+  var b = next.settings
+  if (a.mass.url !== b.mass.url) add("info", "Music Assistant: " + (b.mass.url || "(none)"))
+  if (a.mass.player !== b.mass.player) add("info", "Music Assistant player: " + (b.mass.player || "matched by IP"))
+  if (a.roon.enabled !== b.roon.enabled) add("info", "Roon " + (b.roon.enabled ? "on" : "off"))
+  if (a.roon.address !== b.roon.address) add("info", "Roon Core: " + (b.roon.address || "discovery"))
+  if (a.roon.zone !== b.roon.zone) add("info", "Roon zone: " + (b.roon.zone || "named like the speaker"))
+}
+
+// Music Assistant: a failed players/all, and the answer to a check. Never
+// the token.
+function massLines(next, event, add) {
+  if (!next || !next.mass) return
+  if (event.type === E.MASS_FAILED) {
+    add("warn", "Music Assistant players/all failed: " + answer(event.status) + " " + String(event.text || "").slice(0, 200))
+    if (event.check) add("info", "Music Assistant check: " + next.mass.status)
+  }
+  if (event.type === E.MASS_FOUND && event.check) {
+    var p = next.mass.player
+    add("info", "Music Assistant check: " + (p ? p.name + " (" + p.state + ")" : next.mass.status))
+  }
+}
+
+// Roon: the helper's lines and its exit.
+function roonLines(next, event, add) {
+  if (!next || !next.roon) return
+  if (event.type === E.ROON_EXITED && next.roon.status === "failed")
+    add("warn", "Roon helper exited (" + event.code + "); restarting")
+  if (event.type !== E.ROON_LINE || !event.event) return
+  var e = event.event
+  if (e.event === "awaitingApproval") add("info", "Roon: waiting for approval in Roon on " + next.roon.core)
+  else if (e.event === "registered") add("info", "Roon: connected to " + next.roon.core)
+  else if (e.event === "disconnected") add("warn", "Roon: disconnected: " + next.roon.detail)
+  else if (e.event === "log")
+    add(e.level === "error" || e.level === "warn" ? e.level : "info", "roon helper: " + String(e.message || "").slice(0, 500))
+}
+
 function describe(prev, next, event) {
   var out = []
   function add(level, text) { out.push({ level: level, text: text }) }
@@ -88,8 +129,12 @@ function describe(prev, next, event) {
   if (prev && prev.settings && next && next.settings && prev.settings.host !== next.settings.host)
     add("info", "speaker " + (next.settings.host || "(none)"))
 
+  senderSettingsLines(prev, next, event, add)
+  massLines(next, event, add)
+  roonLines(next, event, add)
+
   connectionLines(a, next, event, false, add)
   return out
 }
 
-module.exports = { describe: describe, writeText: writeText }
+module.exports = { describe: describe, writeText: writeText, trackText: trackText }
