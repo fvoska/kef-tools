@@ -3,6 +3,7 @@
 // A slice returns its old value when the event changes nothing.
 var slices = [
   require("./slices/settings.js"),
+  require("./slices/speaker.js"),
   require("./slices/ui.js")
 ]
 

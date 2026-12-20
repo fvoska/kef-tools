@@ -57,8 +57,10 @@ test("describe: settings read and missing", () => {
 })
 
 test("describe: no speaker slice gives no speaker lines", () => {
+  const noSpeaker = () => { const s = initialState(); delete s.speaker; return s }
+  assert.deepEqual(describe(noSpeaker(), noSpeaker(), none), [])
+  assert.deepEqual(describe(null, noSpeaker(), none), [])
   assert.deepEqual(describe(initialState(), initialState(), none), [])
-  assert.deepEqual(describe(null, initialState(), none), [])
 })
 
 function setup(overrides) {
@@ -197,18 +199,12 @@ test("events through the store give today's lines (describe is wired in)", () =>
 })
 
 test("the first event logs no speaker lines from the initial state (no state change yet)", () => {
-  const reducer = require("../../core/reducer.js")
-  const stub = { key: "speaker", initial: () => speaker({ connection: "idle", source: "unknown" }), reduce: (slice) => slice }
-  reducer.slices.push(stub)
-  try {
-    const { scheduler, store, saves } = setup({ saveLog: () => of(true) })
-    store.dispatch({ type: E.LOG_LOADED, text: "" })
-    store.dispatch({ type: E.LOG_LINE, level: "info", text: "marker" })
-    scheduler.flush()
-    const text = saves()[0]
-    assert.match(text, /marker/)
-    assert.doesNotMatch(text, /connection:|input:|status:|mute:/)
-  } finally {
-    reducer.slices.pop()
-  }
+  assert.ok(initialState().speaker, "the real speaker slice is in the state")
+  const { scheduler, store, saves } = setup({ saveLog: () => of(true) })
+  store.dispatch({ type: E.LOG_LOADED, text: "" })
+  store.dispatch({ type: E.LOG_LINE, level: "info", text: "marker" })
+  scheduler.flush()
+  const text = saves()[0]
+  assert.match(text, /marker/)
+  assert.doesNotMatch(text, /connection:|input:|status:|mute:|now playing:/)
 })

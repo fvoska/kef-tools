@@ -11,7 +11,16 @@ var E = {
   LOG_LINE: "log/line",                       // { level, text } — level: info | warn | error
   LOG_SAVED: "log/saved",                     // { ok }
   UI_OPEN_LOG: "ui/openLog",
-  UI_COPY_LOG: "ui/copyLog"
+  UI_COPY_LOG: "ui/copyLog",
+  // The speaker connection. Every reply carries the generation of the
+  // connection it belongs to; the reducer drops replies of an older one.
+  SPEAKER_CONNECTING: "speaker/connecting",   // { generation } — a host is set: a new connection starts
+  SPEAKER_IDLE: "speaker/idle",               // { generation } — no host: no connection
+  SPEAKER_SUBSCRIBED: "speaker/subscribed",   // { generation, queueId }
+  SPEAKER_LOST: "speaker/lost",               // { generation, reason, stage, text } — stage: subscribe | poll
+  SPEAKER_POLLED: "speaker/polled",           // { generation, items: [{ path, value }], at } — at most 200 items
+  SPEAKER_READ: "speaker/read",               // { generation, path, value, at } — a getData reply
+  SPEAKER_READ_FAILED: "speaker/readFailed"   // { generation, path, status, text }
 }
 
 module.exports = { E: E }

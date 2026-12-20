@@ -1,6 +1,8 @@
 // The log lines one event causes. Pure: it compares the state before and
 // after the event. The effect adds the time. Reads the speaker slice
 // defensively: it does not exist in every state (a missing slice gives no line).
+// The connection's own lines (connecting, connected, lost, a failed read)
+// come from its events; a reply of an older connection gives none.
 var E = require("./events.js").E
 
 function trackText(speaker) {
@@ -9,11 +11,35 @@ function trackText(speaker) {
     .filter(function (x) { return !!x }).join(" · ")
 }
 
+function answer(status) { return status ? "HTTP " + status : "no answer" }
+
+// Lines about the connection itself, from its events. `before` is true for
+// the lines that come before the state's own lines.
+function connectionLines(a, next, event, before, add) {
+  // A reply of an older connection changed nothing: no line.
+  var current = a && event.generation === a.generation
+  if (before) {
+    if (event.type === E.SPEAKER_SUBSCRIBED && current) add("info", "connected, event queue " + event.queueId)
+    if (event.type === E.SPEAKER_LOST && current) {
+      if (event.stage === "subscribe")
+        add("warn", "subscribe failed: " + event.reason + " " + String(event.text || "").slice(0, 200))
+      if (a.connection !== "reconnecting") add("warn", "lost the speaker: " + event.reason)
+      else add("info", "still unreachable (" + event.reason + "), next try in " + a.backoff + " s")
+    }
+    if (event.type === E.SPEAKER_READ_FAILED && current)
+      add("warn", "read " + event.path + " failed: " + answer(event.status) + " " + String(event.text || "").slice(0, 200))
+  } else if (event.type === E.SPEAKER_CONNECTING && next && next.settings) {
+    add("info", "connecting to " + next.settings.host)
+  }
+}
+
 function describe(prev, next, event) {
   var out = []
   function add(level, text) { out.push({ level: level, text: text }) }
   var a = prev && prev.speaker
   var b = next && next.speaker
+
+  connectionLines(a, next, event, true, add)
 
   if (b) {
     var pa = a || {}
@@ -32,6 +58,10 @@ function describe(prev, next, event) {
     add("info", "settings: step " + s.volumeStep + ", limits " + s.limitMin + ".." + s.limitMax
       + ", cliamp " + (s.cliamp ? "on" : "off") + ", bar cover " + (s.barCover ? "on" : "off"))
   }
+  if (prev && prev.settings && next && next.settings && prev.settings.host !== next.settings.host)
+    add("info", "speaker " + (next.settings.host || "(none)"))
+
+  connectionLines(a, next, event, false, add)
   return out
 }
 

@@ -1,0 +1,115 @@
+// The speaker slice: the connection to the speaker and what it last told us.
+// Each connection has a generation (from speaker/connecting or speaker/idle);
+// a reply whose generation is not the current one is from an older
+// connection and changes nothing.
+var Model = require("../../Model.js")
+var E = require("../events.js").E
+
+var ECHO_TTL_MS = 2000
+var MAX_BACKOFF_S = 15
+
+function initial() {
+  return {
+    connection: "idle", detail: "", generation: 0, queueId: "", backoff: 1,
+    volume: 0, maxVolume: 100, muted: false,
+    source: "unknown", medium: "unknown", status: "",
+    nowPlaying: Model.emptyNowPlaying(), loadedNowPlaying: false,
+    playTime: { ms: 0, at: 0 }, deviceName: "", lastError: "", switchingSource: false,
+    echoes: {}
+  }
+}
+
+function set(slice, patch) {
+  for (var k in patch) {
+    if (patch[k] !== slice[k]) return Object.assign({}, slice, patch)
+  }
+  return slice
+}
+
+// Echoes of our own writes: echoes[path] is a list of { value, at }. A value
+// from the speaker that is the same as an entry younger than ECHO_TTL_MS is
+// an echo: it is dropped, and the entry is used up. Older entries go.
+// Returns { echo, echoes }.
+function consumeEcho(echoes, path, value, at) {
+  var pending = echoes[path]
+  if (!pending) return { echo: false, echoes: echoes }
+  pending = pending.filter(function (e) { return at - e.at <= ECHO_TTL_MS })
+  var index = -1
+  for (var i = 0; i < pending.length; i++) {
+    if (Model.sameValue(pending[i].value, value)) { index = i; break }
+  }
+  if (index >= 0) pending.splice(index, 1)
+  var out = Object.assign({}, echoes)
+  if (pending.length === 0) delete out[path]
+  else out[path] = pending
+  return { echo: index >= 0, echoes: out }
+}
+
+// Today's Service.qml apply(): one value from the speaker.
+function applyValue(slice, path, value, at) {
+  var c = consumeEcho(slice.echoes, path, value, at)
+  if (c.echoes !== slice.echoes) slice = Object.assign({}, slice, { echoes: c.echoes })
+  if (c.echo) return slice
+  var v = value || {}
+  switch (path) {
+  case Model.paths.volume:
+    return typeof v.i32_ === "number" ? set(slice, { volume: Math.round(v.i32_) }) : slice
+  case Model.paths.mute:
+    return typeof v.bool_ === "boolean" ? set(slice, { muted: v.bool_ }) : slice
+  case Model.paths.maximumVolume:
+    return typeof v.i32_ === "number" && v.i32_ > 0 ? set(slice, { maxVolume: Math.round(v.i32_) }) : slice
+  case Model.paths.physicalSource:
+    return typeof v.kefPhysicalSource === "string" ? set(slice, { source: v.kefPhysicalSource.slice(0, 40) }) : slice
+  case Model.paths.speakerStatus:
+    return set(slice, { status: typeof v.kefSpeakerStatus === "string" ? v.kefSpeakerStatus.slice(0, 40) : "" })
+  case Model.paths.deviceName:
+    return typeof v.string_ === "string" ? set(slice, { deviceName: v.string_.slice(0, 80) }) : slice
+  case Model.paths.playerData:
+    return Object.assign({}, slice, { nowPlaying: Model.parseNowPlaying(v), loadedNowPlaying: true })
+  case Model.paths.playTime:
+    return typeof v.i64_ === "number" ? Object.assign({}, slice, { playTime: { ms: v.i64_, at: at } }) : slice
+  case Model.paths.networkInfo:
+    return set(slice, { medium: Model.networkMedium(v) })
+  }
+  return slice
+}
+
+// A new connection (or none): today's Service.qml restart().
+function restart(slice, generation, connection) {
+  return Object.assign({}, slice, {
+    generation: generation, connection: connection, detail: "", queueId: "", backoff: 1,
+    loadedNowPlaying: false, lastError: ""
+  })
+}
+
+function reduce(slice, event) {
+  switch (event.type) {
+  case E.SPEAKER_CONNECTING:
+    return restart(slice, event.generation, "connecting")
+  case E.SPEAKER_IDLE:
+    return restart(slice, event.generation, "idle")
+  }
+  // The rest are replies: only those of the current connection count.
+  if (event.generation !== slice.generation) return slice
+  switch (event.type) {
+  case E.SPEAKER_SUBSCRIBED:
+    return set(slice, { queueId: event.queueId, connection: "connected", detail: "", backoff: 1 })
+  case E.SPEAKER_LOST:
+    return set(slice, {
+      queueId: "", connection: "reconnecting", detail: String(event.reason || ""),
+      backoff: Math.min(slice.backoff * 2, MAX_BACKOFF_S)
+    })
+  case E.SPEAKER_POLLED:
+    return (event.items || []).reduce(function (s, item) {
+      return applyValue(s, item.path, item.value, event.at)
+    }, slice)
+  case E.SPEAKER_READ:
+    return applyValue(slice, event.path, event.value, event.at)
+  }
+  return slice
+}
+
+module.exports = {
+  key: "speaker", initial: initial, reduce: reduce,
+  ECHO_TTL_MS: ECHO_TTL_MS, MAX_BACKOFF_S: MAX_BACKOFF_S
+}
