@@ -2,7 +2,7 @@
 MACOS := apps/macos
 OMARCHY := apps/omarchy
 
-.PHONY: install build test omarchy-install omarchy-uninstall omarchy-test
+.PHONY: install build test omarchy-install omarchy-uninstall omarchy-test omarchy-bundle omarchy-test-shell
 
 ## Build KEF Now, quit the running copy, install to /Applications, launch.
 install:
@@ -25,7 +25,16 @@ omarchy-install:
 omarchy-uninstall:
 	$(OMARCHY)/scripts/uninstall.sh
 
-## Run the Omarchy plugin's logic tests (node).
+## Rebuild the plugin's JS bundle (core/ + RxJS) into build/kef-core.js. Commit the result.
+omarchy-bundle:
+	cd $(OMARCHY) && npm ci --no-audit --no-fund
+	cd $(OMARCHY)/fvoska.kef-now && node tools/bundle.mjs
+
+## Run the Omarchy plugin's logic tests (node) and the Roon helper's (python).
 omarchy-test:
-	node --test $(OMARCHY)/fvoska.kef-now/tests/*.test.js
+	cd $(OMARCHY)/fvoska.kef-now && node --test "tests/**/*.test.js"
 	python3 -m unittest discover -s $(OMARCHY)/fvoska.kef-now/tests -p "test_*.py"
+
+## Run the bundle inside Quickshell's JS engine (needs Quickshell; not run in CI).
+omarchy-test-shell:
+	$(OMARCHY)/fvoska.kef-now/tests/rx-shell.sh

@@ -190,3 +190,19 @@ LT and observe the `invalidPath` error.
 **Status:** explained (which paths fail is confirmed; why the libraries
 disagree is unverified). See the `broken` rows in
 `docs/api/endpoints.md`.
+
+### 2026-12-20 — Qt V4 drops `return x = f()` in ES modules (.mjs)
+
+**Observed:** In an ES module (`.mjs`) loaded by the Omarchy shell, `return x = f()` returned and stored the old value of `x`: the assignment was dropped. This broke RxJS's `throttleTime` (its trailing value). The same code works in a plain `.js` file and in inline QML.
+**Where:** Quickshell 0.3.2, Qt 6.12.1, found 2026-12-20. Verified trigger shapes only: (1) `return x = f()` and (2) an arrow function with the expression body `() => x = f()`, where the right side contains a call and the target is a closure variable or a property.
+**Mental model said:** An assignment expression returns its value and stores it, in any module type.
+**Possible cause (unverified):** Not known. It is inside V4, and only the trigger shapes above were checked. We did not look at other shapes.
+**Clean repro:** Run on 2026-12-20 with Quickshell 0.3.2 / Qt 6.12.1. Put `var x = null; var s = function() { return x = mk(); }; s(); console.log(x === null)` in a module, where `mk()` returns an object (`function mk() { return {} }`). Import the module from a `ShellRoot` QML file and run it with `quickshell -p file.qml`. As `.mjs` it logs `true` (the assignment was dropped). The same code as a plain `.js` import logs `false`. `tests/rx-shell.sh` also checks `throttleTime`'s trailing value in the shell.
+**Status:** open (worked around).
+
+What the plugin does about it: the logic ships as a plain IIFE bundle (`esbuild --format=iife`, global `KefCore`), never as `.mjs`. `tests/lint.test.js` bans the two trigger shapes in `core/`; write `x = f(); return x` instead.
+
+Two more facts about the same shell JS engine, found in the same spike:
+
+- It has no `setTimeout`, `setInterval` or `globalThis`. RxJS needs timers, so the bundle has a timer shim (`core/timers.js`, injected by esbuild) that sends all timers to a host that `Service.qml` installs with `KefCore.installTimers`. Core code takes a `scheduler` argument and never calls timers directly.
+- The IIFE bundle printed seven `qt.qml.usedbeforedeclared` warnings. Each names a variable that is used before its `var` declaration later in the file. A `var` declaration of the name before its first use silences the warning (verified), so `tools/bundle.mjs` (with `tools/hoist-vars.mjs`) hoists the `var` declarations and moves the export block to the end of the IIFE. `make omarchy-test-shell` fails if any such warning comes back. Why Qt warns about this is not known.

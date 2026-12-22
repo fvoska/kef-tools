@@ -1,0 +1,76 @@
+// Event type names. Facts are past tense ("settings/read"); intents from the
+// card, the Settings window or IPC are "ui/…". Payloads are listed per type.
+var E = {
+  SETTINGS_READ: "settings/read",             // { text } — settings.json as read
+  SETTINGS_MISSING: "settings/missing",       // no settings.json yet
+  SETTINGS_SAVED: "settings/saved",           // { ok, text } — text: what was written
+  UI_SETTINGS_CHANGED: "ui/settingsChanged",  // { patch } — in the state's shape
+  UI_LIMIT_EDITED: "ui/limitEdited",          // { which, value } — which: min | max; value -1 turns that limit off
+  UI_SETTINGS_OPEN: "ui/settingsOpen",
+  UI_SETTINGS_CLOSE: "ui/settingsClose",
+  LOG_LOADED: "log/loaded",                   // { text } — the log file of the last run, as read ("" if none)
+  LOG_LINE: "log/line",                       // { level, text } — level: info | warn | error
+  LOG_SAVED: "log/saved",                     // { ok }
+  UI_OPEN_LOG: "ui/openLog",
+  UI_COPY_LOG: "ui/copyLog",
+  // The speaker connection. Every reply carries the generation of the
+  // connection it belongs to; the reducer drops replies of an older one.
+  SPEAKER_CONNECTING: "speaker/connecting",   // { generation } — a host is set: a new connection starts
+  SPEAKER_IDLE: "speaker/idle",               // { generation } — no host: no connection
+  SPEAKER_SUBSCRIBED: "speaker/subscribed",   // { generation, queueId }
+  SPEAKER_LOST: "speaker/lost",               // { generation, reason, stage, text } — stage: subscribe | poll
+  SPEAKER_POLLED: "speaker/polled",           // { generation, items: [{ path, value }], at } — at most 200 items
+  SPEAKER_READ: "speaker/read",               // { generation, path, value, at } — a getData reply
+  SPEAKER_READ_FAILED: "speaker/readFailed",  // { generation, path, status, text }
+  // Writes to the speaker (effects/writes.js). writeSent and writeDone carry
+  // the generation of the connection they were sent on, as replies do.
+  UI_VOLUME_SET: "ui/volumeSet",              // { value, withinLimits } — shown at once, written coalesced; withinLimits: the card slider, kept within the volume limits
+  UI_VOLUME_STEP: "ui/volumeStep",            // { direction } — "up" | "down"; shows the OSD
+  UI_MUTE_TOGGLE: "ui/muteToggle",            // { osd } — osd: true also shows the OSD (hotkey)
+  UI_POWER: "ui/power",
+  UI_SOURCE_SELECT: "ui/sourceSelect",        // { raw }
+  SPEAKER_WRITE_SENT: "speaker/writeSent",    // { generation, path, roles, value, trackEcho, at }
+  SPEAKER_WRITE_DONE: "speaker/writeDone",    // { generation, path, roles, value, trackEcho, ok, status, text }
+  SPEAKER_VOLUME_REVERTED: "speaker/volumeReverted", // { generation, value } — read after a failed volume write; no echo check
+  SPEAKER_SOURCE_COOLDOWN_ENDED: "speaker/sourceCooldownEnded",
+  CLIAMP_CHANGED: "cliamp/changed",           // { snapshot } — the best cliamp MPRIS player, built in QML; present:false when none
+  CLIAMP_STATION: "cliamp/station",           // { name } — the radio station of the track ("" if none)
+  OSD_SHOWN: "osd/shown",                     // the effect gives the OSD the speaker's level now
+  // Music Assistant (effects/mass.js). The token is in the state because the
+  // requests need it; it is never in a view or a log line.
+  MASS_TOKEN_LOADED: "mass/tokenLoaded",      // { token } — from the keyring (or moved into it); also after ui/massTokenSet
+  UI_MASS_TOKEN_SET: "ui/massTokenSet",       // { token } — "" removes it from the keyring
+  MASS_KEYRING_FAILED: "mass/keyringFailed",  // the keyring did not save or remove the token
+  MASS_CHECKING: "mass/checking",
+  MASS_IDLE: "mass/idle",                     // not set up (no URL or no token): nothing to show
+  MASS_NO_PLAYER: "mass/noPlayer",            // no speaker host and no chosen player: nothing to match
+  MASS_FOUND: "mass/found",                   // { players, player, queue, serverMs, at, check } — players/all as given; player: Model.massPickPlayer or null
+  MASS_FAILED: "mass/failed",                 // { status, text, check } — players/all failed
+  MASS_SEEK_SENT: "mass/seekSent",            // a seek went to Music Assistant: ask it again in 2500 ms
+  UI_MASS_CHECK: "ui/massCheck",
+  // Roon (effects/roon.js): bin/kef-now-roon runs while Roon is on.
+  ROON_STARTING: "roon/starting",             // the helper was started
+  ROON_STOPPED: "roon/stopped",               // the helper was stopped (Roon off)
+  ROON_LINE: "roon/line",                     // { event, at } — one JSON line of the helper, parsed in QML; at: when read
+  ROON_EXITED: "roon/exited",                 // { code }
+  ROON_RESULT: "roon/result",                 // { id, ok, status } — the helper's answer to a roonSend command
+  ROON_ZONE_PICKED: "roon/zonePicked",        // { at } — another zone is the speaker's: its position is taken again
+  // Transport (effects/transport.js): to cliamp, the sender or the speaker.
+  UI_PLAY_PAUSE: "ui/playPause",
+  UI_NEXT: "ui/next",
+  UI_PREVIOUS: "ui/previous",
+  UI_SEEK: "ui/seek",                         // { ms }
+  SENDER_HELD: "sender/held",                 // { sender } — the sender while the speaker plays; it stays through a pause
+  SENDER_MUTE_SENT: "sender/muteSent",        // { muted } — the mute went to Roon or Music Assistant: shown at once
+  SENDER_MUTE_FAILED: "sender/muteFailed",    // { muted } — that mute failed: the old mute shows again
+  ROON_POSITION_SET: "roon/positionSet",      // { sec, at } — after a seek, so the bar does not snap back
+  MASS_POSITION_SET: "mass/positionSet",      // { ms, at } — after a seek, so the bar does not snap back
+  MASS_REFRESH_WANTED: "mass/refreshWanted",  // ask Music Assistant again now (before a transport command); no "checking" status
+  // The cover (effects/cover.js): fetched once, for the bar and the card.
+  COVER_LOADING: "cover/loading",             // { url } — a new cover is wanted
+  COVER_LOADED: "cover/loaded",               // { url, file } — file is what the views show (file://...)
+  COVER_FAILED: "cover/failed",               // { url, attempt } — attempt 1..3: a retry follows; 4: given up
+  COVER_CLEARED: "cover/cleared"              // no cover is wanted
+}
+
+module.exports = { E: E }

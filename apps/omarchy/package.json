@@ -1,0 +1,11 @@
+{
+  "name": "kef-now-omarchy",
+  "private": true,
+  "description": "Build and test tooling for the KEF Now Omarchy plugin (the plugin itself has no runtime dependencies).",
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "esbuild": "0.28.2",
+    "magic-string": "1.5.1",
+    "rxjs": "7.8.2"
+  }
+}

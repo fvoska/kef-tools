@@ -21,7 +21,17 @@ QML, and neither re-enabling the plugin nor `omarchy-shell shell
 reloadPlugins` reliably replaces it. After you change any `.qml` or `Model.js`,
 run `omarchy restart shell`.
 
-On first open, the card searches the network for KEF speakers
+The shell loads the committed bundle `fvoska.kef-now/build/kef-core.js`, so
+the install needs no Node. `npm ci` (in `apps/omarchy`) is only for
+development: after you change anything in `core/`, `Model.js` or `tools/`,
+run `make omarchy-bundle` (it runs `npm ci` and `tools/bundle.mjs`), commit the
+new `build/kef-core.js`, and run `omarchy restart shell`.
+
+With no speaker set, a click on the bar icon opens Settings. Settings has
+its own window (`KEF Now – Settings`, 460×640, one window for all monitors).
+It floats in the middle of the screen, and Hyprland's float toggle (Super+T)
+tiles it. Open it with the cog in the card, S in the card, or
+`omarchy-shell fvoska.kef-now settings`; Esc closes it. It searches the network for KEF speakers
 (`avahi-browse -tpr _airplay._tcp`, keeping entries whose TXT record says
 `manufacturer=KEF`, as the macOS app's Bonjour search does). You can also
 enter the address by hand. Settings are kept in
@@ -36,16 +46,26 @@ watches the file, so hand edits apply straight away:
 icon for the playing track's cover, as the macOS menu bar does. The speaker
 mark stays until the cover has loaded, and comes back when playback stops.
 
-Settings is grouped into sections that open and close: Speaker and General
-(open by default), then Music Assistant and Log. Speaker can't be closed while
-no speaker is set.
+The Settings window is grouped into sections that open and close: Speaker and
+General (open by default), then Roon, Music Assistant and Log. Speaker can't
+be closed while no speaker is set.
+
+### Cover
+
+The card and the bar show one cover file. When the track's cover URL changes,
+the service fetches it once into `$XDG_CACHE_HOME/kef-now/covers/` (default
+`~/.cache/kef-now/covers/`), and the bar and the card both show that file. A
+file that is already there is used again. After a download, the newest 20 files
+stay. A `file://` cover is shown as it is. If a fetch fails, it is tried again
+after 1, 2 and 4 s. If the track changes while the old cover loads or retries,
+the old file is never shown for the new track.
 
 `limitMin` / `limitMax` (-1 = off) are the optional volume limits, set in
 Settings → General → Volume limits (Lowest, Highest), as in the macOS app. The
 slider, the wheel and the hotkeys stop at them; the lowest stays under the
 highest. The volume bar marks each limit with a notch and dims the track beyond
 it (`LimitSlider.qml`: the shell's `PanelSlider` with that layer added; keep the
-two in step). A limit switched off comes back at its last value while the card is open.
+two in step). A limit switched off comes back at its last value while the Settings window is open.
 
 ## cliamp
 
@@ -87,7 +107,8 @@ cliamp is running.
 | Card: ←/→ (or ↑/↓) | Volume |
 | Card: Space | Play/pause |
 | Card: M, N, P | Mute, next, previous |
-| Card: S | Settings (speaker, volume step) |
+| Card: S | Open the Settings window (and close the card) |
+| Settings window: Esc | Close |
 | Card: Esc | Close |
 | Card: Tab | Move to the neighbouring bar panel |
 
@@ -143,6 +164,12 @@ earlier answer and never adds the block twice. `make omarchy-uninstall` (or
 `install.sh --no-volume-keys`) removes the block and checks the config with
 `hyprctl configerrors`.
 
+The install also always adds a second guarded block, `-- >>> kef-now windows`
+… `-- <<< kef-now windows`, that loads
+[`fvoska.kef-now/hypr/windows.lua`](fvoska.kef-now/hypr/windows.lua): the rule
+that makes the Settings window float, centered, at 460×640. The uninstall
+removes it too.
+
 Omarchy has no way for a plugin to declare keybindings, and runtime
 `hyprctl` binds don't survive a Hyprland reload. A guarded line in the user's
 own bindings file is what's left.
@@ -158,7 +185,8 @@ Holding a key doesn't flood the speaker: volume writes are coalesced to one
 every 100 ms, newest value wins.
 
 The underlying IPC is `omarchy-shell kef-now <volumeUp|volumeDown|mute|playPause|next|previous|power|setVolume N|seek S|status|reload>`.
-`omarchy-shell fvoska.kef-now <open|close|toggle>` drives the card.
+`omarchy-shell fvoska.kef-now <open|close|toggle>` drives the card, and
+`omarchy-shell fvoska.kef-now settings` opens the Settings window.
 
 ## Music Assistant (AirPlay pause)
 
@@ -259,16 +287,52 @@ copies it all to the clipboard (`wl-copy`). Both work over IPC too:
 ## Layout
 
 ```
-fvoska.kef-now/
-├── manifest.json   service + bar-widget
-├── Service.qml     the one speaker connection: event queue long-poll, state, writes, IPC "kef-now"
-├── Panel.qml       bar icon + KeyboardPanel card (player and settings pages), IPC "fvoska.kef-now"
-├── Model.js        pure logic ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing, cliamp resolver
-├── i18n/en.json    strings (other languages fall back to English)
-├── bin/kef-now     hotkey helper
-├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
-└── tests/          node --test (the macOS app's speaker fixtures), fake-cliamp-mpris.py
+apps/omarchy/
+├── package.json, package-lock.json   build and test tools only (RxJS 7.8.2, esbuild, acorn, magic-string)
+└── fvoska.kef-now/
+    ├── manifest.json   service + bar-widget
+    ├── Service.qml     ports (HTTP, processes, files, MPRIS, IPC) + the host of the store; IPC "kef-now"; makes the Settings window
+    ├── Panel.qml       bar icon + KeyboardPanel card (the player), IPC "fvoska.kef-now" (open, close, toggle, settings)
+    ├── SettingsWindow.qml  the Settings window (FloatingWindow "KEF Now – Settings")
+    ├── core/           the logic, plain JS, no QML: events, reducer + slices/, selectors, effects/, store, validate
+    ├── build/kef-core.js   GENERATED from core/ + Model.js + RxJS by tools/bundle.mjs; committed; do not edit
+    ├── tools/          bundle.mjs (esbuild), hoist-vars.mjs, timers-inject.mjs
+    ├── Model.js        pure rules ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing, cliamp resolver
+    ├── i18n/en.json    strings (other languages fall back to English)
+    ├── bin/kef-now     hotkey helper
+    ├── bin/kef-now-roon  Roon helper
+    ├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
+    ├── hypr/windows.lua   the Settings window floats, loaded by a second block install.sh adds
+    └── tests/          node --test (core/, model, bundle, lint), rx-shell.qml + rx-shell.sh, fake-cliamp-mpris.py
 ```
+
+## How it works
+
+Facts have one owner. An event says what happened (`speaker/polled`) or what
+the user wants (`ui/volumeSet`). The flow is one way:
+
+```
+events → reducer (slices) → state → selectors / views → QML
+            ▲                                  
+            └── events from side effects (RxJS streams behind ports)
+```
+
+- **Events** (`core/events.js`): `{ type, ...payload }`. Facts have past-tense
+  names. Wishes from the card, the window or IPC start with `ui/`.
+- **Reducer** (`core/reducer.js`, `core/slices/*`): `reduce(state, event)` is
+  pure. Each slice (settings, speaker, cliamp, mass, roon, sender, cover, ui)
+  owns its part of the state. Time comes in as data on the event.
+- **Selectors and views** (`core/selectors.js`): pure functions of the state.
+  They give `barView`, `cardView` and `settingsView`. QML reads these views
+  and calls `dispatch(event)`; it computes no product rule. A view that did not
+  change is not set again, so QML does no work for it.
+- **Effects** (`core/effects/*`): RxJS streams that watch the events and the
+  state and do the work: the long-poll, volume write coalescing, Music
+  Assistant, Roon, cliamp, the cover fetch, the log, saving settings. They
+  reach the outside only through **ports** that `Service.qml` gives: HTTP,
+  processes, files, MPRIS, OSD, timers. Their results come back as events.
+- **Tests** run the same code in node with fake ports and RxJS's
+  `TestScheduler`, so no test needs the shell or a speaker.
 
 The service is a `service` plugin, so every monitor's bar shares one
 connection. Each bar builds its own widget, and the widgets look the service up
@@ -290,15 +354,15 @@ speaker is shown as plain text, and the card only loads `http(s)` cover URLs.
 
 ## Not ported (yet)
 
-- Roon zone metadata and seeking (`RoonKit`). The speaker API has no seek, so
-  the progress bar is read-only for the speaker's own sources (cliamp can seek).
-- Volume limit controls in the UI (the settings file supports them).
+- Seeking on the speaker's own sources: the speaker API has no seek. The
+  sender (Roon, Music Assistant) or cliamp seeks instead.
 - Start at login: the shell starts the plugin with the session.
 
 ## Tests
 
 ```bash
-make omarchy-test          # node --test on Model.js
+make omarchy-test          # node --test on core/ and Model.js (with the bundle and lint tests), and the Roon helper's Python tests
+make omarchy-test-shell    # runs build/kef-core.js inside Quickshell's JS engine (needs Quickshell)
 omarchy plugin validate apps/omarchy/fvoska.kef-now
 omarchy agent look plugin apps/omarchy/fvoska.kef-now
 ```
