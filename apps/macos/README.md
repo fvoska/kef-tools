@@ -201,7 +201,13 @@ both or neither can run:
   probably in front (`VolumeKeyConflict`). It is a warning, not proof: macOS
   does not say whether an app really takes a key, and "in front" is read from
   the list's order — newest first, observed 2026-12-23, not documented.
-  Switching the setting off and on makes KEF Now's tap the newest again.
+  Switching the setting off and on makes KEF Now's tap the newest again, but
+  only until the other app makes a new one.
+
+  With BetterDisplay, the lasting fix is to turn off its volume control
+  (confirmed 2026-12-23: the keys worked at once). The warning can stay after
+  that if BetterDisplay keeps its tap for other keys, because the tap list does
+  not say which keys an app uses.
 
 A press is swallowed only when KEF Now uses it. With no speaker configured,
 while the connection is down, or while the speaker is in standby
