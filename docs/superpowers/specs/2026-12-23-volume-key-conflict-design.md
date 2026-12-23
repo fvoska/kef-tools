@@ -3,7 +3,12 @@
 **Why.** The volume keys sometimes stop reaching KEF Now with no error. Another app with an
 active event tap in front of ours can swallow them, and KEF Now never sees the press.
 Observed 2026-12-23: BetterDisplay's tap was newer than ours although the app itself had
-started earlier. **Unverified:** that it swallowed a press.
+started earlier.
+
+**Confirmed later the same day.** With BetterDisplay in front, the volume keys did not move
+the speaker's volume; with its volume control turned off, they worked at once. The log also
+showed its tap go away and come back in front three times while BetterDisplay kept running.
+What makes it do that is not known.
 
 **Goal.** Settings → Volume names the apps that can take the volume keys before KEF Now.
 
@@ -25,7 +30,8 @@ panel. Moving our tap to the front automatically.
 
 - **Read the tap list (picked).** Works for any app.
 - List of known apps: misses others, and warns when there is no conflict.
-- Move our tap to the front automatically: two apps could fight, and the cause is unproven.
+- Move our tap to the front automatically: two apps could fight, and the cause was unproven then.
+  Not needed since: turning off the other app's volume control is enough.
 
 ## Plan
 
