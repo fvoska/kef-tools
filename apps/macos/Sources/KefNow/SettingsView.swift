@@ -379,6 +379,8 @@ struct SettingsView: View {
                 Button("Open…") { model.hotkeys.openAccessibilitySettings() }
                     .controlSize(.small)
             }
+        } else if let warning = model.hotkeys.keysWarning {
+            hotkeyError(warning)
         }
 
         HStack {

@@ -195,6 +195,14 @@ both or neither can run:
   running app and a volume key was then pressed (reported 2026-09-16). The
   re-enable loop is the likely cause, but this was not reproduced on purpose.
 
+  Another app with an active event tap in front of this one (BetterDisplay, for
+  example) can take the keys first, and KEF Now then never sees the press. The
+  same timer reads the system's tap list, and Settings names the apps that are
+  probably in front (`VolumeKeyConflict`). It is a warning, not proof: macOS
+  does not say whether an app really takes a key, and "in front" is read from
+  the list's order — newest first, observed 2026-12-23, not documented.
+  Switching the setting off and on makes KEF Now's tap the newest again.
+
 A press is swallowed only when KEF Now uses it. With no speaker configured,
 while the connection is down, or while the speaker is in standby
 (`SpeakerStore.acceptsVolumeWrites`), the keys fall through to macOS, so the

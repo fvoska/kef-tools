@@ -17,6 +17,10 @@ final class VolumeHotkeys {
 
     private(set) var chordError: String?
     private(set) var keysError: String?
+    /// Other apps that can take the volume keys before this one sees them.
+    private(set) var appsInFront: [String] = []
+    /// An error says the keys do not work at all, so it goes before this warning.
+    var keysWarning: String? { keysError == nil ? VolumeKeyConflict.warning(for: appsInFront) : nil }
 
     @ObservationIgnored private var chordIDs: [UInt32] = []
     @ObservationIgnored private let repeater = KeyRepeater()
@@ -97,10 +101,12 @@ final class VolumeHotkeys {
         guard on else {
             tap.stop()
             keysError = nil
+            checkForAppsInFront()
             return
         }
         if prompt { _ = MediaKeyTap.hasPermission(prompt: true) }
         reconcile()
+        checkForAppsInFront()
         // The permission is given and taken away in System Settings, outside the app, so it
         // is watched rather than read once: the tap starts as soon as the permission
         // appears, and stops as soon as it goes, before any key is pressed.
@@ -108,6 +114,7 @@ final class VolumeHotkeys {
             MainActor.assumeIsolated {
                 guard let self else { return timer.invalidate() }
                 self.reconcile()
+                self.checkForAppsInFront()
             }
         }
     }
@@ -133,6 +140,26 @@ final class VolumeHotkeys {
         } else {
             isBlocked = true
             keysError = "macOS refused the event tap. Switch this off and on again."
+        }
+    }
+
+    /// Another app can put its tap in front of ours at any time, and nothing reports that:
+    /// the keys just stop arriving. So the system's tap list is read on the same timer.
+    private func checkForAppsInFront() {
+        var names: [String] = []
+        if tap.isRunning {
+            for pid in VolumeKeyConflict.pidsInFront(of: getpid(), in: EventTapInfo.current()) {
+                let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? "Another app (pid \(pid))"
+                if !names.contains(name) { names.append(name) }
+            }
+        }
+        // Setting an observed property redraws Settings, so only a real change is written.
+        guard names != appsInFront else { return }
+        appsInFront = names
+        if names.isEmpty {
+            ActivityLog.shared.info("volume keys: no other app can take the keys first any more")
+        } else {
+            ActivityLog.shared.warn("volume keys: \(VolumeKeyConflict.list(names)) can take the keys before KEF Now")
         }
     }
 
