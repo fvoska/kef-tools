@@ -607,10 +607,11 @@ FloatingWindow {
               }
             }
 
-            // For bin/roon-mpris, which reads it from settings.json.
+            // For bin/roon-mpris, which reads it from settings.json. Only there
+            // while its service is installed.
             Dropdown {
               id: mediaZoneDropdown
-              visible: !!root.sv && root.sv.roon.ready
+              visible: !!root.sv && root.sv.roon.mediaZoneShown
               width: parent.width
               label: strings.t("roon.mediaZone")
               options: root.sv ? root.options(root.sv.roon.mediaZoneOptions) : []
@@ -626,7 +627,7 @@ FloatingWindow {
             }
 
             PlainLabel {
-              visible: mediaZoneDropdown.visible
+              visible: !!root.sv && root.sv.roon.mediaZoneShown
               width: parent.width
               wrapMode: Text.Wrap
               text: strings.t("roon.mediaZoneHint")

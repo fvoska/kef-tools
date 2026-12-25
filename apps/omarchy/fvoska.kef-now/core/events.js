@@ -8,6 +8,7 @@ var E = {
   UI_LIMIT_EDITED: "ui/limitEdited",          // { which, value } — which: min | max; value -1 turns that limit off
   UI_SETTINGS_OPEN: "ui/settingsOpen",
   UI_SETTINGS_CLOSE: "ui/settingsClose",
+  MEDIA_SERVICE_READ: "mediaService/read",    // { enabled } — roon-mpris.service, asked when the Settings window opens
   LOG_LOADED: "log/loaded",                   // { text } — the log file of the last run, as read ("" if none)
   LOG_LINE: "log/line",                       // { level, text } — level: info | warn | error
   LOG_SAVED: "log/saved",                     // { ok }

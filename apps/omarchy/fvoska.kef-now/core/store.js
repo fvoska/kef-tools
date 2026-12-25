@@ -26,7 +26,8 @@ var defaultEffects = [
   require("./effects/roon.js").roonEffect,
   require("./effects/transport.js").transportEffect,
   require("./effects/cover.js").coverEffect,
-  require("./effects/keys.js").keysEffect
+  require("./effects/keys.js").keysEffect,
+  require("./effects/media-service.js").mediaServiceEffect
 ]
 
 // Each subscriber has its own last views.

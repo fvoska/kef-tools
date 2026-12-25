@@ -474,6 +474,8 @@ function settingsView(state, env) {
         st.roon.zone === "" && zone ? t("roon.autoNamed", [zone.name]) : t("roon.auto"),
         zones.map(function (z) { return { value: z.id, label: plain(z.name) } }),
         "roon.goneZone"),
+      // Only with the service that uses it (effects/media-service.js).
+      mediaZoneShown: roonReady(state) && state.ui.mediaService,
       mediaZone: st.roon.mediaZone,
       mediaZoneOptions: options(st.roon.mediaZone, t("roon.mediaZoneOff"),
         zones.map(function (z) {

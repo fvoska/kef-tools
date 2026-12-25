@@ -243,7 +243,8 @@ a user service and does not need the Roon app or the speaker.
 1. With the plugin installed, link and start the service from this checkout:
    `systemctl --user enable --now "$PWD/apps/omarchy/fvoska.kef-now/systemd/roon-mpris.service"`.
    `systemctl --user disable --now roon-mpris` removes it.
-2. Pick the zone in Settings → Roon → Media keys zone. A change applies at once;
+2. Pick the zone in Settings → Roon → Media keys zone. The setting is there only
+   while the service is enabled. A change applies at once;
    Off takes Roon away from the media keys.
 3. Enable **Roon MPRIS (media keys)** in Roon, Settings → Extensions.
 
