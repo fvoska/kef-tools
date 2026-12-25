@@ -273,4 +273,5 @@ test("describe: Roon settings changed in the UI", () => {
   assert.deepEqual(ch(on, { roon: { address: "" } }), [{ level: "info", text: "Roon Core: discovery" }])
   assert.deepEqual(ch(s, { roon: { zone: "z1" } }), [{ level: "info", text: "Roon zone: z1" }])
   assert.deepEqual(ch(on, { roon: { zone: "" } }), [{ level: "info", text: "Roon zone: named like the speaker" }])
+  assert.deepEqual(ch(s, { roon: { mediaZone: "Desk" } }), [{ level: "info", text: "Roon media keys zone: Desk" }])
 })

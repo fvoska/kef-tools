@@ -473,6 +473,15 @@ function settingsView(state, env) {
       zoneOptions: options(st.roon.zone,
         st.roon.zone === "" && zone ? t("roon.autoNamed", [zone.name]) : t("roon.auto"),
         zones.map(function (z) { return { value: z.id, label: plain(z.name) } }),
+        "roon.goneZone"),
+      mediaZone: st.roon.mediaZone,
+      mediaZoneOptions: options(st.roon.mediaZone, t("roon.mediaZoneOff"),
+        zones.map(function (z) {
+          // A group is named after its first output ("Desk + 1"): keep that
+          // output's name, which bin/roon-mpris also finds in a group.
+          var name = z.name.replace(/ \+ \d+$/, "")
+          return { value: name, label: plain(name) }
+        }),
         "roon.goneZone")
     },
     logPath: String(e.logPath || ""),

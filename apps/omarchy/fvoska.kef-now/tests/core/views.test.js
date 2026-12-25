@@ -322,6 +322,18 @@ test("settings view: Music Assistant and Roon status text and the dropdowns", ()
   assert.deepEqual(sel.settingsView(airplay()).mass.statusText, { key: "mass.off", args: [] })
 })
 
+test("settings view: the media keys zone is off or a zone's name, a group's first output", () => {
+  const zones = [zone("z1", "playing"), Object.assign(zone("z2", "paused"), { name: "Desk + 1" })]
+  const s = airplay({ roon: true, zones: zones })
+  const off = { value: "", label: { key: "roon.mediaZoneOff", args: [] } }
+  assert.equal(sel.settingsView(s).roon.mediaZone, "")
+  assert.deepEqual(sel.settingsView(s).roon.mediaZoneOptions,
+    [off, { value: "LSX II", label: { text: "LSX II" } }, { value: "Desk", label: { text: "Desk" } }])
+  const pick = (name) => sel.settingsView(run([{ type: E.UI_SETTINGS_CHANGED, patch: { roon: { mediaZone: name } } }], s)).roon
+  assert.equal(pick("Desk").mediaZoneOptions.length, 3)
+  assert.deepEqual(pick("Attic").mediaZoneOptions[3], { value: "Attic", label: { key: "roon.goneZone", args: [] } })
+})
+
 // ------------------------------------------------------------ status (IPC)
 
 test("statusView: today's status JSON for the AirPlay fixture", () => {

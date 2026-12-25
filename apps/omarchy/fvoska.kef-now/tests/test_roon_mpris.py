@@ -19,21 +19,29 @@ class PickZone(unittest.TestCase):
         self.assertEqual(mpris.pick_zone(zones, "Kitchen"), {"name": "Kitchen"})
         self.assertIsNone(mpris.pick_zone(zones, "Bath"))
 
+    def test_off_picks_nothing(self):
+        self.assertIsNone(mpris.pick_zone([{"name": " + 1"}, {"name": ""}], ""))
 
-class Address(unittest.TestCase):
+
+class Settings(unittest.TestCase):
     def read(self, text):
         with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
             f.write(text)
             f.flush()
-            return mpris.roon_address(f.name)
+            return mpris.read_settings(f.name)
 
-    def test_from_kef_now_settings(self):
-        self.assertEqual(self.read('{"roon": {"address": " 10.0.0.5 "}}'), "10.0.0.5")
+    def test_zone_and_address(self):
+        self.assertEqual(self.read('{"roon": {"address": " 10.0.0.5 ", "mediaZone": "Desk"}}'),
+                         {"address": "10.0.0.5", "zone": "Desk"})
 
-    def test_discovery_when_there_is_none(self):
-        for text in ("{}", '{"roon": null}', '{"roon": {"address": ""}}', "not json", "[]"):
-            self.assertEqual(self.read(text), "")
-        self.assertEqual(mpris.roon_address("/nonexistent/settings.json"), "")
+    def test_off_and_discovery_when_not_set(self):
+        for text in ("{}", '{"roon": null}', '{"roon": {"address": "", "mediaZone": ""}}'):
+            self.assertEqual(self.read(text), {"address": "", "zone": ""})
+
+    def test_unreadable_is_not_off(self):
+        for text in ("", '{"roon": {"mediaZ', "[]"):
+            self.assertIsNone(self.read(text))
+        self.assertIsNone(mpris.read_settings("/nonexistent/settings.json"))
 
 
 class Extension(unittest.TestCase):

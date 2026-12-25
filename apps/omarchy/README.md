@@ -240,14 +240,16 @@ Roon has no MPRIS, so the desktop's media keys don't reach it. `bin/roon-mpris`
 publishes one Roon zone, such as this PC's own output, as an MPRIS player. It is
 a user service and does not need the Roon app or the speaker.
 
-1. Name the zone in `~/.config/roon-mpris/config`: `ROON_ZONE=Desk`.
-2. With the plugin installed, link and start the service from this checkout:
+1. With the plugin installed, link and start the service from this checkout:
    `systemctl --user enable --now "$PWD/apps/omarchy/fvoska.kef-now/systemd/roon-mpris.service"`.
    `systemctl --user disable --now roon-mpris` removes it.
+2. Pick the zone in Settings → Roon → Media keys zone. A change applies at once;
+   Off takes Roon away from the media keys.
 3. Enable **Roon MPRIS (media keys)** in Roon, Settings → Extensions.
 
-It uses the Roon address from KEF Now's settings, and needs `python-gobject`.
-Log: `journalctl --user -u roon-mpris`.
+The zone is kept by name (`roon.mediaZone` in `settings.json`), and is also
+found while it leads a group. It uses the Roon address from KEF Now's settings,
+and needs `python-gobject`. Log: `journalctl --user -u roon-mpris`.
 
 ### Which sender: Roon or Music Assistant
 

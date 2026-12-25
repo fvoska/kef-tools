@@ -2,11 +2,12 @@
 """Publish one Roon zone as an MPRIS player, so the desktop's media keys and
 media widgets control it (Roon itself, also under Wine, has no MPRIS).
 
-    roon-mpris <zone name>
+Run by systemd/roon-mpris.service. The zone is "Media keys zone" in KEF Now's
+Settings (settings.json, roon.mediaZone, a zone name; empty: off), and the
+core's address is KEF Now's too (roon.address; empty: discovery). A change of
+the file applies at once.
 
-Run by systemd/roon-mpris.service. The Roon protocol is bin/kef-now-roon's,
-loaded as a module. The core's address is KEF Now's (settings.json,
-roon.address; empty: discovery). It is a Roon extension of its own, with its
+The Roon protocol is bin/kef-now-roon's, loaded as a module. It is a Roon extension of its own, with its
 own pairing: it works without the shell, for a zone that is not the speaker's.
 
 Needs python-gobject.
@@ -60,26 +61,31 @@ XML = """<node>
 </interface></node>"""
 TRACK = "/tech/voska/roonmpris/track"
 bus = None
-state = {"name": "", "zone": None, "http": "", "owner": 0, "props": {}, "pos": 0, "at": 0}
+state = {"name": "", "address": None, "zones": [], "zone": None, "http": "", "owner": 0, "props": {}, "pos": 0, "at": 0}
 
 
 def V(kind, value):
     return GLib.Variant(kind, value)
 
 
-def roon_address(path=None):
-    """The core's address from KEF Now's settings, or "" (discovery)."""
-    path = path or os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
-                                "kef-now", "settings.json")
+def settings_path():
+    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "kef-now", "settings.json")
+
+
+def read_settings(path):
+    """{address, zone} from KEF Now's settings; None when the file cannot be read (yet)."""
     try:
         with open(path) as f:
-            return str((json.load(f).get("roon") or {}).get("address") or "").strip()
+            roon = json.load(f).get("roon") or {}
+        return {"address": str(roon.get("address") or "").strip(), "zone": str(roon.get("mediaZone") or "").strip()}
     except (OSError, ValueError, AttributeError):
-        return ""
+        return None
 
 
 def pick_zone(zones, name):
     """The zone called `name`. A group is named after its first output: "Name + 1"."""
+    if not name:
+        return None
     for z in zones:
         if z["name"] == name or z["name"].startswith(name + " + "):
             return z
@@ -167,15 +173,20 @@ def set_zone(z):
                         V("(sa{sv}as)", (PLAYER, changed, [])))
 
 
+def choose():
+    zone = pick_zone(state["zones"], state["name"])
+    if not zone and state["name"] and state["zones"]:
+        print("no zone %r among: %s" % (state["name"], ", ".join(z["name"] for z in state["zones"])), flush=True)
+    set_zone(zone)
+
+
 def handle(event, f):
     if event == "registered":
         state["http"] = f["core"]["http"]
         print("connected to %s" % f["core"]["name"], flush=True)
     elif event == "zones":
-        zone = pick_zone(f["zones"], state["name"])
-        if not zone:
-            print("no zone %r among: %s" % (state["name"], ", ".join(z["name"] for z in f["zones"])), flush=True)
-        set_zone(zone)
+        state["zones"] = f["zones"]
+        choose()
     elif event == "seek":
         if state["zone"] and f["zone"] == state["zone"]["id"]:
             jump = abs(f["seconds"] * 1000000 - position()) > 2500000
@@ -183,6 +194,7 @@ def handle(event, f):
             if jump:
                 bus.emit_signal(None, PATH, PLAYER, "Seeked", V("(x)", (position(),)))
     elif event == "disconnected":
+        state["zones"] = []
         set_zone(None)
         print("disconnected: %s" % f["reason"], flush=True)
     elif event == "awaitingApproval":
@@ -192,8 +204,7 @@ def handle(event, f):
     return False
 
 
-def roon():
-    address = roon_address()
+def roon(address):
     try:
         api.main(["--address", address] if address else [])
     except BaseException:
@@ -201,24 +212,42 @@ def roon():
     os._exit(1)  # systemd starts it again
 
 
-def main(argv):
+def apply_settings():
+    s = read_settings(settings_path())
+    if s is None:
+        return
+    if state["address"] is not None and s["address"] != state["address"]:
+        print("the core's address changed: starting again", flush=True)
+        os._exit(1)  # systemd starts it again
+    if s["zone"] != state["name"]:
+        print("media keys zone: %s" % (s["zone"] or "off"), flush=True)
+        state["name"] = s["zone"]
+        choose()
+    # Off: Roon hears of us only once a zone is picked.
+    if state["name"] and state["address"] is None:
+        state["address"] = s["address"]
+        threading.Thread(target=roon, args=(s["address"],), daemon=True).start()
+
+
+def main():
     global bus
-    if len(argv) != 1 or not argv[0].strip():
-        print("Usage: roon-mpris <zone name>", file=sys.stderr)
-        return 2
     if Gio is None:
         print("roon-mpris needs python-gobject", file=sys.stderr)
         return 2
-    state["name"] = argv[0].strip()
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
     api.emit = lambda event, **f: GLib.idle_add(handle, event, f)
     api.read_commands = lambda: None  # no stdin protocol here
     for info in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
         bus.register_object(PATH, info, on_call, on_get, None)
-    threading.Thread(target=roon, daemon=True).start()
+    # Also seen when the file is replaced, as the shell saves it.
+    monitor = Gio.File.new_for_path(settings_path()).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+    monitor.connect("changed", lambda *_: apply_settings())
+    apply_settings()
+    if not state["name"]:
+        print("media keys zone: off", flush=True)
     GLib.MainLoop().run()
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

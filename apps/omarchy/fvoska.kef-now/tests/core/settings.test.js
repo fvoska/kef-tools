@@ -14,7 +14,7 @@ const read = (obj) => reduce(initialState(), { type: E.SETTINGS_READ, text: type
 
 const defaults = {
   loaded: true, host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
-  mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "" }, savedText: ""
+  mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" }, savedText: ""
 }
 
 test("initial settings are the defaults, not loaded", () => {
@@ -117,7 +117,7 @@ test("ui/settingsChanged: fields use the read rules; nested objects merge", () =
   assert.equal(s.cliamp, false)
   assert.equal(s.barCover, false)
   assert.deepEqual(s.mass, { url: "http://other:8095", player: "p1" })
-  assert.deepEqual(s.roon, { enabled: true, address: "core.local", zone: "z1" })
+  assert.deepEqual(s.roon, { enabled: true, address: "core.local", zone: "z1", mediaZone: "" })
   assert.equal(s.loaded, true)
 })
 
@@ -163,7 +163,7 @@ test("ui/settingsChanged saves once, 200 ms later, in today's file format", () =
   assert.equal(text, JSON.stringify({
     host: "kef.local", volumeStep: 4, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
     musicAssistant: { url: "", player: "" },
-    roon: { enabled: false, address: "", zone: "z9" }
+    roon: { enabled: false, address: "", zone: "z9", mediaZone: "" }
   }, null, 2) + "\n")
   // Key order is today's, exactly.
   assert.deepEqual(Object.keys(JSON.parse(text)),
@@ -190,7 +190,7 @@ test("settings/missing: defaults, loaded, and one save of the defaults", () => {
   scheduler.flush()
   assert.deepEqual(savedTexts(ports).map((t) => JSON.parse(t)), [{
     host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
-    musicAssistant: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "" }
+    musicAssistant: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" }
   }])
 })
 

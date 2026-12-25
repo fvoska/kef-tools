@@ -9158,7 +9158,7 @@ var Model, E, validate, rules;
           cliamp: true,
           barCover: true,
           mass: { url: "", player: "" },
-          roon: { enabled: false, address: "", zone: "" },
+          roon: { enabled: false, address: "", zone: "", mediaZone: "" },
           savedText: ""
         };
       }
@@ -9197,7 +9197,7 @@ var Model, E, validate, rules;
         cliamp: onUnlessFalse,
         barCover: onUnlessFalse,
         mass: { url: massUrl, player: id200 },
-        roon: { enabled: onIfTrue, address: roonAddress, zone: id200 }
+        roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 }
       };
       function isObject(v) {
         return !!v && typeof v === "object" && !Array.isArray(v);
@@ -9255,7 +9255,7 @@ var file;
           cliamp: st.cliamp,
           barCover: st.barCover,
           musicAssistant: { url: st.mass.url, player: st.mass.player },
-          roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone }
+          roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone }
         };
         return JSON.stringify(file, null, 2) + "\n";
       }
@@ -10421,6 +10421,18 @@ var st, m, zone, players, zones, e;
                 return { value: z.id, label: plain(z.name) };
               }),
               "roon.goneZone"
+            ),
+            mediaZone: st.roon.mediaZone,
+            mediaZoneOptions: options(
+              st.roon.mediaZone,
+              t("roon.mediaZoneOff"),
+              zones.map(function(z) {
+var name;
+
+                name = z.name.replace(/ \+ \d+$/, "");
+                return { value: name, label: plain(name) };
+              }),
+              "roon.goneZone"
             )
           },
           logPath: String(e.logPath || ""),
@@ -10654,6 +10666,7 @@ var a, b;
         if (a.roon.enabled !== b.roon.enabled) add("info", "Roon " + (b.roon.enabled ? "on" : "off"));
         if (a.roon.address !== b.roon.address) add("info", "Roon Core: " + (b.roon.address || "discovery"));
         if (a.roon.zone !== b.roon.zone) add("info", "Roon zone: " + (b.roon.zone || "named like the speaker"));
+        if (a.roon.mediaZone !== b.roon.mediaZone) add("info", "Roon media keys zone: " + (b.roon.mediaZone || "off"));
       }
       function massLines(next, event, add) {
 var p;

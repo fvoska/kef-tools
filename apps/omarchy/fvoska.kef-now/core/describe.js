@@ -61,6 +61,7 @@ function senderSettingsLines(prev, next, event, add) {
   if (a.roon.enabled !== b.roon.enabled) add("info", "Roon " + (b.roon.enabled ? "on" : "off"))
   if (a.roon.address !== b.roon.address) add("info", "Roon Core: " + (b.roon.address || "discovery"))
   if (a.roon.zone !== b.roon.zone) add("info", "Roon zone: " + (b.roon.zone || "named like the speaker"))
+  if (a.roon.mediaZone !== b.roon.mediaZone) add("info", "Roon media keys zone: " + (b.roon.mediaZone || "off"))
 }
 
 // Music Assistant: a failed players/all, and the answer to a check. Never

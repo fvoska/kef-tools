@@ -237,7 +237,8 @@ FloatingWindow {
       id: keys
       anchors.fill: parent
       blocked: hostField.activeFocus || massUrlField.activeFocus || massTokenField.activeFocus
-        || roonAddressField.activeFocus || roonZoneDropdown.popupOpen || massPlayerDropdown.popupOpen
+        || roonAddressField.activeFocus || roonZoneDropdown.popupOpen || mediaZoneDropdown.popupOpen
+        || massPlayerDropdown.popupOpen
       onCloseRequested: root.requestClose()
 
       ScrollView {
@@ -604,6 +605,33 @@ FloatingWindow {
                 property: "value"
                 value: root.sv ? root.sv.roon.zone : ""
               }
+            }
+
+            // For bin/roon-mpris, which reads it from settings.json.
+            Dropdown {
+              id: mediaZoneDropdown
+              visible: !!root.sv && root.sv.roon.ready
+              width: parent.width
+              label: strings.t("roon.mediaZone")
+              options: root.sv ? root.options(root.sv.roon.mediaZoneOptions) : []
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onChanged: function(v) { root.patch({ roon: { mediaZone: String(v || "") } }) }
+              onPopupOpenChanged: if (!popupOpen) keys.forceActiveFocus()
+              Binding {
+                target: mediaZoneDropdown
+                property: "value"
+                value: root.sv ? root.sv.roon.mediaZone : ""
+              }
+            }
+
+            PlainLabel {
+              visible: mediaZoneDropdown.visible
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: strings.t("roon.mediaZoneHint")
+              color: root.dim
+              font.pixelSize: Style.font.caption
             }
           }
 

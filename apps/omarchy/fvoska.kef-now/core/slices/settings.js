@@ -1,6 +1,8 @@
 // The settings slice: ~/.config/kef-now/settings.json as state. Reading the
 // file and a UI patch use the same field rules; a field that fails its rule
 // is the default when read, and left unchanged when patched.
+// roon.mediaZone: the name of the zone bin/roon-mpris gives the media keys ("":
+// none). That service reads the file itself; the core only keeps the value.
 // savedText: the text of our last save that worked ("" if none since the
 // last read). A settings/read of that same text is our own write read back,
 // not a hand edit: it changes nothing, so a UI change made since stays.
@@ -13,7 +15,7 @@ function initial() {
     loaded: false, host: "", volumeStep: Model.defaultStep, limitMin: -1, limitMax: -1,
     cliamp: true, barCover: true,
     mass: { url: "", player: "" },
-    roon: { enabled: false, address: "", zone: "" },
+    roon: { enabled: false, address: "", zone: "", mediaZone: "" },
     savedText: ""
   }
 }
@@ -33,7 +35,7 @@ function roonAddress(v) { return orUndefined(validate.roonAddress(v)) }
 var rules = {
   host: host, volumeStep: step, limitMin: limit, limitMax: limit, cliamp: onUnlessFalse, barCover: onUnlessFalse,
   mass: { url: massUrl, player: id200 },
-  roon: { enabled: onIfTrue, address: roonAddress, zone: id200 }
+  roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 }
 }
 
 function isObject(v) { return !!v && typeof v === "object" && !Array.isArray(v) }
@@ -80,7 +82,7 @@ function toFileText(st) {
     host: st.host, volumeStep: st.volumeStep, limitMin: st.limitMin, limitMax: st.limitMax,
     cliamp: st.cliamp, barCover: st.barCover,
     musicAssistant: { url: st.mass.url, player: st.mass.player },
-    roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone }
+    roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone }
   }
   return JSON.stringify(file, null, 2) + "\n"
 }
