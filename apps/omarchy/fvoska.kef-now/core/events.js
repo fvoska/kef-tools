@@ -66,6 +66,7 @@ var E = {
   ROON_POSITION_SET: "roon/positionSet",      // { sec, at } — after a seek, so the bar does not snap back
   MASS_POSITION_SET: "mass/positionSet",      // { ms, at } — after a seek, so the bar does not snap back
   MASS_REFRESH_WANTED: "mass/refreshWanted",  // ask Music Assistant again now (before a transport command); no "checking" status
+  HYPR_RELOADED: "hypr/reloaded",             // Hyprland read its config again: the key bindings are Omarchy's (effects/keys.js)
   // The cover (effects/cover.js): fetched once, for the bar and the card.
   COVER_LOADING: "cover/loading",             // { url } — a new cover is wanted
   COVER_LOADED: "cover/loaded",               // { url, file } — file is what the views show (file://...)

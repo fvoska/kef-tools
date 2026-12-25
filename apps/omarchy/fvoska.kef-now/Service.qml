@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Commons
@@ -383,6 +384,16 @@ Item {
     var p = cliampPlayer
     if (!p || !p.positionSupported) return 0
     return Math.max(0, Math.round(p.position * 1000))
+  }
+
+  // ------------------------------------------------------------ Hyprland
+
+  // A reload drops the key bindings the core made (effects/keys.js).
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (event && String(event.name) === "configreloaded") root.dispatch({ type: root.ev.HYPR_RELOADED })
+    }
   }
 
   // ------------------------------------------------------------ IPC

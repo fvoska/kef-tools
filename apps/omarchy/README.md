@@ -133,6 +133,9 @@ If no speaker is set, the connection is down, or the speaker is in standby,
 (`omarchy-audio-output-volume`), so you always have volume control. This
 mirrors the macOS app's fall-through.
 
+The keyboard's own keys do not depend on this fallback: they are bound to
+`kef-now` only while the speaker is on (see below).
+
 The media keys (play/pause, next, previous) drive the speaker while it is the
 player: a network source (AirPlay, Cast, Spotify Connect) or cliamp feeding
 it. Otherwise, such as a desktop player on USB, standby or no speaker, they go
@@ -155,8 +158,11 @@ if loadfile(kef_now_bindings) then dofile(kef_now_bindings) end
 
 The bindings themselves live in the plugin, in
 [`fvoska.kef-now/hypr/bindings.lua`](fvoska.kef-now/hypr/bindings.lua). They
-`o.rebind` the volume up, volume down and mute keys (Omarchy's defaults were
-`{ audio = "raise" / "lower" / "mute-toggle" }`). So a plugin update changes
+cover the volume and media keys, and are active only while the speaker is
+connected and not in standby. The file defines `kef_now_keys(on)`; the plugin
+calls it through `hyprctl eval` when the speaker comes on or goes away, and
+again after a Hyprland reload. While the speaker is off, the keys have
+Omarchy's default bindings and the plugin never sees them. A plugin update changes
 the bindings without touching the user's config again, after the next
 `hyprctl reload`. If the plugin is removed, the guard loads nothing and
 Omarchy's default volume keys come back. Re-running the install keeps the
@@ -170,9 +176,8 @@ The install also always adds a second guarded block, `-- >>> kef-now windows`
 that makes the Settings window float, centered, at 460×640. The uninstall
 removes it too.
 
-Omarchy has no way for a plugin to declare keybindings, and runtime
-`hyprctl` binds don't survive a Hyprland reload. A guarded line in the user's
-own bindings file is what's left.
+Omarchy has no way for a plugin to declare keybindings. A guarded line in the
+user's own bindings file is what's left.
 
 For a chord instead, as in the macOS app's ⌃⌥↑/↓, add your own bindings:
 
