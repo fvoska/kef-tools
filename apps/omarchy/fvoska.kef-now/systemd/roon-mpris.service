@@ -1,0 +1,15 @@
+[Unit]
+Description=Roon zone as an MPRIS player (media keys)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=%h/.config/roon-mpris/config
+
+[Service]
+# One line: ROON_ZONE=<the zone's name in Roon>
+EnvironmentFile=%h/.config/roon-mpris/config
+ExecStart=/usr/bin/python3 -I %h/.config/omarchy/plugins/fvoska.kef-now/bin/roon-mpris ${ROON_ZONE}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

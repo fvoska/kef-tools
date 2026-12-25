@@ -234,6 +234,21 @@ The same AirPlay fix for Roon: with Settings → Roon → "Use Roon" on,
 play/pause, next and previous on AirPlay go to the Roon zone that plays to the
 speaker, which really pauses, resumes and skips.
 
+### Media keys for another Roon zone
+
+Roon has no MPRIS, so the desktop's media keys don't reach it. `bin/roon-mpris`
+publishes one Roon zone, such as this PC's own output, as an MPRIS player. It is
+a user service and does not need the Roon app or the speaker.
+
+1. Name the zone in `~/.config/roon-mpris/config`: `ROON_ZONE=Desk`.
+2. With the plugin installed, link and start the service from this checkout:
+   `systemctl --user enable --now "$PWD/apps/omarchy/fvoska.kef-now/systemd/roon-mpris.service"`.
+   `systemctl --user disable --now roon-mpris` removes it.
+3. Enable **Roon MPRIS (media keys)** in Roon, Settings → Extensions.
+
+It uses the Roon address from KEF Now's settings, and needs `python-gobject`.
+Log: `journalctl --user -u roon-mpris`.
+
 ### Which sender: Roon or Music Assistant
 
 With both set up, the card and the buttons follow the sender that feeds the
@@ -306,6 +321,8 @@ apps/omarchy/
     ├── i18n/en.json    strings (other languages fall back to English)
     ├── bin/kef-now     hotkey helper
     ├── bin/kef-now-roon  Roon helper
+    ├── bin/roon-mpris    a Roon zone as an MPRIS player; loads kef-now-roon
+    ├── systemd/roon-mpris.service  runs it; linked with systemctl enable
     ├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
     ├── hypr/windows.lua   the Settings window floats, loaded by a second block install.sh adds
     └── tests/          node --test (core/, model, bundle, lint), rx-shell.qml + rx-shell.sh, fake-cliamp-mpris.py

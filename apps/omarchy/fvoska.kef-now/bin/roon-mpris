@@ -1,0 +1,224 @@
+#!/usr/bin/python3 -I
+"""Publish one Roon zone as an MPRIS player, so the desktop's media keys and
+media widgets control it (Roon itself, also under Wine, has no MPRIS).
+
+    roon-mpris <zone name>
+
+Run by systemd/roon-mpris.service. The Roon protocol is bin/kef-now-roon's,
+loaded as a module. The core's address is KEF Now's (settings.json,
+roon.address; empty: discovery). It is a Roon extension of its own, with its
+own pairing: it works without the shell, for a zone that is not the speaker's.
+
+Needs python-gobject.
+"""
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import sys
+import threading
+import traceback
+
+try:
+    from gi.repository import Gio, GLib
+except ImportError:  # the tests of the plain functions run without it
+    Gio = GLib = None
+
+sys.dont_write_bytecode = True  # no __pycache__ in the plugin folder
+os.environ["KEF_NOW_SECRET_SERVICE"] = "roon-mpris"  # the pairing's own keyring entry
+_helper = os.path.join(os.path.dirname(os.path.realpath(__file__)), "kef-now-roon")
+_loader = importlib.machinery.SourceFileLoader("kef_now_roon", _helper)
+api = importlib.util.module_from_spec(importlib.util.spec_from_loader("kef_now_roon", _loader))
+_loader.exec_module(api)
+api.EXTENSION.update(extension_id="tech.voska.roonmpris", display_name="Roon MPRIS (media keys)",
+                     publisher="Local")
+
+PATH = "/org/mpris/MediaPlayer2"
+ROOT, PLAYER = "org.mpris.MediaPlayer2", "org.mpris.MediaPlayer2.Player"
+XML = """<node>
+<interface name="org.mpris.MediaPlayer2">
+ <method name="Raise"/><method name="Quit"/>
+ <property name="CanQuit" type="b" access="read"/><property name="CanRaise" type="b" access="read"/>
+ <property name="HasTrackList" type="b" access="read"/><property name="Identity" type="s" access="read"/>
+ <property name="SupportedUriSchemes" type="as" access="read"/><property name="SupportedMimeTypes" type="as" access="read"/>
+</interface>
+<interface name="org.mpris.MediaPlayer2.Player">
+ <method name="Next"/><method name="Previous"/><method name="Pause"/><method name="PlayPause"/>
+ <method name="Stop"/><method name="Play"/>
+ <method name="Seek"><arg name="Offset" type="x" direction="in"/></method>
+ <method name="SetPosition"><arg name="TrackId" type="o" direction="in"/><arg name="Position" type="x" direction="in"/></method>
+ <method name="OpenUri"><arg name="Uri" type="s" direction="in"/></method>
+ <signal name="Seeked"><arg name="Position" type="x"/></signal>
+ <property name="PlaybackStatus" type="s" access="read"/><property name="Rate" type="d" access="read"/>
+ <property name="MinimumRate" type="d" access="read"/><property name="MaximumRate" type="d" access="read"/>
+ <property name="Metadata" type="a{sv}" access="read"/><property name="Volume" type="d" access="read"/>
+ <property name="Position" type="x" access="read"/>
+ <property name="CanGoNext" type="b" access="read"/><property name="CanGoPrevious" type="b" access="read"/>
+ <property name="CanPlay" type="b" access="read"/><property name="CanPause" type="b" access="read"/>
+ <property name="CanSeek" type="b" access="read"/><property name="CanControl" type="b" access="read"/>
+</interface></node>"""
+TRACK = "/tech/voska/roonmpris/track"
+bus = None
+state = {"name": "", "zone": None, "http": "", "owner": 0, "props": {}, "pos": 0, "at": 0}
+
+
+def V(kind, value):
+    return GLib.Variant(kind, value)
+
+
+def roon_address(path=None):
+    """The core's address from KEF Now's settings, or "" (discovery)."""
+    path = path or os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+                                "kef-now", "settings.json")
+    try:
+        with open(path) as f:
+            return str((json.load(f).get("roon") or {}).get("address") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def pick_zone(zones, name):
+    """The zone called `name`. A group is named after its first output: "Name + 1"."""
+    for z in zones:
+        if z["name"] == name or z["name"].startswith(name + " + "):
+            return z
+    return None
+
+
+def position():
+    z = state["zone"]
+    if not z:
+        return 0
+    run = GLib.get_monotonic_time() - state["at"] if z["state"] == "playing" else 0
+    pos = state["pos"] * 1000000 + run
+    return min(pos, z["length"] * 1000000) if z["length"] else pos
+
+
+def player_props():
+    z = state["zone"] or {}
+    playing = z.get("state") in ("playing", "loading")
+    meta = {"mpris:trackid": V("o", TRACK)}
+    if z.get("title"):
+        meta["xesam:title"] = V("s", z["title"])
+    if z.get("artist"):
+        meta["xesam:artist"] = V("as", [z["artist"]])
+    if z.get("album"):
+        meta["xesam:album"] = V("s", z["album"])
+    if z.get("length"):
+        meta["mpris:length"] = V("x", z["length"] * 1000000)
+    if z.get("image") and state["http"]:
+        meta["mpris:artUrl"] = V("s", "%s/api/image/%s?scale=fit&width=512&height=512"
+                                 % (state["http"], GLib.uri_escape_string(z["image"], None, False)))
+    status = "Playing" if playing else "Paused" if z.get("state") == "paused" else "Stopped"
+    return {
+        "PlaybackStatus": V("s", status), "Rate": V("d", 1.0), "MinimumRate": V("d", 1.0),
+        "MaximumRate": V("d", 1.0), "Metadata": V("a{sv}", meta), "Volume": V("d", 1.0),
+        "CanGoNext": V("b", z.get("next", False)), "CanGoPrevious": V("b", z.get("previous", False)),
+        "CanPlay": V("b", z.get("play", False) or playing), "CanPause": V("b", z.get("pause", False)),
+        "CanSeek": V("b", z.get("seek", False)), "CanControl": V("b", True),
+    }
+
+
+def send(**cmd):
+    session, z = api.current["session"], state["zone"]
+    if session and z:
+        try:
+            session.command(dict(cmd, id=0, zone=z["id"]))
+        except (OSError, ConnectionError) as e:
+            print("command failed: %s" % e, flush=True)
+
+
+def on_call(_c, _s, _p, iface, method, params, inv):
+    controls = {"Next": "next", "Previous": "previous", "Pause": "pause", "PlayPause": "playpause",
+                "Stop": "stop", "Play": "play"}
+    if iface == PLAYER and method in controls:
+        send(cmd="control", control=controls[method])
+    elif method == "Seek":
+        send(cmd="seek", seconds=max(0, (position() + params.unpack()[0]) // 1000000))
+    elif method == "SetPosition" and params.unpack()[0] == TRACK:
+        send(cmd="seek", seconds=max(0, params.unpack()[1] // 1000000))
+    inv.return_value(None)
+
+
+def on_get(_c, _s, _p, iface, name):
+    if iface == ROOT:
+        return {"Identity": V("s", "Roon"), "SupportedUriSchemes": V("as", []),
+                "SupportedMimeTypes": V("as", [])}.get(name, V("b", False))
+    return V("x", position()) if name == "Position" else player_props()[name]
+
+
+def set_zone(z):
+    state["zone"] = z
+    if z:
+        state["pos"], state["at"] = z["position"], GLib.get_monotonic_time()
+    props = player_props()
+    changed = {k: v for k, v in props.items() if k not in state["props"] or not v.equal(state["props"][k])}
+    state["props"] = props
+    if z and not state["owner"]:
+        state["owner"] = Gio.bus_own_name_on_connection(bus, ROOT + ".roon", Gio.BusNameOwnerFlags.NONE, None, None)
+        print("zone available: %s" % z["name"], flush=True)
+    elif not z and state["owner"]:
+        Gio.bus_unown_name(state["owner"])
+        state["owner"] = 0
+        print("zone gone", flush=True)
+    if changed:
+        bus.emit_signal(None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                        V("(sa{sv}as)", (PLAYER, changed, [])))
+
+
+def handle(event, f):
+    if event == "registered":
+        state["http"] = f["core"]["http"]
+        print("connected to %s" % f["core"]["name"], flush=True)
+    elif event == "zones":
+        zone = pick_zone(f["zones"], state["name"])
+        if not zone:
+            print("no zone %r among: %s" % (state["name"], ", ".join(z["name"] for z in f["zones"])), flush=True)
+        set_zone(zone)
+    elif event == "seek":
+        if state["zone"] and f["zone"] == state["zone"]["id"]:
+            jump = abs(f["seconds"] * 1000000 - position()) > 2500000
+            state["pos"], state["at"] = f["seconds"], GLib.get_monotonic_time()
+            if jump:
+                bus.emit_signal(None, PATH, PLAYER, "Seeked", V("(x)", (position(),)))
+    elif event == "disconnected":
+        set_zone(None)
+        print("disconnected: %s" % f["reason"], flush=True)
+    elif event == "awaitingApproval":
+        print("waiting for approval in Roon: Settings > Extensions", flush=True)
+    elif event == "log" or (event == "result" and not f["ok"]):
+        print("%s: %s" % (event, f), flush=True)
+    return False
+
+
+def roon():
+    address = roon_address()
+    try:
+        api.main(["--address", address] if address else [])
+    except BaseException:
+        traceback.print_exc()
+    os._exit(1)  # systemd starts it again
+
+
+def main(argv):
+    global bus
+    if len(argv) != 1 or not argv[0].strip():
+        print("Usage: roon-mpris <zone name>", file=sys.stderr)
+        return 2
+    if Gio is None:
+        print("roon-mpris needs python-gobject", file=sys.stderr)
+        return 2
+    state["name"] = argv[0].strip()
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    api.emit = lambda event, **f: GLib.idle_add(handle, event, f)
+    api.read_commands = lambda: None  # no stdin protocol here
+    for info in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
+        bus.register_object(PATH, info, on_call, on_get, None)
+    threading.Thread(target=roon, daemon=True).start()
+    GLib.MainLoop().run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
