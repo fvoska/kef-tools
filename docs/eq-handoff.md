@@ -28,7 +28,7 @@ It was built in a cloud container. On the owner's PC so far (2026-12-26, LSX II 
 - The Profiles tab shows cards under "On the speaker" and "Only on this PC", with a green circle on the active one (the owner's wish).
   Only one on the speaker can be active; a saved copy with the same settings says so in words.
 - KEF Connect's profiles that no input uses are not on the speaker (searched, see [`eq-inputs.md`](api/paths/eq-inputs.md)). The owner wants to switch to them: KEF Now
-  remembers each one, whole, when the speaker has it while the EQ window is open or a command reads the EQ (`kefConnect` in `eq-profiles.json`). The owner turned on a second one ("Normal") in the app: it showed as active, for USB only, with "Expert" on the other inputs. Not tried yet: switching between the two from KEF Now.
+  remembers each one, whole, when the speaker has it while the EQ window is open or a command reads the EQ (`kefConnect` in `eq-profiles.json`). The owner turned on a second one ("Normal") in the app: it showed as active, for USB only, with "Expert" on the other inputs. Switching between the two from KEF Now works, on all inputs.
 - The window tests run here with Qt 6.12. They found "Used by undefined" in the Profiles tab; fixed. `service.sh` needs no `sysctl` this way:
   `unshare -rn sh -c 'ip link set lo up; exec tests/qml/service.sh'`.
 
