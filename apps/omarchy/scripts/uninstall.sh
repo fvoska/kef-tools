@@ -14,6 +14,8 @@ hypr_windows_remove
 hypr_validate || true
 omarchy plugin disable fvoska.kef-now >/dev/null 2>&1 || true
 [[ -L $dest ]] && rm -- "$dest"
-[[ -L $HOME/.local/bin/kef-now ]] && rm -- "$HOME/.local/bin/kef-now"
+for helper in kef-now kef-now-measure; do
+  if [[ -L $HOME/.local/bin/$helper ]]; then rm -- "$HOME/.local/bin/$helper"; fi
+done
 
 echo "Uninstalled. Settings remain in ${XDG_CONFIG_HOME:-$HOME/.config}/kef-now."

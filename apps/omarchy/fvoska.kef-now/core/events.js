@@ -77,12 +77,12 @@ var E = {
   // The speaker's EQ (effects/eq.js). values: EQ fields by their v2 names.
   UI_EQ_OPEN: "ui/eqOpen",
   UI_EQ_CLOSE: "ui/eqClose",
-  UI_EQ_SET: "ui/eqSet",                      // { values } — shown at once, written coalesced; ignored while calibrating
+  UI_EQ_SET: "ui/eqSet",                      // { values, byHand } — shown at once, written coalesced; ignored while calibrating; byHand: one control, which can bring others with it (a sub preset)
   UI_EQ_RESET: "ui/eqReset",                  // back to the EQ from when the window opened
   EQ_LOADING: "eq/loading",                   // the window opened, or another speaker or input: read it all again
   EQ_READ: "eq/read",                         // { profile, writes } — writes: eq.writes when it was asked for
   EQ_READ_FAILED: "eq/readFailed",            // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
-  EQ_RANGES: "eq/ranges",                     // { ranges } — what the speaker says each control accepts
+  EQ_RANGES: "eq/ranges",                     // { ranges, model } — what the speaker says each control accepts, and its model
   EQ_WRITING: "eq/writing",                   // { values }
   EQ_WRITTEN: "eq/written",                   // { ok, values, profile, text } — profile: what the speaker has now (null: unknown)
   // Calibration (effects/tune.js runs it; effects/tune-files.js: files and devices).
@@ -103,6 +103,9 @@ var E = {
   TUNE_STARTED: "tune/started",               // { kind } — calibrate | measure
   TUNE_RESTORE: "tune/restore",               // { restore } — the user's EQ to put back, { values, tests }; null: nothing to put back
   TUNE_PROGRESS: "tune/progress",             // { run } — fields to change in tune.run
+  TUNE_LIVE: "tune/live",                     // { channel, from, db } — what is heard while a sweep plays, part by part; from 0: a new sweep
+  TUNE_HEARD: "tune/heard",                   // { what, db, rms } — one part of the run is done: its response
+  UI_TUNE_SELECT: "ui/tuneSelect",            // { id } — a sweep to look at, by its place in the session's results
   TUNE_SESSION: "tune/session",               // { session } — a new or longer measurement
   TUNE_ENDED: "tune/ended",                   // { failure, restored } — failure: null | { error, text, … }; restored: the user's EQ is back, or need not be
   // Profiles (effects/profiles.js).

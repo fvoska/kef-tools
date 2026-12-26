@@ -48,7 +48,7 @@ Wizard (REW). It has research and no code. What still applies moves to
 | | Trade-off |
 |---|---|
 | **KEF Now sweeps by itself (picked)** | One window, nothing else to run. We own the measuring code and check it against REW once. |
-| Drive REW over its HTTP API | Proven measuring, but REW must run, and starting sweeps from outside reportedly needs its paid Pro upgrade. |
+| Drive REW over its HTTP API | Proven measuring, but REW must run, and starting sweeps through its API needs its paid Pro upgrade. |
 
 The user picked the first on 2026-12-26 ("do as much as you can in terms of
 coding and let me do test later").

@@ -10,6 +10,7 @@ var controls = require("../eq/controls.js")
 function initial() {
   return {
     open: false, status: "idle", detail: "",     // status: idle | loading | ready | missing | failed
+    model: "",                                    // settings:/kef/host/modelName: KEF's sub presets differ by speaker
     profile: null, ranges: {}, base: null,        // base: the values from when the window opened
     pending: {}, writing: false, writes: 0, error: ""
   }
@@ -47,10 +48,11 @@ function reduce(slice, event, state) {
     if (slice.status === "ready") return slice
     return set(slice, { status: event.missing ? "missing" : "failed", detail: String(event.text || "").slice(0, 200) })
   case E.EQ_RANGES:
-    return set(slice, { ranges: event.ranges })
+    return set(slice, { ranges: event.ranges, model: event.model || "" })
   case E.UI_EQ_SET:
     if (!slice.profile || (state.tune && state.tune.run)) return slice
-    var patch = controls.clean(event.values, slice.profile.values, ranges(state))
+    var wanted = event.byHand ? controls.follow(event.values, shown(slice), slice.model) : event.values
+    var patch = controls.clean(wanted, slice.profile.values, ranges(state))
     return Object.keys(patch).length === 0 ? slice : set(slice, { pending: set(slice.pending, patch), error: "" })
   case E.EQ_WRITING:
     return set(slice, { writing: true })

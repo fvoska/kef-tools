@@ -1,7 +1,7 @@
 #!/bin/bash
 # Link the plugin into Omarchy's plugin folder, enable it (bar widget and
-# service), put the kef-now helper on PATH, make the Settings window float
-# (hypr/windows.lua), and optionally hand the keyboard's volume keys to the
+# service), put the kef-now helpers on PATH, make the Settings and EQ windows
+# float (hypr/windows.lua), and optionally hand the keyboard's volume keys to the
 # speaker. Re-running is safe; a link means edits in this
 # repo reach the shell as soon as they are saved.
 #
@@ -53,6 +53,7 @@ fi
 
 mkdir -p "$bin"
 ln -sfn "$src/bin/kef-now" "$bin/kef-now"
+ln -sfn "$src/bin/kef-now-measure" "$bin/kef-now-measure"
 
 omarchy plugin enable fvoska.kef-now
 
@@ -77,8 +78,11 @@ case "$volume_keys" in
     ;;
 esac
 
-# The Settings window floats: always, whatever the volume keys answer.
+# The Settings and EQ windows float: always, whatever the volume keys answer.
 hypr_windows_add
+
+python3 -I -c 'import numpy' 2>/dev/null \
+  || echo "Room calibration needs NumPy: sudo pacman -S python-numpy (everything else works without it)."
 
 echo "Installed. Open it from the speaker icon in the bar, or: kef-now open"
 echo "After an update, run 'omarchy restart shell': the shell caches the service's code."

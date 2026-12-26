@@ -9,7 +9,8 @@ plugin=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 export XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" HOME="$tmp"
 export PIPEWIRE_RUNTIME_DIR="$tmp/run"
-mkdir -p -m 700 "$tmp/run" "$tmp/config/kef-now" "$tmp/state"
+mkdir -p "$tmp/run" "$tmp/config/kef-now" "$tmp/state"
+chmod 700 "$tmp/run"
 # Short sweeps, through the user's override file.
 echo '{ "sweepSeconds": 2 }' >"$tmp/config/kef-now/assumptions.json"
 pids=()
@@ -54,6 +55,9 @@ io=(--source alsa_input.usb-miniDSP_Umik-1 --sink alsa_output.usb-KEF_LSX_II_LT)
 left=$(m sweep "${io[@]}" --channel left --level -30 --label left)
 expect "the left channel comes back flat" 'r["ok"] and max(abs(x) for x in r["db"][10:235]) < 0.2' "$left"
 expect "at the level asked for" 'abs(r["peakDb"] + 30) < 0.5' "$left"
+lines=$(m sweep "${io[@]}" --level -30 --live --label live)
+expect "the curve comes in parts while the sweep plays" 'len(r) > 15 and len(sum((x["live"] for x in r[:-1]), [])) == 240 and r[-1]["ok"]' "[$(printf '%s' "$lines" | paste -sd,)]"
+expect "and is close to the final one" 'max(abs(x) for x in sum((x["live"] for x in r[:-1]), [])[40:225]) < 1.5' "[$(printf '%s' "$lines" | paste -sd,)]"
 expect "the kept recording gives the same" 'r["ok"] and max(abs(x) for x in r["db"][10:235]) < 0.2' "$(m analyze "$tmp"/state/kef-now/sweeps/*left.wav)"
 cal="$plugin/tests/fixtures/umik-1/7154737_90deg.txt"
 minus=$(python3 - "$cal" <<'PY'
@@ -67,6 +71,18 @@ expect "the owner's 90 degree file is taken off, at every frequency" "r['ok'] an
 expect "the right channel is not wired: nothing heard" 'r.get("error") in ("silent", "notHeard")' "$(m sweep "${io[@]}" --channel right --level -30)"
 expect "never louder than the limit" 'abs(r["peakDb"] + 12) < 0.5' "$(m sweep "${io[@]}" --level 0 --label loud)"
 expect "an output that is gone is not replaced by another" 'r.get("error") == "noDevice"' "$(m sweep --source alsa_input.usb-miniDSP_Umik-1 --sink nope)"
+
+# As on a real desktop: something else plays, a volume is low or muted.
+pw-play --target alsa_output.usb-KEF_LSX_II_LT "$(ls "$tmp"/state/kef-now/sweeps/*left.wav)" & other=$!
+sleep 0.7
+expect "another sound on the output is noticed and named" 'r.get("error") == "playing" and "pw-play" in r["text"]' "$(m sweep "${io[@]}" --level -30)"
+kill $other 2>/dev/null; wait $other 2>/dev/null; sleep 0.3
+sink=$(pw-cli info alsa_output.usb-KEF_LSX_II_LT | sed -n 's/^\tid: //p')
+pw-cli set-param "$sink" Props '{ mute: true }' >/dev/null
+expect "a muted output is noticed" 'r.get("error") == "pcMuted"' "$(m sweep "${io[@]}" --level -30)"
+pw-cli set-param "$sink" Props '{ mute: false, channelVolumes: [ 0.064, 0.064 ] }' >/dev/null
+expect "a low output volume is reported with the sweep" 'r["ok"] and abs(r["outputDb"] + 23.9) < 0.2' "$(m sweep "${io[@]}" --level -30)"
+pw-cli set-param "$sink" Props '{ channelVolumes: [ 1.0, 1.0 ] }' >/dev/null
 
 # Stopping the helper stops the sound.
 python3 -I "$plugin/bin/kef-now-measure" sweep "${io[@]}" >/dev/null & p=$!

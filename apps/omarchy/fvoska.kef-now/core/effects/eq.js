@@ -44,6 +44,13 @@ function readRanges(ports, state) {
     Rx.map(function (res) { return res.ok ? profile.parseRanges(res.json) : {} }))
 }
 
+function readModel(ports, state) {
+  return http.getData(ports, state.settings.host, Model.paths.modelName).pipe(Rx.map(function (res) {
+    var v = res.ok ? Model.unwrap(res.json) : null
+    return v && typeof v.string_ === "string" ? v.string_.slice(0, 40) : ""
+  }))
+}
+
 // Read, change, send, and wait until the speaker reports it → one
 // { ok, profile, text }. profile: the speaker's EQ after it (null: unknown).
 function writeEq(ports, state, patch, scheduler) {
@@ -100,8 +107,11 @@ function eqEffect(event$, state$, ports, scheduler) {
         return Rx.concat(
           Rx.of({ type: E.EQ_LOADING }),
           poll(),
-          now(function (s) { return readRanges(ports, s) }).pipe(
-            Rx.map(function (r) { return { type: E.EQ_RANGES, ranges: r } })),
+          now(function (s) {
+            return readRanges(ports, s).pipe(Rx.mergeMap(function (ranges) {
+              return readModel(ports, s).pipe(Rx.map(function (model) { return { type: E.EQ_RANGES, ranges: ranges, model: model } }))
+            }))
+          }),
           now(function (s) {
             return Rx.interval(Math.max(1, s.assumptions.values.eqPollSeconds) * 1000, scheduler).pipe(Rx.exhaustMap(poll))
           }))

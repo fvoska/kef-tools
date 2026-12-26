@@ -30,7 +30,13 @@ function fits(v, model) {
   return true
 }
 
-function fill(v, model) { return kind(model) === "group" ? Object.assign({}, model, v) : v }
+// A group may leave keys out, all the way down: they stay as shipped.
+function fill(v, model) {
+  if (kind(model) !== "group") return v
+  var out = {}
+  for (var k in model) out[k] = k in v ? fill(v[k], model[k]) : model[k]
+  return out
+}
 
 // The user's file → { values, changed: [name], problems: [text] }. A bad
 // entry keeps its default and is named in problems; the rest still count.

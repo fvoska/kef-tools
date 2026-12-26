@@ -67,6 +67,36 @@ highest. The volume bar marks each limit with a notch and dims the track beyond
 it (`LimitSlider.qml`: the shell's `PanelSlider` with that layer added; keep the
 two in step). A limit switched off comes back at its last value while the Settings window is open.
 
+## EQ and room calibration
+
+> Built without the speaker or a mic at hand. Go through
+> [`docs/eq-test-guide.md`](../../docs/eq-test-guide.md) first.
+
+The EQ window (E in the card, its button, or `omarchy-shell fvoska.kef-now eq`) has
+the speaker's EQ controls, calibration and profiles, and a chart of the room.
+
+- **Controls:** desk and wall mode, treble, bass extension, phase correction, balance and
+  the subwoofer settings. Changes apply at once. Changes made in KEF Connect show within 3 s.
+  "Undo changes" goes back to the EQ from when the window opened.
+- **Calibrate:** one button, then leave the room. It wakes the speaker if needed, finds a good
+  level with quiet sweeps, counts down, sweeps each KEF setting left and right, picks the combination
+  nearest the target, checks it with another sweep, keeps what *measured* best (which can
+  be the EQ you had), saves it as a profile and sends a notification. About 5 minutes.
+  A noisy sweep is done again. Stop, an error or a closed window puts your EQ back.
+- **Measure once:** sweeps the EQ as it is and changes nothing.
+- **Chart:** before, predicted and measured against the target. The prediction follows the
+  controls. "Each setting" shows what every setting does in this room.
+- **Profiles:** `~/.config/kef-now/eq-profiles.json`.
+
+It needs a measuring mic with its calibration file (made for the UMIK-1), the PC connected to
+the speaker, and `python-numpy`. The EQ controls and profiles work without those. The last
+measurement is in `~/.local/state/kef-now/calibration.json`.
+
+Sweeps are played, recorded and analysed by `bin/kef-now-measure`, which also works in a
+terminal (`kef-now-measure --help`). Everything about the speaker and the mic that is only assumed so far is in
+[`assumptions.json`](fvoska.kef-now/assumptions.json); `~/.config/kef-now/assumptions.json` overrides it
+without a restart. How it works: [`docs/room-tuning.md`](../../docs/room-tuning.md).
+
 ## cliamp
 
 [cliamp](https://github.com/bjarneo/cliamp), the terminal music player, plays
@@ -108,7 +138,8 @@ cliamp is running.
 | Card: Space | Play/pause |
 | Card: M, N, P | Mute, next, previous |
 | Card: S | Open the Settings window (and close the card) |
-| Settings window: Esc | Close |
+| Card: E | Open the EQ window (and close the card) |
+| Settings and EQ window: Esc | Close (the EQ window not while it calibrates) |
 | Card: Esc | Close |
 | Card: Tab | Move to the neighbouring bar panel |
 
@@ -173,7 +204,7 @@ earlier answer and never adds the block twice. `make omarchy-uninstall` (or
 The install also always adds a second guarded block, `-- >>> kef-now windows`
 … `-- <<< kef-now windows`, that loads
 [`fvoska.kef-now/hypr/windows.lua`](fvoska.kef-now/hypr/windows.lua): the rule
-that makes the Settings window float, centered, at 460×640. The uninstall
+that makes the Settings window (460×640) and the EQ window (1000×700) float, centered. The uninstall
 removes it too.
 
 Omarchy has no way for a plugin to declare keybindings. A guarded line in the
@@ -387,6 +418,8 @@ speaker is shown as plain text, and the card only loads `http(s)` cover URLs.
 
 ```bash
 make omarchy-test          # node --test on core/ and Model.js (with the bundle and lint tests), and the Roon helper's Python tests
+make omarchy-test-window   # draws the EQ window and runs the real Service.qml in Qt, without the shell (needs qmlscene)
+apps/omarchy/fvoska.kef-now/tests/measure-loopback.sh   # real sweeps through a private PipeWire, silent
 make omarchy-test-shell    # runs build/kef-core.js inside Quickshell's JS engine (needs Quickshell)
 omarchy plugin validate apps/omarchy/fvoska.kef-now
 omarchy agent look plugin apps/omarchy/fvoska.kef-now

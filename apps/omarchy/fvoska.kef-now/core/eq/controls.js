@@ -1,8 +1,10 @@
 // The EQ controls: which exist, how they are named and what they accept. A
 // control the speaker's EQ block has no field for is left out.
 var profile = require("./profile.js")
+var presets = require("./sub-presets.js")
 
-// kind: "level" (a number, with an optional on/off field), "switch", "choice".
+// kind: "level" (a number, with an optional on/off field), "switch",
+// "choice" (a few options), "list" (many). shown(values): only then.
 var CONTROLS = [
   { id: "desk", group: "placement", kind: "level", on: "deskMode", field: "deskModeSetting", unit: "dB" },
   { id: "wall", group: "placement", kind: "level", on: "wallMode", field: "wallModeSetting", unit: "dB" },
@@ -10,12 +12,23 @@ var CONTROLS = [
   { id: "bass", group: "tone", kind: "choice", field: "bassExtension" },
   { id: "phase", group: "tone", kind: "switch", field: "phaseCorrection" },
   { id: "balance", group: "tone", kind: "level", field: "balance", unit: "" },
-  { id: "subOut", group: "sub", kind: "switch", field: "subwooferOut" },
-  { id: "subLowPass", group: "sub", kind: "level", field: "subOutLPFreq", unit: "Hz" },
+  { id: "subCount", group: "sub", kind: "choice", field: "subwooferCount" },
+  { id: "subOut", group: "sub", kind: "switch", field: "subwooferOut", shown: function (v) { return !("subwooferCount" in v) } },
+  { id: "subPreset", group: "sub", kind: "list", field: "subwooferPreset", shown: subOn },
+  { id: "subAdapter", group: "sub", kind: "switch", field: "isKW1", shown: subOn },
+  { id: "subStereo", group: "sub", kind: "switch", field: "subEnableStereo", shown: function (v) { return v.subwooferCount === 2 } },
+  { id: "sub", group: "sub", kind: "level", field: "subwooferGain", unit: "dB", shown: subOn },
+  { id: "subLowPass", group: "sub", kind: "level", field: "subOutLPFreq", unit: "Hz", shown: subOn },
   { id: "highPass", group: "sub", kind: "level", on: "highPassMode", field: "highPassModeFreq", unit: "Hz" },
-  { id: "subGain", group: "sub", kind: "level", field: "subwooferGain", unit: "dB" },
-  { id: "subPolarity", group: "sub", kind: "choice", field: "subwooferPolarity" }
+  { id: "subPolarity", group: "sub", kind: "choice", field: "subwooferPolarity", shown: subOn }
 ]
+
+// A subwoofer is in use. The speaker's sub output is on by default, also
+// without a sub, so the number of subs decides when the speaker has it.
+function subOn(values) {
+  if (values.subwooferOut === false) return false
+  return "subwooferCount" in values ? values.subwooferCount > 0 : values.subwooferOut === true
+}
 var GROUPS = ["placement", "tone", "sub"]
 
 // The settings calibration changes. Neutral is the plain speaker: everything
@@ -24,8 +37,11 @@ var TUNED = {
   desk: { fields: ["deskMode", "deskModeSetting"], neutral: { deskMode: false } },
   wall: { fields: ["wallMode", "wallModeSetting"], neutral: { wallMode: false } },
   treble: { fields: ["trebleAmount"], neutral: { trebleAmount: 0 } },
-  bass: { fields: ["bassExtension"], neutral: { bassExtension: "standard" } }
+  bass: { fields: ["bassExtension"], neutral: { bassExtension: "standard" } },
+  sub: { fields: ["subwooferGain"], neutral: {} }
 }
+// What the subwoofer part of calibration changes besides the sub's level.
+var CROSSOVER = ["subwooferPolarity", "subOutLPFreq", "highPassMode", "highPassModeFreq", "subwooferPreset"]
 
 function neutral() {
   var out = {}
@@ -40,6 +56,7 @@ function axisValues(axis, level) {
   case "wall": return level === 0 ? { wallMode: false } : { wallMode: true, wallModeSetting: level }
   case "treble": return { trebleAmount: level }
   case "bass": return { bassExtension: level }
+  case "sub": return { subwooferGain: level }
   }
   return {}
 }
@@ -51,14 +68,33 @@ function axisLevel(axis, values) {
   case "wall": return values.wallMode ? values.wallModeSetting || 0 : 0
   case "treble": return values.trebleAmount || 0
   case "bass": return values.bassExtension || "standard"
+  case "sub": return values.subwooferGain || 0
   }
   return 0
 }
 
-function onlyTuned(values) {
+function pickFields(values, fields) {
   var out = {}
-  for (var axis in TUNED) TUNED[axis].fields.forEach(function (f) { if (f in values) out[f] = values[f] })
+  fields.forEach(function (f) { if (f in values) out[f] = values[f] })
   return out
+}
+var TUNED_FIELDS = Object.keys(TUNED).reduce(function (list, axis) { return list.concat(TUNED[axis].fields) }, [])
+function onlyTuned(values) { return pickFields(values, TUNED_FIELDS) }
+// Everything calibration may change: what goes back when it stops.
+function changeable(values) { return pickFields(values, TUNED_FIELDS.concat(CROSSOVER)) }
+
+// What a change by hand brings with it, as in KEF Connect: a preset has its own
+// crossover and level, and a crossover set by hand is no longer the preset's.
+// Fields that are in the change themselves are left as they are.
+function follow(patch, values, model) {
+  var now = Object.assign({}, values, patch)
+  var out = {}
+  if ("subwooferCount" in patch) out.subwooferOut = patch.subwooferCount > 0
+  var again = "subwooferPreset" in patch || (("subwooferCount" in patch || "isKW1" in patch) && now.subwooferPreset !== "custom")
+  if (again && "subwooferPreset" in values) Object.assign(out, presets.apply(now.subwooferPreset, now, model))
+  else if ("subwooferPreset" in values && Object.keys(patch).some(function (k) { return k === "subwooferGain" || k === "subOutLPFreq" || k === "highPassModeFreq" }))
+    out.subwooferPreset = "custom"
+  return Object.assign(out, patch)
 }
 
 function clamp(v, r) { return Math.min(Math.max(v, r[0]), r[1]) }
@@ -91,8 +127,9 @@ function format(c, v) {
   return number(v, 0)
 }
 
+function choices(field) { return field === "subwooferCount" ? [0, 1, 2] : profile.CHOICES[field] }
 function choiceKey(field, value) {
-  return profile.CHOICES[field].indexOf(value) >= 0 ? { key: "eq." + field + "." + value } : { text: String(value) }
+  return choices(field).indexOf(value) >= 0 ? { key: "eq." + field + "." + value } : { text: String(value) }
 }
 
 // The rows of the window for these values: [{ group, rows }]. only: control
@@ -102,7 +139,7 @@ function rows(values, ranges, only) {
     return {
       group: g,
       rows: CONTROLS.filter(function (c) {
-        return c.group === g && c.field in values && (!only || only.indexOf(c.id) >= 0)
+        return c.group === g && c.field in values && (!only || only.indexOf(c.id) >= 0) && (!c.shown || c.shown(values))
       }).map(function (c) {
         var v = values[c.field]
         var row = { id: c.id, kind: c.kind, field: c.field, value: v, on: true, onField: "" }
@@ -113,8 +150,8 @@ function rows(values, ranges, only) {
           row.to = r[1]
           row.step = r[2]
           row.text = format(c, v)
-        } else if (c.kind === "choice") {
-          var list = profile.CHOICES[c.field].slice()
+        } else if (c.kind === "choice" || c.kind === "list") {
+          var list = choices(c.field).slice()
           if (list.indexOf(v) < 0) list.push(v)
           row.options = list.map(function (o) { return { value: o, label: choiceKey(c.field, o) } })
         }
@@ -126,5 +163,5 @@ function rows(values, ranges, only) {
 
 module.exports = {
   CONTROLS: CONTROLS, TUNED: TUNED, neutral: neutral, axisValues: axisValues, axisLevel: axisLevel,
-  onlyTuned: onlyTuned, snap: snap, clean: clean, rows: rows, choiceKey: choiceKey, number: number
+  onlyTuned: onlyTuned, changeable: changeable, CROSSOVER: CROSSOVER, subOn: subOn, follow: follow, snap: snap, clean: clean, rows: rows, choiceKey: choiceKey, number: number
 }

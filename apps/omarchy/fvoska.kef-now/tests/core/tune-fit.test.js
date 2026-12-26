@@ -58,11 +58,11 @@ test("dips deeper than the cap are listed, the deepest first", () => {
 })
 
 test("between swept levels the effect is interpolated, beyond them it goes on", () => {
-  const p = { effects: { desk: [{ level: -10, db: flat.map(() => -8) }, { level: -5, db: flat.map(() => -5) }] } }
+  const p = { levels: fit.NEUTRAL, effects: { desk: [{ level: -10, db: flat.map(() => -8) }, { level: -5, db: flat.map(() => -5) }] } }
   assert.equal(fit.effect(p, "desk", -2.5)[0], -2.5)
   assert.equal(fit.effect(p, "desk", -7.5)[0], -6.5)
   assert.equal(fit.effect(p, "desk", 0), null)
-  assert.equal(fit.effect(p, "bass", "extra"), null)
+  assert.equal(fit.effect(p, "bass", "extra"), undefined)
 })
 
 test("a room that one combination corrects: that combination is found", () => {
@@ -115,17 +115,17 @@ test("levels and EQ values are the same thing; a setting the speaker lacks is no
 
 test("the plan: the user's EQ, neutral, each level, neutral again", () => {
   const mine = { deskMode: true, deskModeSetting: -3, wallMode: false, wallModeSetting: -6, trebleAmount: 0, bassExtension: "standard" }
-  const s = plan.states(A.testLevels, mine)
+  const s = plan.states(A.testLevels, mine, A.eqRanges, null)
   assert.deepEqual(s.map((x) => x.kind + (x.axis ? " " + x.axis + " " + x.level : "")), ["before", "neutral", "axis desk -5",
     "axis desk -10", "axis wall -5", "axis wall -10", "axis treble -3", "axis treble 3", "axis bass less", "axis bass extra", "again"])
-  assert.equal(plan.valuesFor(s[0], mine), mine)
+  assert.deepEqual(plan.valuesFor(s[0], mine), mine)
   assert.deepEqual(plan.valuesFor(s[2], mine), { deskMode: true, deskModeSetting: -5, wallMode: false, trebleAmount: 0, bassExtension: "standard" })
-  assert.equal(plan.states(A.testLevels, Object.assign({}, mine, { deskMode: false }))[0].kind, "neutral")
+  assert.equal(plan.states(A.testLevels, Object.assign({}, mine, { deskMode: false }), A.eqRanges, null)[0].kind, "neutral")
 })
 
 test("the plan: desk mode at 0 dB is swept switched on when asked for", () => {
   const mine = { deskMode: false, deskModeSetting: -3 }
-  const zero = plan.states({ desk: [0, -5] }, mine)[1]
+  const zero = plan.states({ desk: [0, -5] }, mine, A.eqRanges, null)[1]
   assert.deepEqual(plan.valuesFor(zero, mine), { deskMode: true, deskModeSetting: 0 })
 })
 
@@ -149,4 +149,29 @@ test("a correction is whole where it was swept, and nothing at neutral", () => {
   const o = options({ target: curves.fromPoints(A.targets.harman) })
   const s = fit.suggest([p], o)
   near(s.rms, curves.score(fit.predict(p, s.levels), o.target, curves.span(o.range), 6).rms, 0.02)
+})
+
+test("test levels fit the speaker's range and stay spread out", () => {
+  assert.deepEqual(plan.within([-5, -10], [-6, 0, 0.5]), [-3, -6])
+  assert.deepEqual(plan.within([-3, 3], [-2, 2, 0.5]), [-2, 2])
+  assert.deepEqual(plan.within([-5, -10], [-10, 0, 0.5]), [-5, -10])
+  assert.deepEqual(plan.within(["less", "extra"], undefined), ["less", "extra"])
+})
+
+test("nothing beyond the swept levels is suggested", () => {
+  const p = position(room())
+  p.effects.desk = [{ level: -3, db: p.effects.desk[1].db }]
+  const target = curves.add(p.neutral, p.effects.desk[0].db.map((v) => v * 3))
+  assert.ok(fit.suggest([p], options({ target })).levels.desk >= -3)
+})
+
+test("a setting that was not swept counts with its typical effect, and is named", () => {
+  const p = { name: "main", levels: { desk: 0, wall: 0, treble: 1, bass: "standard" }, neutral: flat, before: null, effects: {}, correction: null }
+  const levels = { desk: -6, wall: 0, treble: 0, bass: "standard" }
+  assert.deepEqual(fit.unswept(p, levels), ["desk", "treble"])
+  const c = fit.predict(p, levels, A.typicalEffects)
+  near(c[Math.round(24 * Math.log2(170 / 20))], -6, 0.1)
+  near(c[Math.round(24 * Math.log2(340 / 20))], -3, 0.2)
+  assert.ok(c[235] < -0.9)
+  assert.equal(fit.predict(p, levels)[74], 0)
 })

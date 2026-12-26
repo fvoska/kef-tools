@@ -41,7 +41,7 @@ function position(hear) {
   const neutral = eq({})
   const effect = (level, v) => ({ level: level, db: curves.subtract(eq(v), neutral) })
   return {
-    name: "main", neutral: neutral, before: null, correction: null, effects: {
+    name: "main", levels: { desk: 0, wall: 0, treble: 0, bass: "standard" }, neutral: neutral, before: null, correction: null, effects: {
       desk: [-5, -10].map((l) => effect(l, { deskMode: true, deskModeSetting: l })),
       wall: [-5, -10].map((l) => effect(l, { wallMode: true, wallModeSetting: l })),
       treble: [-3, 3].map((l) => effect(l, { trebleAmount: l })),

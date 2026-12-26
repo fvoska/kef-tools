@@ -9,14 +9,16 @@ sound. `check` is for people and prints text.
   cal FILE [--keep-in DIR]      read a mic calibration file (and keep a copy)
   target FILE                   read a target curve: "frequency dB" lines
   sweep --source NODE --sink NODE [--channel left|right|both] [--level DB]
-        [--cal FILE] [--label TEXT]
-                                play a sweep, record it, give the response
+        [--cal FILE] [--label TEXT] [--live] [--range LOW HIGH --seconds S]
+                                play a sweep, record it, give the response;
+                                with --live, lines {"live": [dB, ...], "from": i}
+                                come first, as the sweep is heard
   analyze WAV ... [--cal FILE]  the same from recordings that were kept
   check [--write] [--sound]     test the assumptions on the real speaker and mic
 
 An answer is {"ok": true, ...} or {"ok": false, "error": CODE, "text": ...}.
-Codes: noNumpy, noTools, noDevice, play, record, silent, clipped, notHeard,
-rate, file.
+Codes: noNumpy, noTools, noDevice, pcMuted, playing, play, record, silent,
+clipped, notHeard, rate, file.
 
 The response is in dB at 240 frequencies, 24 per octave from 20 Hz. It does not
 depend on the sweep's level, so sweeps of different levels can be compared.
@@ -88,6 +90,13 @@ def fits(value, model):
     return False
 
 
+def fill(value, model):
+    """A group may leave keys out: they stay as shipped."""
+    if not isinstance(model, dict):
+        return value
+    return {k: fill(value[k], m) if k in value else m for k, m in model.items()}
+
+
 def load_assumptions(override=None):
     """-> (values, problems)"""
     with open(os.path.join(HERE, "..", "assumptions.json"), encoding="utf-8") as f:
@@ -110,7 +119,7 @@ def load_assumptions(override=None):
         elif not fits(v, values[k]):
             problems.append(f"{k}: should look like {json.dumps(values[k])}")
         else:
-            values[k] = dict(values[k], **v) if isinstance(v, dict) else v
+            values[k] = fill(v, values[k])
     return values, problems
 
 
@@ -192,9 +201,10 @@ def write_wav(path, samples, rate):
         f.write(b"data" + struct.pack("<I", len(data)) + data)
 
 
-def read_wav(path):
+def read_wav(path, growing=False):
     """-> (samples as float64, one column per channel; rate). Reads float and
-    whole-number files, also with an unfinished header (a stopped recorder)."""
+    whole-number files, also with an unfinished header (a stopped recorder).
+    growing: it is still written, so its header does not know its length."""
     with open(path, "rb") as f:
         blob = f.read()
     if blob[:4] != b"RIFF" or blob[8:12] != b"WAVE":
@@ -204,7 +214,7 @@ def read_wav(path):
         name, size = blob[pos : pos + 4], struct.unpack("<I", blob[pos + 4 : pos + 8])[0]
         body = pos + 8
         if name == b"data":
-            data = blob[body : body + size] if 0 < size <= len(blob) - body else blob[body:]
+            data = blob[body : body + size] if not growing and 0 < size <= len(blob) - body else blob[body:]
             break
         if name == b"fmt ":
             fmt = blob[body : body + size]
@@ -282,13 +292,15 @@ def analyze(recording, sweep, a, calibration=None):
     # Lags the recording fully covers; earlier (negative) ones wrap to the end.
     usable = len(recording) - len(sweep)
     start = int(np.argmax(np.abs(ir[: usable + 1])))
-    floor = float(np.sqrt(np.median(ir[: usable + 1] ** 2)))
     window = int(rate * a["windowMs"] / 1000)
     before = int(rate * 0.05)
     if start + window > usable:
         raise Problem("record", "the sweep came too late in the recording; raise sweepTailSeconds",
                       delayMs=round(start * 1000 / rate))
-    if db(np.abs(ir[start]) / max(floor, 1e-30)) < 20:
+    # The sound of the sweep stands out from everything else that was heard:
+    # noise alone peaks about 13 dB over its own mean.
+    rest = np.concatenate([ir[: max(0, start - before)], ir[start + window : usable + 1]])
+    if len(rest) and db(np.abs(ir[start]) / max(float(np.sqrt(np.mean(rest**2))), 1e-30)) < 20:
         raise Problem("notHeard", "the sweep is not in the recording", peakDb=round(db(peak), 1))
 
     shape = np.ones(before + window)
@@ -309,10 +321,15 @@ def analyze(recording, sweep, a, calibration=None):
     snr = None
     if late >= start + window:
         noise = spectrum(late)
-        ratio = band_power(signal_power, step, SNR_BANDS, 1) / np.maximum(band_power(noise, step, SNR_BANDS, 1), 1e-30)
+        bands = [b for b in SNR_BANDS if a["sweepRangeHz"][0] * 1.4 < b < a["sweepRangeHz"][1] / 1.4]
+        ratio = band_power(signal_power, step, bands, 1) / np.maximum(band_power(noise, step, bands, 1), 1e-30)
         snr = [round(float(v), 1) for v in 10 * np.log10(np.maximum(ratio, 1e-3))]
     if calibration:
         response = response + a["calibrationSign"] * np.asarray(on_grid(calibration["points"]))
+    # Beyond what was swept there is nothing to know: the last value goes on.
+    inside = [i for i, f in enumerate(FREQS) if a["sweepRangeHz"][0] * 1.05 <= f <= a["sweepRangeHz"][1] / 1.05]
+    response[: inside[0]] = response[inside[0]]
+    response[inside[-1] :] = response[inside[-1]]
     return {
         "ok": True,
         "db": [round(float(v), 2) for v in response],
@@ -321,6 +338,56 @@ def analyze(recording, sweep, a, calibration=None):
         "peakDb": round(db(peak), 1),
         "delayMs": round(start * 1000 / rate),
     }
+
+
+class Live:
+    """The response while the sweep is still heard, one frequency after the
+    other: a sweep plays one frequency at a time, so the level at a moment is
+    the response at that moment's frequency. Rougher than analyze(), which
+    takes its place when the sweep has ended."""
+
+    LOCK_S = 2.0  # from here on, how late the sound arrives is known well enough
+
+    def __init__(self, sweep, a, calibration=None):
+        self.sweep, self.rate = sweep, int(a["sampleRate"])
+        low, high = a["sweepRangeHz"][0], min(a["sweepRangeHz"][1], a["sampleRate"] * 0.49)
+        k = a["sweepSeconds"] / math.log(high / low)
+        self.at = [int(k * math.log(f / low) * self.rate) for f in FREQS]
+        self.count = sum(f < high for f in FREQS)
+        self.half = [int(self.rate * max(0.012, 1.5 / f)) for f in FREQS]
+        self.fix = on_grid(calibration["points"]) if calibration else [0] * POINTS
+        self.sign = a["calibrationSign"]
+        self.next, self.delay, self.locked = 0, 0, False
+
+    def find_delay(self, x):
+        """Where the sweep starts in x; False while it is not clearly there."""
+        x, s = x[: int(self.rate * (self.LOCK_S + 2.5))], self.sweep[: int(self.rate * self.LOCK_S)]
+        size = 1 << int(math.ceil(math.log2(len(x) + len(s))))
+        c = np.abs(np.fft.irfft(np.fft.rfft(x, size) * np.conj(np.fft.rfft(s, size)), size)[: len(x)])
+        self.delay = int(np.argmax(c))
+        # How much of what is heard from there on is the sweep: over 0.9 in a
+        # noisy room, under 0.25 for noise, hum or rumble alone.
+        heard = x[self.delay :]
+        played = s[: len(heard)]
+        most = math.sqrt(float(np.sum(heard[: len(played)] ** 2) * np.sum(played**2)))
+        there = bool(c[self.delay] > 0.4 * max(most, 1e-20))
+        self.locked = there and len(x) - self.delay > self.LOCK_S * self.rate
+        return there
+
+    def feed(self, x):
+        """The recording so far -> (index of the first new frequency, [dB])."""
+        first, out = self.next, []
+        if len(x) < self.rate * 0.7 or (not self.locked and not self.find_delay(x)):
+            return first, out
+        while self.next < self.count:
+            i = self.next
+            a, b = max(0, self.at[i] - self.half[i]), min(len(self.sweep), self.at[i] + self.half[i])
+            if self.delay + b > len(x):
+                break
+            heard = np.mean(x[self.delay + a : self.delay + b] ** 2)
+            out.append(round(10 * math.log10(max(heard, 1e-20) / np.mean(self.sweep[a:b] ** 2)) + self.sign * self.fix[i], 1))
+            self.next += 1
+        return first, out
 
 
 # ------------------------------------------------------------ sound
@@ -346,16 +413,37 @@ def need_numpy():
         raise Problem("noNumpy", "NumPy is not installed (Arch: sudo pacman -S python-numpy)")
 
 
+def props_of(node):
+    return ((node.get("info") or {}).get("props") or {}) if isinstance(node, dict) else {}
+
+
+def volume_of(node):
+    """-> (dB of the loudest channel or None, muted) of a sound device."""
+    params = ((node.get("info") or {}).get("params") or {}).get("Props") or []
+    p = next((x for x in params if isinstance(x, dict) and x.get("channelVolumes")), {})
+    levels = [v for v in p.get("channelVolumes", []) if isinstance(v, (int, float))]
+    return (round(db(max(levels)), 1) if levels else None), bool(p.get("mute")) or levels != [] and max(levels) == 0
+
+
 def list_devices(a):
     need_tools("pw-dump")
     try:
         out = subprocess.run(["pw-dump", "-N"], capture_output=True, timeout=10, check=True).stdout
-        nodes = json.loads(out)
+        nodes = [n for n in json.loads(out) if isinstance(n, dict)]
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         raise Problem("noTools", f"pw-dump failed: {e}")
+    streams = {}
+    for n in nodes:
+        if props_of(n).get("media.class") == "Stream/Output/Audio" and (n.get("info") or {}).get("state") == "running":
+            streams[n.get("id")] = str(props_of(n).get("application.name") or props_of(n).get("node.name") or "?")[:80]
+    playing = {}
+    for n in nodes:
+        info = n.get("info") or {}
+        if str(n.get("type", "")).endswith(":Link") and info.get("output-node-id") in streams:
+            playing.setdefault(info.get("input-node-id"), set()).add(streams[info["output-node-id"]])
     found = {"Audio/Source": [], "Audio/Sink": []}
     for n in nodes:
-        props = ((n.get("info") or {}).get("props") or {}) if isinstance(n, dict) else {}
+        props = props_of(n)
         kind = str(props.get("media.class", "")).replace("/Virtual", "")
         if kind not in found or not props.get("node.name"):
             continue
@@ -366,7 +454,15 @@ def list_devices(a):
             match = bool(re.search(pattern, name + " " + label, re.I))
         except re.error:
             match = pattern.lower() in (name + " " + label).lower()
-        found[kind].append({"name": name, "label": label, "match": match})
+        # The same speaker over AirPlay or Bluetooth has the same name, is
+        # seconds late and may be compressed: only by choice.
+        if re.match(r"raop|bluez", name):
+            match = False
+        volume, muted = volume_of(n)
+        d = {"name": name, "label": label, "match": match, "volumeDb": volume, "muted": muted}
+        if kind == "Audio/Sink":
+            d["playing"] = sorted(playing.get(n.get("id"), ()))
+        found[kind].append(d)
     return {"ok": True, "sources": found["Audio/Source"], "sinks": found["Audio/Sink"]}
 
 
@@ -386,13 +482,19 @@ def why(p):
         return ""
 
 
-def play_and_record(source, sink, samples, a):
-    """samples: one column per output channel. -> the recording, one channel."""
+# Nothing may move the two streams (EasyEffects takes every stream it can) or
+# give them a volume remembered from an earlier pw-play.
+PINNED = "{ node.dont-move = true, node.dont-reconnect = true, state.restore-target = false, state.restore-props = false }"
+
+
+def play_and_record(source, sink, samples, a, listen=None):
+    """samples: one column per output channel. -> the recording, one channel.
+    listen: called with the recording so far, many times a second."""
     rate = int(a["sampleRate"])
     with tempfile.TemporaryDirectory(prefix="kef-now-") as d:
         out, rec = os.path.join(d, "sweep.wav"), os.path.join(d, "recording.wav")
         write_wav(out, samples, rate)
-        recorder = start(["pw-record", "--target", source, "--rate", str(rate), "--channels", "1", "--format", "f32", rec])
+        recorder = start(["pw-record", "-P", PINNED, "--target", source, "--rate", str(rate), "--channels", "1", "--format", "f32", rec])
         # The recording must run before the sweep starts.
         began = time.monotonic()
         while time.monotonic() - began < 5:
@@ -404,17 +506,26 @@ def play_and_record(source, sink, samples, a):
         else:
             recorder.terminate()
             raise Problem("record", "the mic gives no sound")
-        player = start(["pw-play", "--target", sink, out])
-        try:
-            code = player.wait(timeout=len(samples) / rate + 10)
-        except subprocess.TimeoutExpired:
-            player.terminate()
-            recorder.terminate()
-            raise Problem("play", "the sweep did not finish playing")
+        player = start(["pw-play", "-P", PINNED, "--target", sink, out])
+        deadline = time.monotonic() + len(samples) / rate + 10
+        while True:
+            try:
+                code = player.wait(timeout=0.04 if listen else max(0, deadline - time.monotonic()))
+                break
+            except subprocess.TimeoutExpired:
+                if time.monotonic() > deadline:
+                    player.terminate()
+                    recorder.terminate()
+                    raise Problem("play", "the sweep did not finish playing")
+            listen(read_wav(rec, growing=True)[0][:, 0])
         if code != 0:
             recorder.terminate()
             raise Problem("play", why(player) or f"pw-play stopped ({code})")
-        time.sleep(a["sweepTailSeconds"])
+        if listen:
+            # The end of the sweep is still on its way.
+            time.sleep(0.25)
+            listen(read_wav(rec, growing=True)[0][:, 0])
+        time.sleep(a["sweepTailSeconds"] - (0.25 if listen else 0))
         recorder.send_signal(signal.SIGINT)
         try:
             recorder.wait(timeout=5)
@@ -448,30 +559,50 @@ def keep_recording(recording, a, info):
     return base + ".wav"
 
 
-def run_sweep(a, source, sink, channel="left", level=None, calibration=None, label=""):
+def run_sweep(a, source, sink, channel="left", level=None, calibration=None, label="", live=False):
     need_numpy()
     need_tools("pw-play", "pw-record")
     # With an unknown target, PipeWire plays on the default output instead.
     devices = list_devices(a)
-    if sink not in [d["name"] for d in devices["sinks"]]:
+    out = next((d for d in devices["sinks"] if d["name"] == sink), None)
+    mic = next((d for d in devices["sources"] if d["name"] == source), None)
+    if not out:
         raise Problem("noDevice", f"the sound output {sink} is gone")
-    if source not in [d["name"] for d in devices["sources"]]:
+    if not mic:
         raise Problem("noDevice", f"the mic {source} is gone")
+    if out["muted"] or mic["muted"]:
+        raise Problem("pcMuted", (mic if mic["muted"] else out)["label"])
+    if out["playing"]:
+        raise Problem("playing", ", ".join(out["playing"]))
     level = a["sweepLevelsDb"]["first"] if level is None else level
     # Whatever is asked for, never louder than the limit.
     level = min(float(level), a["sweepLevelsDb"]["highest"])
     sweep = make_sweep(a, level)
-    samples = np.zeros((len(sweep), 2), np.float32)
+    # First something too quiet to hear: an output that was asleep swallows the
+    # first moment, and some stay muted while they get pure silence.
+    lead = int(a["sampleRate"] * a["leadInMs"] / 1000)
+    samples = np.zeros((lead + len(sweep), 2), np.float32)
+    samples[:lead] = np.random.default_rng(1).uniform(-1, 1, (lead, 2)) * 10 ** (-85 / 20)
     if channel in ("left", "both"):
-        samples[:, 0] = sweep
+        samples[lead:, 0] = sweep
     if channel in ("right", "both"):
-        samples[:, 1] = sweep
-    recording = play_and_record(source, sink, samples, a)
+        samples[lead:, 1] = sweep
+    follow = Live(sweep, a, calibration)
+
+    def listen(x):
+        first, values = follow.feed(x)
+        if values:
+            print(json.dumps({"live": values, "from": first}, separators=(",", ":")), flush=True)
+
+    recording = play_and_record(source, sink, samples, a, listen if live else None)
     info = {"label": label, "level": level, "channel": channel,
             "sweep": {k: a[k] for k in ("sampleRate", "sweepSeconds", "sweepRangeHz")}}
     kept = keep_recording(recording, a, info)
     try:
-        return dict(analyze(recording, sweep, a, calibration), levelDb=level, file=kept)
+        answer = analyze(recording, sweep, a, calibration)
+        # How late the sound is, without our own lead-in.
+        answer["delayMs"] = max(0, answer["delayMs"] - a["leadInMs"])
+        return dict(answer, levelDb=level, file=kept, outputDb=out["volumeDb"], micDb=mic["volumeDb"])
     except Problem as p:
         p.answer.update(levelDb=level, file=kept)
         raise
@@ -796,6 +927,12 @@ def check(args, a, problems):
             if len(hits) >= 1:
                 rep.good(f"{what}: {hits[0]['label']} ({name})")
                 picked[key] = hits[0]["name"]
+                if hits[0]["muted"]:
+                    rep.wrong(f"the {what} is muted on this PC")
+                elif hits[0]["volumeDb"] is not None and hits[0]["volumeDb"] < -1:
+                    rep.note(f"its volume on this PC is {hits[0]['volumeDb']} dB; at 100% (0 dB) there is the most room")
+                if hits[0].get("playing"):
+                    rep.wrong("something plays on it: " + ", ".join(hits[0]["playing"]))
                 if len(hits) > 1:
                     rep.note("also matches: " + ", ".join(d["label"] for d in hits[1:]))
             else:
@@ -845,6 +982,9 @@ def main(argv=None):
     p.add_argument("--level", type=float)
     p.add_argument("--cal", default="")
     p.add_argument("--label", default="")
+    p.add_argument("--live", action="store_true")
+    p.add_argument("--range", type=float, nargs=2)
+    p.add_argument("--seconds", type=float)
     p = sub.add_parser("analyze")
     p.add_argument("wav", nargs="+")
     p.add_argument("--cal", default="")
@@ -884,7 +1024,11 @@ def main(argv=None):
         else:
             cal = read_calibration(args.cal) if args.cal else None
             if args.command == "sweep":
-                answers = [run_sweep(a, args.source, args.sink, args.channel, args.level, cal, args.label)]
+                if args.range and 1 <= args.range[0] < args.range[1]:
+                    a["sweepRangeHz"] = args.range
+                if args.seconds and 0.5 <= args.seconds <= 30:
+                    a["sweepSeconds"] = args.seconds
+                answers = [run_sweep(a, args.source, args.sink, args.channel, args.level, cal, args.label, args.live)]
             else:
                 answers = [analyze_file(w, a, cal) for w in args.wav]
     except Problem as p:

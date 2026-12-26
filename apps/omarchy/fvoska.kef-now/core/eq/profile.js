@@ -8,9 +8,12 @@
 //   positions in fixed lists.
 // `values` always has the v2 names, in dB and Hz, whatever the speaker uses.
 
-var BOOLS = ["deskMode", "wallMode", "phaseCorrection", "highPassMode", "subwooferOut"]
-var NUMBERS = ["deskModeSetting", "wallModeSetting", "trebleAmount", "balance", "highPassModeFreq", "subOutLPFreq", "subwooferGain"]
-var CHOICES = { bassExtension: ["less", "standard", "extra"], subwooferPolarity: ["normal", "inverted"] }
+var PRESETS = require("./sub-presets.js").PRESETS
+
+var BOOLS = ["deskMode", "wallMode", "phaseCorrection", "highPassMode", "subwooferOut", "isKW1", "subEnableStereo"]
+var NUMBERS = ["deskModeSetting", "wallModeSetting", "trebleAmount", "balance", "highPassModeFreq", "subOutLPFreq", "subwooferGain",
+  "subwooferCount"]
+var CHOICES = { bassExtension: ["less", "standard", "extra"], subwooferPolarity: ["normal", "inverted"], subwooferPreset: PRESETS }
 
 function grid(from, step, count) {
   var out = []
@@ -39,6 +42,7 @@ function nearest(list, value) {
 // Is `v` a value `field` can have (its type; the range is controls.js's)?
 function valid(field, v) {
   if (BOOLS.indexOf(field) >= 0) return typeof v === "boolean"
+  if (field === "subwooferCount") return v === 0 || v === 1 || v === 2
   if (NUMBERS.indexOf(field) >= 0) return typeof v === "number" && isFinite(v)
   // A choice the speaker gives that we do not know is kept and shown as it is.
   if (CHOICES[field]) return typeof v === "string" && v !== "" && v.length <= 40

@@ -28,7 +28,7 @@
       "subwooferGain": [-10, 10, 1]
     },
     "what": "Lowest, highest and step of each EQ control, when the speaker does not say.",
-    "unsure": "From pykefcontrol. The LSX II LT may allow less.",
+    "unsure": "From pykefcontrol. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
     "tell": "Compare with KEF Connect's Expert mode. A value the speaker refuses shows an error and jumps back."
   },
   "eqDecimalFields": {
@@ -82,7 +82,7 @@
   "calibrationSign": {
     "value": -1,
     "what": "-1 subtracts the calibration file from the recording, 1 adds it.",
-    "unsure": "Nearly sure. miniDSP's 90° file for UMIK-1 7154737 says -5.5 dB at 20 kHz and its 0° file +0.7 dB; a mic turned away does hear less treble, so the file is what the mic hears.",
+    "unsure": "Settled, short of a comparison: REW's help says the file is the mic's response and is subtracted, and miniDSP's 90° file for UMIK-1 7154737 falls to -5.5 dB at 20 kHz, as a mic turned away does.",
     "tell": "Compare one sweep with REW using the same file: above 5 kHz the curves should match."
   },
   "sweepInput": {
@@ -96,6 +96,12 @@
     "what": "The wait after waking the speaker or changing its input.",
     "unsure": "Waking took about 6 s on 2026-09-15.",
     "tell": "Raise it if the level check says it heard nothing right after a wake-up."
+  },
+  "leadInMs": {
+    "value": 700,
+    "what": "Near silence played before each sweep, so that an output that was asleep is awake for the first bass notes.",
+    "unsure": "How long the speaker's USB input takes to start.",
+    "tell": "Raise it if the lowest bass differs between the first sweep after a pause and the next one."
   },
   "sweepSeconds": {
     "value": 5,
@@ -163,6 +169,42 @@
     "unsure": "A guess at how long a passing noise lasts.",
     "tell": "The log lists every repeat."
   },
+  "typicalEffects": {
+    "value": {
+      "desk": { "hz": 170, "octaves": 1 },
+      "wall": { "hz": 300 },
+      "treble": { "hz": 3000 },
+      "bass": { "hz": 50, "less": -4, "extra": 3 },
+      "sub": { "hz": 80 }
+    },
+    "what": "What each setting does to a plain speaker, shown until it is measured in your room.",
+    "unsure": "KEF's LSX manual gives 170 Hz, plus or minus an octave, for desk mode and 300 Hz and below for wall mode. The treble and bass values and all shapes are guesses.",
+    "tell": "Each setting shows the typical and the measured curve together. Suggestions only use measured ones."
+  },
+  "subCrossovers": {
+    "value": [[70, 60], [60, 50], [80, 70], [95, 80], [110, 100]],
+    "what": "The crossovers tried with a subwoofer: [speakers play above, sub plays below] in Hz; 0 for the speakers means they play everything. The first is also used for the check before the countdown.",
+    "unsure": "KEF's own presets for the LSX II lie between [65, 47.5] and [95, 80].",
+    "tell": "If the best one is the first or last in frequency, add one beyond it. Each adds 3 bass sweeps."
+  },
+  "subSweep": {
+    "value": { "from": 18, "to": 1000, "seconds": 3, "boostDb": 6 },
+    "what": "The bass sweeps for the subwoofer, and how much louder the third one has the sub.",
+    "unsure": "Long enough to hear 30 Hz over the background in a normal room.",
+    "tell": "If the predicted and the measured bass differ, try 5 seconds."
+  },
+  "subFitHz": {
+    "value": { "bass": [28, 200], "anchor": [250, 900] },
+    "what": "Where a sub setting is compared with the target, and the range of the speakers that sets the level.",
+    "unsure": "A small sub fades out below about 30 Hz.",
+    "tell": "Raise the first number if the sub is always asked for more level than it has."
+  },
+  "subKnobDb": {
+    "value": 8,
+    "what": "If KEF's sub level would have to move by more than this, you are asked to turn the sub's own volume knob first.",
+    "unsure": "KEF's sub level goes from -10 to 10 dB.",
+    "tell": "The log has the level it would need."
+  },
   "testLevels": {
     "value": {
       "desk": [-5, -10],
@@ -171,7 +213,7 @@
       "bass": ["less", "extra"]
     },
     "what": "The levels of each setting that are swept. Levels between them are worked out.",
-    "unsure": "Assumes desk and wall mode at 0 dB are the same as off, and that the steps are even.",
+    "unsure": "Assumes desk and wall mode at 0 dB are the same as off, and that the steps are even. Levels beyond what the speaker allows are scaled to fit.",
     "tell": "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds two sweeps."
   },
   "targets": {

@@ -37,6 +37,8 @@ settings:/system/memory/availableMemory        # source: kef — diagnostic
 
 # --- kef namespace: vendor structured state ---
 kef:speaker/regulationProfile                  # source: hs — region setting
+kef:eqProfile/v2                               # source: pkc 1.0.2 — the whole EQ, values in dB and Hz
+kef:eqProfile                                  # source: pkc 1.0.2 — the same, older format
 kef:dsp/speakerMode                            # source: hs — single vs pair
 kef:dsp/desk/desk                              # source: hs — desk mode toggle
 kef:dsp/desk/deskLevel                         # source: hs — desk attenuation

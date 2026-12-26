@@ -116,6 +116,51 @@ class Analysis(unittest.TestCase):
         self.assertProblem("record", room(self.sweep, delay=1.2)[: len(self.sweep) + int(1.4 * RATE)])
 
 
+class LiveCurve(unittest.TestCase):
+    def follow(self, recording, cal=None, every=0.04):
+        """Feeds a recording as it grows, 40 ms at a time -> the curve, and when each part came."""
+        sweep = measure.make_sweep(A, -20)
+        live, db, times = measure.Live(sweep, A, cal), [], []
+        for end in range(0, len(recording), int(RATE * every)):
+            first, new = live.feed(recording[:end])
+            self.assertEqual(first, len(db))
+            db += new
+            times += [end / RATE] * len(new)
+        return db, times
+
+    def test_the_curve_grows_with_the_sweep_and_is_close_to_the_final_one(self):
+        sweep = measure.make_sweep(A, -20)
+        y = room(sweep, delay=0.35, noise=1e-5)
+        db, times = self.follow(y)
+        self.assertEqual(len(db), 240)
+        final = measure.analyze(y, sweep, A)["db"]
+        off = [abs(x - z) for x, z, f in zip(db, final, measure.FREQS) if 40 < f < 15000]
+        self.assertLess(max(off), 2.5)
+        self.assertLess(sum(off) / len(off), 0.5)
+        # Each frequency shows within a quarter of a second of being played.
+        k = A["sweepSeconds"] / math.log(A["sweepRangeHz"][1] / A["sweepRangeHz"][0])
+        for f, t in list(zip(measure.FREQS, times))[60:]:
+            self.assertLess(t - (0.35 + k * math.log(f / A["sweepRangeHz"][0])), 0.25)
+
+    def test_nothing_is_drawn_from_noise(self):
+        for seed in range(2):
+            db, _ = self.follow(np.random.default_rng(seed).standard_normal(RATE * 6) * 0.01, every=0.3)
+            self.assertEqual(db, [])
+
+    def test_a_bass_sweep(self):
+        a = dict(A, sweepRangeHz=[18, 1000], sweepSeconds=3)
+        sweep = measure.make_sweep(a, -20)
+        y = room(sweep, noise=1e-5)
+        r = measure.analyze(y, sweep, a)
+        low = [(d, t) for f, d, t in zip(measure.FREQS, r["db"], curve(measure.FREQS)) if 25 < f < 800]
+        offset = np.median([d - t for d, t in low])
+        self.assertLess(max(abs(d - t - offset) for d, t in low), 0.3)
+        self.assertGreater(r["snrDb"], 40)
+        self.assertEqual(r["db"][-1], r["db"][140])
+        live = measure.Live(sweep, a)
+        self.assertEqual(len(live.feed(y)[1]), sum(f < 1000 for f in measure.FREQS))
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -223,15 +268,30 @@ class Assumptions(unittest.TestCase):
 
 class Devices(unittest.TestCase):
     def test_mics_and_outputs_are_found_by_name(self):
-        def node(kind, name, label):
-            return {"info": {"props": {"media.class": kind, "node.name": name, "node.description": label}}}
+        def node(kind, name, label, **more):
+            return dict({"info": {"props": {"media.class": kind, "node.name": name, "node.description": label}}}, **more)
         dump = [node("Audio/Source", "alsa_input.usb-miniDSP_Umik-1", "Umik-1 Mono"), node("Audio/Source", "webcam", "Webcam"),
-                node("Audio/Sink", "alsa_output.usb-KEF_LSX_II_LT", "KEF LSX II LT"), node("Stream/Output/Audio", "x", "x"), {"info": None}]
+                node("Audio/Sink", "alsa_output.usb-KEF_LSX_II_LT", "KEF LSX II LT"), node("Audio/Sink", "raop_sink.KEF", "KEF LSX II LT"), node("Stream/Output/Audio", "x", "x"), {"info": None}]
         done = mock.Mock(stdout=json.dumps(dump).encode())
         with mock.patch.object(measure.subprocess, "run", return_value=done), mock.patch.object(measure.shutil, "which", return_value="/x"):
             r = measure.list_devices(A)
         self.assertEqual([(d["label"], d["match"]) for d in r["sources"]], [("Umik-1 Mono", True), ("Webcam", False)])
-        self.assertEqual([d["match"] for d in r["sinks"]], [True])
+        # The same speaker over AirPlay is there, but not picked.
+        self.assertEqual([d["match"] for d in r["sinks"]], [True, False])
+
+    def test_volume_mute_and_what_plays(self):
+        def sink(i, volumes, mute):
+            return {"id": i, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink", "node.name": f"kef{i}"},
+                    "params": {"Props": [{"channelVolumes": volumes, "mute": mute}]}}}
+        dump = [sink(1, [0.064, 0.064], False), sink(2, [1.0, 1.0], True), sink(3, [], False),
+                {"id": 9, "info": {"state": "running", "props": {"media.class": "Stream/Output/Audio", "application.name": "Firefox"}}},
+                {"id": 8, "info": {"state": "idle", "props": {"media.class": "Stream/Output/Audio", "application.name": "Quiet"}}},
+                {"id": 5, "type": "PipeWire:Interface:Link", "info": {"output-node-id": 9, "input-node-id": 1}},
+                {"id": 6, "type": "PipeWire:Interface:Link", "info": {"output-node-id": 8, "input-node-id": 2}}]
+        done = mock.Mock(stdout=json.dumps(dump).encode())
+        with mock.patch.object(measure.subprocess, "run", return_value=done), mock.patch.object(measure.shutil, "which", return_value="/x"):
+            sinks = measure.list_devices(A)["sinks"]
+        self.assertEqual([(d["volumeDb"], d["muted"], d["playing"]) for d in sinks], [(-23.9, False, ["Firefox"]), (0.0, True, []), (None, False, [])])
 
 
 class FakeSpeaker(http.server.BaseHTTPRequestHandler):
@@ -283,7 +343,8 @@ class Check(unittest.TestCase):
 
     def run_check(self, *argv):
         out = io.StringIO()
-        devices = {"ok": True, "sources": [{"name": "umik", "label": "UMIK-1", "match": True}], "sinks": [{"name": "kef", "label": "KEF", "match": True}]}
+        ok = {"match": True, "volumeDb": 0, "muted": False}
+        devices = {"ok": True, "sources": [dict(ok, name="umik", label="UMIK-1")], "sinks": [dict(ok, name="kef", label="KEF", playing=[])]}
         with mock.patch.object(measure, "list_devices", return_value=devices), contextlib.redirect_stdout(out), \
                 mock.patch.object(measure, "load_assumptions", return_value=(dict(A, eqSettleMs=1), [])):
             code = measure.main(["check", "--host", self.host, *argv])
@@ -307,7 +368,7 @@ class Check(unittest.TestCase):
         self.assertIn('"eqNullFields": [\n    "subwooferOutHotfix",\n    "isCalibrated"\n  ]', text)
 
     def test_sweeps_find_a_desk_mode_that_is_not_flat_at_zero_and_the_eq_returns(self):
-        def sweep(a, source, sink, channel, level, cal, label):
+        def sweep(a, source, sink, channel, level, cal, label, live=False):
             eq = FakeSpeaker.eq
             db = [0.0] * 240
             for i, f in enumerate(measure.FREQS):

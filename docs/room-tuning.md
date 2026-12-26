@@ -1,0 +1,71 @@
+# Room tuning notes
+
+How KEF Now measures a room and fits KEF's EQ to a target, and why. The method and most
+of the pitfalls come from the research in the `rew-kef` repository (April 2026),
+which planned a separate web app around Room EQ Wizard and has no code. What changed since is at
+the end. Values that are still guesses are in
+[`assumptions.json`](../apps/omarchy/fvoska.kef-now/assumptions.json); testing them is
+in [`eq-test-guide.md`](eq-test-guide.md).
+
+## The idea
+
+KEF's EQ is a handful of coarse controls, so it cannot follow a room correction
+curve. But there are few combinations, and what each control does *in this
+room* can be measured. So: sweep neutral, sweep each setting on its own, add up the
+effects to predict any combination, take the one nearest the target, and sweep that one to
+see whether it is true.
+
+## Choices
+
+- **Measure the settings, do not model them.** KEF does not publish its
+  filters. "Treble trim is a shelf" is a guess; the sweep is not.
+- **The verify sweep is not optional.** Adding up effects assumes they are independent.
+  Desk mode, wall mode and bass extension all work on the bass, the subwoofer sums with the
+  speakers in the air, and the bass limiter can act at higher levels.
+- **The best measured result wins,** not the best predicted one. That includes the EQ
+  the user had.
+- **Average power, not dB.** The mean of dB values treats a deep dip in one channel as if
+  half the sound were gone.
+- **Do not smooth before fitting.** The curves are smoothed for the eye only.
+- **Dips are capped.** A dip is mostly the room cancelling the speaker. EQ pushes more
+  power into it and gains nothing, so it must not steer the fit. Moving the speaker or the seat helps.
+- **The level is free.** Only the shape counts, else the fit would "correct" loudness.
+
+## Pitfalls
+
+- **The mic's two files.** The UMIK-1 has one for pointing at the speaker (0°) and one for pointing
+  at the ceiling (`_90deg`). The owner's differ by 6 dB at 20 kHz. The wrong one
+  looks like a treble problem of the room.
+- **48 kHz only.** The UMIK-1 does no other rate.
+- **Window length.** A window of T seconds shows nothing finer than 1/T Hz. 500 ms
+  resolves 2 Hz, enough for bass modes; 50 ms would blur them.
+- **Sweep level.** Too quiet drowns in the background, too loud wakes the limiter and the
+  neighbours. The level is worked out from a first quiet sweep.
+- **The volume is part of the measurement.** Changing it between two sweeps looks like an
+  EQ effect, so a run stops when it changes.
+- **Firmware updates** can change the speaker's undocumented API without notice.
+  `kef-now-measure check` is the first thing to run after one.
+- **The EQ may be kept per input** on newer firmware. Calibrate on the input you listen to.
+
+## Later
+
+- **Several listening positions.** Measure in each, then choose: the best result at the main
+  seat, or the most even one across all. A measurement is already stored as a list of
+  positions, and the fit (`core/tune/fit.js`) takes that list with a weight per position:
+  all the weight on the main seat, or the same for each. What is missing is the flow for
+  moving the mic, and the choice in the window.
+- **Subwoofer crossover, level and polarity.** Their best values depend on each other
+  and on the seat; it wants sweeps of the sub and the speakers alone and together.
+- **macOS.** The core has no QML in it and runs in any JavaScript engine; the helper needs
+  another way to play and record than PipeWire.
+
+## What changed from the rew-kef plan
+
+| Plan | Now | Why |
+|---|---|---|
+| A Python web app | A window of KEF Now | One app for the speaker |
+| REW sweeps and handles the mic file | KEF Now does both | Nothing else to run; REW needs its paid Pro upgrade for sweeps started through its API (its help, read 2026-12-26) |
+| EQ protocol to be ported from kefctl (Perl) | From pykefcontrol 1.0.2 | It documents the whole EQ block since |
+| A wizard with checkpoints | One button, unattended | Asked for on 2026-12-26 |
+| PEQ export for the rest | Left out | Not asked for |
+| Two sweep levels for the bass, to catch the limiter | Left out | Start simple; compare two calibrations at different volumes first |

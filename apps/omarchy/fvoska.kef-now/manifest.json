@@ -4,7 +4,7 @@
   "name": "KEF Now",
   "version": "0.1.0",
   "author": "fvoska",
-  "description": "Now playing, transport, volume, power and inputs for a KEF LSX II / LS50 Wireless II / LS60 over its local HTTP API.",
+  "description": "Now playing, transport, volume, power, inputs, EQ and room calibration for a KEF LSX II / LS50 Wireless II / LS60 over its local HTTP API.",
   "kinds": ["service", "bar-widget"],
   "keepLoaded": true,
   "entryPoints": {
