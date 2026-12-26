@@ -75,17 +75,23 @@ two in step). A limit switched off comes back at its last value while the Settin
 The EQ window (E in the card, its button, or `omarchy-shell fvoska.kef-now eq`) has
 the speaker's EQ controls, calibration and profiles, and a chart of the room.
 
-- **Controls:** desk and wall mode, treble, bass extension, phase correction, balance and
-  the subwoofer settings. Changes apply at once. Changes made in KEF Connect show within 3 s.
+- **Controls:** desk and wall mode, treble, bass extension, phase correction, balance and the
+  subwoofer: how many, KEF's presets for its own subs, crossover, level and polarity. Each says what it is for and, once
+  measured, what it does in your room. Changes apply at once. Changes made in KEF Connect show within 3 s.
   "Undo changes" goes back to the EQ from when the window opened.
-- **Calibrate:** one button, then leave the room. It wakes the speaker if needed, finds a good
-  level with quiet sweeps, counts down, sweeps each KEF setting left and right, picks the combination
-  nearest the target, checks it with another sweep, keeps what *measured* best (which can
+- **Calibrate:** one button, then leave the room, or watch the curve grow as the mic hears each sweep. It wakes the
+  speaker if needed, finds a good level with quiet sweeps, counts down, sweeps each KEF setting left and
+  right, picks the combination nearest the target, checks it with another sweep, keeps what *measured* best (which can
   be the EQ you had), saves it as a profile and sends a notification. About 5 minutes.
   A noisy sweep is done again. Stop, an error or a closed window puts your EQ back.
-- **Measure once:** sweeps the EQ as it is and changes nothing.
-- **Chart:** before, predicted and measured against the target. The prediction follows the
-  controls. "Each setting" shows what every setting does in this room.
+- **Subwoofer:** any brand. With "Calibrate the subwoofer too" it also finds the crossover, the
+  sub's level and its polarity (3 minutes more). On the sub itself: low-pass at the highest frequency or off, polarity
+  normal, volume in the middle.
+- **Measure once:** sweeps the EQ as it is and changes nothing. After it, moving a control already shows a rough
+  prediction.
+- **The room** (chart): before, predicted and measured against the target. The prediction follows the controls.
+- **Each setting:** what every setting typically does, and what it does here.
+- **All sweeps:** every EQ that was swept, the closest to the target first. Click one to see it.
 - **Profiles:** `~/.config/kef-now/eq-profiles.json`.
 
 It needs a measuring mic with its calibration file (made for the UMIK-1), the PC connected to

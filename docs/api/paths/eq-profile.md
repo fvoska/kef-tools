@@ -28,9 +28,17 @@ Older firmware has `kef:eqProfile` (type `kefEqProfile`) with the settings under
 | `highPassMode`, `highPassModeFreq` | on/off; 50 … 120 Hz |
 | `subwooferGain` | -10 … 10 dB |
 | `subwooferPolarity` | `normal`, `inverted` |
+| `subwooferCount` | 0, 1, 2 |
+| `subwooferPreset` | `custom`, `other`, `kc62`, `kf92`, `kube8b`, `kube10b`, `kube12b`, `kube15mie`, `t2` |
+| `isKW1`, `subEnableStereo` | on/off: KEF's wireless sub adapter; two subs, one per side |
 
-Also there: `profileName`, `profileId`, `isExpertMode`, `subEnableStereo`, `audioPolarity`,
-`isKW1`, `subwooferCount`, `subwooferPreset`, `soundProfile`, `wallMounted`.
+Also there: `profileName`, `profileId`, `isExpertMode`, `audioPolarity`, `soundProfile`, `wallMounted`.
+
+A preset is only a name to the speaker: KEF Connect writes the crossover and level that belong to it along with it. The numbers
+per speaker are in `apps/omarchy/fvoska.kef-now/core/eq/sub-presets.js`.
+
+KEF's LSX II manual gives smaller ranges than pykefcontrol: -6 to 0 dB for desk and wall mode, -2 to 2 dB for
+treble.
 
 ## Writing
 

@@ -47,6 +47,34 @@ see whether it is true.
   `kef-now-measure check` is the first thing to run after one.
 - **The EQ may be kept per input** on newer firmware. Calibrate on the input you listen to.
 
+## The subwoofer
+
+The speakers and the sub meet in the air as waves. Around the crossover both play, and whether they help or
+cancel each other depends on their phase, which depends on where they stand. So the effect of
+"+3 dB on the sub" is not a fixed curve, and guessing crossovers by ear is hard.
+
+Three sweeps at one crossover are enough, with loudness alone and no timing: with the speakers M and the sub S,
+normal gives |M+S|², inverted |M−S|², and the sub louder by g |M+gS|². Half the sum of the first two is
+|M|²+|S|², half their difference is the part they share, and the third tells |M|² from |S|². Then
+the response for any sub level and either polarity can be worked out. Each crossover has filters of its own, so
+each one needs its three sweeps.
+
+On a sub that is not KEF's, its own knobs come first: low-pass at the highest frequency or off (else two crossovers
+work on top of each other), polarity normal, volume in the middle. KEF Now then uses KEF's
+level (−10 … 10 dB) and says how far to turn the sub's knob when that does not reach.
+
+## Linux
+
+ALSA is the driver, PipeWire the sound server on top of it that every app uses, also on Omarchy (`wpctl status`).
+Sweeping through PipeWire keeps other apps working, and is flat within 0.2 dB
+(`tests/measure-loopback.sh`). What to know:
+
+- New outputs often start at 40% volume, which is 24 dB down. KEF Now copes, but 100% leaves more room.
+- EasyEffects takes every stream it can. Sweeps are pinned to the KEF output and do not go through it, but your
+  *music* does: turn it off for the KEF, or its EQ comes on top of the calibrated one.
+- An output sleeps after some seconds, so every sweep starts with a moment of near silence.
+- The KEF can be there twice, by cable and over AirPlay. Only the first is picked by itself.
+
 ## Later
 
 - **Several listening positions.** Measure in each, then choose: the best result at the main
@@ -54,8 +82,7 @@ see whether it is true.
   positions, and the fit (`core/tune/fit.js`) takes that list with a weight per position:
   all the weight on the main seat, or the same for each. What is missing is the flow for
   moving the mic, and the choice in the window.
-- **Subwoofer crossover, level and polarity.** Their best values depend on each other
-  and on the seat; it wants sweeps of the sub and the speakers alone and together.
+- **More subwoofer crossovers** around the best one, and two subs set apart.
 - **macOS.** The core has no QML in it and runs in any JavaScript engine; the helper needs
   another way to play and record than PipeWire.
 
@@ -66,6 +93,7 @@ see whether it is true.
 | A Python web app | A window of KEF Now | One app for the speaker |
 | REW sweeps and handles the mic file | KEF Now does both | Nothing else to run; REW needs its paid Pro upgrade for sweeps started through its API (its help, read 2026-12-26) |
 | EQ protocol to be ported from kefctl (Perl) | From pykefcontrol 1.0.2 | It documents the whole EQ block since |
+| Sub: compare speakers alone, sub alone, both; find the phase null by hand | Three sweeps per crossover, the rest worked out | Runs unattended, and needs no way to mute one of them |
 | A wizard with checkpoints | One button, unattended | Asked for on 2026-12-26 |
 | PEQ export for the rest | Left out | Not asked for |
 | Two sweep levels for the bass, to catch the limiter | Left out | Start simple; compare two calibrations at different volumes first |

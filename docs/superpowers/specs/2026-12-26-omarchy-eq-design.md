@@ -30,8 +30,6 @@ Wizard (REW). It has research and no code. What still applies moves to
 
 - Parametric EQ, or exporting PEQ filters for other players.
 - macOS (later). Several listening positions (later, see Tune). A moving mic.
-- Suggesting subwoofer crossover, level or polarity (later). The controls are
-  in the window, and the sub plays during sweeps.
 - Driving REW.
 
 ## Anti-goals
@@ -72,8 +70,10 @@ Where the parts run:
   `omarchy-shell fvoska.kef-now eq`. Three tabs on the left (Controls, Tune,
   Profiles), the chart on the right.
 - Controls: desk mode and its level, wall mode and its level, treble, bass
-  extension, phase correction, balance; subwoofer on/off, crossover, main
-  speakers' high-pass and its frequency, gain, polarity.
+  extension, phase correction, balance; number of subwoofers, KEF's presets for
+  its own subs, wireless adapter, crossover (sub and speakers), level, polarity.
+  Each says what it is for and, once measured, what it does in this room at the
+  level it is at.
 - A change shows at once and is written at once (coalesced while dragging).
   The speaker's EQ is one block, so a write reads the block, changes only the
   touched fields and sends the rest back as the speaker gave it.
@@ -127,6 +127,24 @@ and the neutral one; between measured levels it is interpolated; the effects of
 different settings add up. This independence is an assumption; the verify sweeps
 are what test it.
 
+**Subwoofer** (asked for on 2026-12-26; the user has a PreSonus Sub8, and any sub must
+work). With a sub set, calibration also finds the crossover, the sub's level and its
+polarity, before the other settings. A sub and the speakers add up as waves, so changes in dB do
+not add up; but three bass sweeps at one crossover (normal, inverted, louder) give the
+speakers' part, the sub's part and how they meet, and from those every level and both
+polarities. The first crossover is swept before the countdown: a sub that is off, or whose own knob is far
+from where KEF's level can reach, is said while the user is there. The sub's
+level then takes part in the fit with the other settings.
+
+**Watching it** (asked for on 2026-12-26). While a sweep plays, the curve is drawn from what the
+mic hears, with a moving head. What is done stays as faint lines, and a row of labels shows
+what is done, what is on and what comes, each with its distance to the target.
+
+**Looking at it afterwards.** Three pictures: the room (before, predicted, measured); each
+setting, with what it *typically* does as the default and what it does *here* over it; and all sweeps, a list
+of every swept EQ by its distance to the target, each of which can be drawn. Before a full calibration, typical
+effects give a rough prediction, named as such. A suggestion only uses measured ones.
+
 **Later: several listening positions.** The user will measure in several spots
 and choose between the best result at the main seat and the most even one across
 all of them. So a measurement is stored as a list of positions (one for now),
@@ -147,6 +165,14 @@ them live. `kef-now-measure check` tests what can be tested against the
 speaker and the mic and prints, for each, confirmed, wrong (with the line to
 put in the override file) or can't tell. Recordings are kept (newest sweeps
 only) so an analysis can be redone without sweeping again.
+
+### The Linux sound path
+
+Sweeps go through PipeWire, which holds the devices (ALSA under it is the driver layer).
+What that needs: streams pinned so that EasyEffects or a remembered volume cannot change them;
+a near-silent lead-in, as a sleeping output swallows the first moment; the volumes on
+the PC read with every sweep, as another app can change them; the same speaker over AirPlay never picked by
+itself; anything else that plays on the output named.
 
 ## Constraints
 

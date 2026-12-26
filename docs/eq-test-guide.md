@@ -29,7 +29,11 @@ omarchy restart shell
 ```
 
 Connect the UMIK-1 to the PC. Set the PC's volume for the KEF output to 100% (over
-USB that is the speaker's input gain) and the speaker to a normal listening volume.
+USB that is the speaker's input gain) and the speaker to a normal listening volume. Quit
+EasyEffects if you use it.
+
+For the PreSonus Sub8 (or any sub that is not KEF's): on the sub itself, turn the low-pass to its highest
+frequency, leave polarity normal and the volume in the middle.
 
 ## 1. Read only
 
@@ -59,6 +63,8 @@ Click the speaker icon, then press E.
 | Move the treble slider | You hear it, and KEF Connect shows it |
 | Change something in KEF Connect | The window follows within 3 seconds |
 | Switch every switch and choice once | Each one matches KEF Connect |
+| Set Number of subwoofers to One | The sub's controls appear, and KEF Connect shows a sub |
+| Choose a KEF sub as Subwoofer, then Own settings | The crossover and level change to what KEF Connect sets for that sub; with your own sub, keep Own settings |
 | Undo changes | Everything is as when the window opened |
 | Browse, for the mic file | A file dialog. If there is no Browse button, Qt's dialogs are missing (`sudo pacman -S qt6-declarative`); typing the path works |
 
@@ -89,11 +95,19 @@ agree within a dB or so from 40 Hz to 15 kHz; the level does not matter.
 ## 6. Calibrate
 
 Press **Calibrate** and stay until the countdown. Leave, and come back at the
-notification (about 5 minutes).
+notification (about 5 minutes, 8 with the sub). Or stay very quiet and watch: the curve grows with each
+sweep.
+
+First without the sub ("Calibrate the subwoofer too" off), then with it.
 
 - "Distance to the target" should be smaller than before.
 - "The prediction was … dB off" tells how well the model works here. Over 2 dB:
   add levels in `testLevels`.
+- **Each setting** shows what KEF's settings do in your room (solid) over what they typically do (dashed). If the
+  dashed ones are far off, the numbers in `typicalEffects` can be corrected with yours.
+- With the sub: the log has every crossover with its best level, polarity and error. If the best crossover is the first or last
+  one in frequency, add one beyond it in `subCrossovers`.
+- If it asks you to turn the sub's knob, does the number of dB fit? A second run tells.
 - Do it twice without touching anything. The two results should be nearly the same.
 - Try **Stop** halfway: your EQ must come back within a few seconds.
 - Try `omarchy restart shell` halfway: your EQ must come back once the shell is up.

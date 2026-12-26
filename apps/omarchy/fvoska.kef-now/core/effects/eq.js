@@ -57,7 +57,9 @@ function writeEq(ports, state, patch, scheduler) {
   var a = state.assumptions.values
   var tries = Math.max(1, Math.ceil(a.eqConfirmMs / CONFIRM_EVERY_MS))
   function confirm(left, seen) {
-    if (left === 0) return Rx.of({ ok: false, profile: seen, text: "the speaker did not take the change" })
+    if (left === 0) {
+      return Rx.of({ ok: false, profile: seen, text: "the speaker did not take " + (seen ? Object.keys(profile.diff(seen.values, patch)).join(", ") : "the change") })
+    }
     return Rx.timer(CONFIRM_EVERY_MS, scheduler).pipe(
       Rx.mergeMap(function () { return readEq(ports, state) }),
       Rx.mergeMap(function (r) {

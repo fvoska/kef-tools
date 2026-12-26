@@ -89,6 +89,7 @@ test("a write the speaker takes but never applies is a failure", () => {
   t.wait(4000)
   assert.equal(t.row("treble").value, 0)
   assert.equal(t.view().problem, true)
+  assert.deepEqual(t.view().statusText.args, ["the speaker did not take trebleAmount"])
 })
 
 test("the older format is found and written with list positions", () => {
