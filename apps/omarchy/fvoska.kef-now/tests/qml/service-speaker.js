@@ -25,7 +25,11 @@ http.createServer((req, res) => {
     if (url.pathname === "/answer") { const { id, text: body } = JSON.parse(text); answers.get(id)(body); answers.delete(id); return send(200, "{}") }
     if (url.pathname === "/api/event/modifyQueue") return send(200, '"{q}"')
     if (url.pathname === "/api/event/pollQueue") return setTimeout(() => send(200, []), 3000)
-    if (url.pathname === "/api/setData") {
+    // As firmware 2.2.91: a change of the EQ is taken only signed, which the
+    // test's stand-in for bin/kef-now-send says with /signed.
+    if (url.pathname === "/api/setData") return send(401, { error: { message: "Forbidden", title: "Error", name: "error" } })
+    if (url.pathname === "/signed") {
+      text = JSON.parse(text).body
       last = text
       const value = JSON.parse(text).value
       setTimeout(() => { eq = value.kefEqProfileV2 }, 70)

@@ -9930,7 +9930,7 @@ var last3;
         eqPathV2: {
           value: "kef:eqProfile/v2",
           what: "Where the speaker keeps its EQ, with values in dB and Hz.",
-          unsure: "Known from pykefcontrol 1.0.2, tested by its author on an LS50 Wireless II only.",
+          unsure: "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. Other models: from pykefcontrol 1.0.2.",
           tell: "check says the EQ was read. If neither EQ path answers, find the right one with docs/capture/capture-workflow.md."
         },
         eqPathV1: {
@@ -9942,7 +9942,7 @@ var last3;
         eqRangesPath: {
           value: "kef:dsp/editValue",
           what: "Where the speaker lists the lowest and highest value of each EQ control.",
-          unsure: "Not tried on the LSX II LT. Without it, eqRanges below is used.",
+          unsure: "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. Without it, eqRanges below is used.",
           tell: "check prints the ranges the speaker gave."
         },
         eqRanges: {
@@ -9951,12 +9951,12 @@ var last3;
             wallModeSetting: [-10, 0, 0.5],
             trebleAmount: [-3, 3, 0.25],
             balance: [-30, 30, 1],
-            highPassModeFreq: [50, 120, 5],
-            subOutLPFreq: [40, 250, 5],
+            highPassModeFreq: [50, 120, 2.5],
+            subOutLPFreq: [40, 250, 2.5],
             subwooferGain: [-10, 10, 1]
           },
           what: "Lowest, highest and step of each EQ control, when the speaker does not say.",
-          unsure: "From pykefcontrol. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
+          unsure: "As an LSX II LT lists them, firmware 2.2.91, 2026-12-26. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
           tell: "Compare with KEF Connect's Expert mode. A value the speaker refuses shows an error and jumps back."
         },
         eqDecimalFields: {
@@ -9970,6 +9970,18 @@ var last3;
           what: "Extra EQ fields sent as null when the speaker did not report them.",
           unsure: "KEF Connect sends subwooferOutHotfix and isCalibrated this way.",
           tell: 'If every EQ change is refused, try ["subwooferOutHotfix", "isCalibrated"].'
+        },
+        signUser: {
+          value: "7f3c2a91-4d0b-4f65-9b3a-8e2f1c6d4a13",
+          what: "The name KEF Now gives the speaker when it has to sign its changes (firmware that refuses plain ones).",
+          unsure: "The one KEF Connect uses for everyone without a KEF account, from pykefcontrol. The speaker takes any name.",
+          tell: "If check says signed changes are still refused, try a name of your own (letters, digits and dashes)."
+        },
+        signPort: {
+          value: 4430,
+          what: "The port where the speaker takes signed changes (HTTPS).",
+          unsure: "From pykefcontrol.",
+          tell: "check says there is no secure connection."
         },
         eqPollSeconds: {
           value: 3,
@@ -13335,7 +13347,7 @@ var out;
   // core/speaker-http.js
   require_speaker_http = __commonJS({
     "core/speaker-http.js"(exports, module) {
-var Rx, TIMEOUT_MS, MAX_REPLY, NO_ANSWER;
+var Rx, TIMEOUT_MS, MAX_REPLY, NO_ANSWER, shells;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -13345,15 +13357,85 @@ var Rx, TIMEOUT_MS, MAX_REPLY, NO_ANSWER;
       function reason(res) {
         return res.status ? "HTTP " + res.status : "no answer";
       }
+      shells = /* @__PURE__ */ new WeakMap();
+      function memory(ports) {
+var m;
+
+        m = shells.get(ports);
+        if (!m) {
+          m = { signed: {}, known: {} };
+          shells.set(ports, m);
+        }
+        return m;
+      }
+      function nodeOf(text) {
+var m;
+
+        m = /^\{\s*"path":\s*"([^"]*)"/.exec(text);
+        return m ? m[1] : "";
+      }
+      function signed(ports, host, path, text) {
+var m, ask;
+
+        m = memory(ports);
+        ask = JSON.stringify({ host, target: path, body: text, register: !m.known[host] });
+        return Rx.defer(function() {
+          return ports.run(["python3", "-I", ports.paths.sendHelper], { stdin: ask });
+        }).pipe(
+          Rx.take(1),
+          Rx.defaultIfEmpty({ code: -1, stdout: "" }),
+          Rx.catchError(function() {
+            return Rx.of({ code: -1, stdout: "" });
+          }),
+          Rx.map(function(r) {
+var a, said, json;
+
+            a = null;
+            try {
+              a = JSON.parse(r.stdout);
+            } catch (e) {
+              a = null;
+            }
+            if (!a || typeof a !== "object") return Object.assign({ helper: false }, NO_ANSWER);
+            m.known[host] = !!a.registered || !!a.ok && !!m.known[host];
+            said = String(a.text || "");
+            json = null;
+            try {
+              json = JSON.parse(said);
+            } catch (e) {
+              json = null;
+            }
+            return { ok: !!a.ok, status: Number(a.status) || 0, json, text: said, helper: true };
+          })
+        );
+      }
+      function change(ports, host, path, text, plain) {
+var m, key;
+
+        m = memory(ports);
+        key = host + " " + path + " " + nodeOf(text);
+        function sign(first2) {
+          return signed(ports, host, path, text).pipe(Rx.map(function(res) {
+            if (res.status) m.signed[key] = true;
+            else delete m.signed[key];
+            if (res.status || !first2) return res;
+            return Object.assign({}, first2, { text: res.helper ? res.text : first2.text });
+          }));
+        }
+        if (m.signed[key]) return sign(null);
+        return plain.pipe(Rx.mergeMap(function(res) {
+          return res.status === 401 ? sign(res) : Rx.of(res);
+        }));
+      }
       function request(ports, host, method, path, body) {
-var req;
+var req, plain;
 
         req = { method, url: "http://" + host + ":80" + path, timeoutMs: TIMEOUT_MS, maxBytes: MAX_REPLY };
         if (body !== void 0) {
           req.headers = { "Content-Type": "application/json" };
           req.body = typeof body === "string" ? body : JSON.stringify(body);
         }
-        return Rx.defer(function() {
+        plain = Rx.defer(function() {
           return ports.http(req);
         }).pipe(
           Rx.take(1),
@@ -13362,6 +13444,10 @@ var req;
             return Rx.of({ ok: false, status: 0, json: null, text: String(err) });
           })
         );
+        if (method !== "POST") return plain;
+        return Rx.defer(function() {
+          return change(ports, host, path, req.body, plain);
+        });
       }
       function getData(ports, host, path) {
         return request(ports, host, "GET", "/api/getData?path=" + encodeURIComponent(path) + "&roles=value");

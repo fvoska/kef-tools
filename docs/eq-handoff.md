@@ -13,8 +13,13 @@ owner's PC). Branch `claude/busy-euler-3sp2hy`.
 
 ## The one thing to know
 
-**None of it has met the real speaker, mic, subwoofer or an Omarchy desktop.** It was built in a cloud container. Start with
-`kef-now check`: it changes nothing and makes no sound.
+It was built in a cloud container. On the owner's PC so far (2026-12-26, LSX II LT, firmware 2.2.91):
+
+- `kef-now check` passes: the EQ is read in the assumed format, the speaker lists its ranges, and the mic and the output are found by name.
+- `kef-now check --write` was refused (HTTP 401). Signed changes (`bin/kef-now-send`) were built for that, and **not tried on the speaker yet**.
+- The EQ window opens and scrolls. The wheel moved the sliders; fixed.
+
+**No sweep and no calibration has run on the real speaker, mic and subwoofer.**
 
 | | How it was tested |
 |---|---|
@@ -25,14 +30,15 @@ owner's PC). Branch `claude/busy-euler-3sp2hy`.
 | `Service.qml`, the windows, `kef-now` | Real files in Qt 6.4's engine, with stand-ins for the shell's modules (`tests/qml`) |
 | KEF's sub presets | Every combination compared with pykefcontrol's own code: the same |
 
-Not tested at all: the speaker's answers to EQ reads and writes, Quickshell itself (its `Process`, `FileView`, IPC), the look with the shell's
+Not tested at all: a signed change on the real speaker, Quickshell itself (its `Process`, `FileView`, IPC), the look with the shell's
 real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `systemd-inhibit`, the file dialog.
 
 ## Most likely to need a fix
 
-1. **How the speaker takes EQ writes.** The format is from pykefcontrol 1.0.2, tried by its author on an LS50 Wireless II only.
-2. **Writes over plain HTTP.** pykefcontrol says recent firmware refuses them (401) and wants signed HTTPS. On 2.1.86 the volume and
-   input take them; the EQ is unknown. If it is refused, signed writes have to be built (see the guide).
+1. **Signed EQ writes.** Built after pykefcontrol 1.0.2, tried by its author on an LS50 Wireless II only. The signatures are the same as its
+   own, and a test server checks them, but KEF's firmware has the last word.
+2. **What else 2.2.91 refuses.** Any change that gets a 401 is signed, whatever it is. If all of them are, each volume step starts a process
+   (about 50 ms, and the secure connection): then a helper that stays on would be better.
 3. **The shell's components.** Their properties were taken from how `SettingsWindow.qml` uses them.
 4. **Device names, the wake-up time of the USB input, sub crossovers**: all in `assumptions.json`.
 
@@ -89,6 +95,7 @@ Qt and the shell:
 
 KEF:
 
+- Firmware 2.2.91 refuses unsigned EQ writes (401) but answers reads. The shell cannot accept KEF's certificate, hence `bin/kef-now-send`.
 - KEF's LSX II manual gives −6 to 0 dB for desk and wall mode and ±2 dB for treble; pykefcontrol, from KEF's app, −10 to 0 and ±3. The speaker's
   own list is used when it gives one, test levels are scaled to fit, and a level it refuses is skipped.
 - The LSX manual says 170 Hz ± 1 octave for desk mode and about 300 Hz and below for wall mode. The other typical curves are guesses.

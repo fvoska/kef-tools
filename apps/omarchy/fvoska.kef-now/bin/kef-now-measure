@@ -29,6 +29,8 @@ pw-link and pw-dump, and NumPy (Arch: python-numpy) for sweep and analyze.
 """
 
 import argparse
+import importlib.machinery
+import importlib.util
 import json
 import math
 import os
@@ -797,11 +799,37 @@ def analyze_file(path, a, calibration=None):
 # ------------------------------------------------------------ check
 
 
+def signing():
+    """bin/kef-now-send, for speakers that want signed changes."""
+    sys.dont_write_bytecode = True  # no __pycache__ in the plugin folder
+    loader = importlib.machinery.SourceFileLoader("kef_now_send", os.path.join(HERE, "kef-now-send"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("kef_now_send", loader))
+    loader.exec_module(module)
+    return module
+
+
 class Speaker:
     """Just enough of the speaker's API for `check`."""
 
     def __init__(self, host, a):
-        self.base, self.a = f"http://{host}", a
+        self.host, self.base, self.a = host, f"http://{host}", a
+        self.signs = False      # a plain change was refused, a signed one was not
+        self.known = False      # the speaker knows our name
+
+    def change(self, target, body):
+        """A change, signed when the speaker wants that -> (status, JSON or text)"""
+        status, said = (401, "") if self.signs else self.call(target, body)
+        if status != 401:
+            return status, said
+        got = signing().answer({"host": self.host, "target": target, "body": body, "register": not self.known})
+        self.known = self.known or got["registered"]
+        if not got["status"]:
+            return 401, f"refused without a signature, and {got['text']}"
+        self.signs = got["ok"]
+        try:
+            return got["status"], json.loads(got["text"])
+        except ValueError:
+            return got["status"], got["text"]
 
     def call(self, target, body=None):
         """-> (status, JSON or text). Status 0: no answer."""
@@ -851,7 +879,7 @@ class Speaker:
             if isinstance(fields.get(n), int) and not isinstance(fields[n], bool):
                 fields[n] = float(fields[n])
         body = {"path": path, "roles": "value", "value": {"type": envelope["type"], envelope["type"]: fields}}
-        return self.call("/api/setData", json.dumps(body))
+        return self.change("/api/setData", json.dumps(body))
 
     def wait_for(self, path, wanted, seconds):
         """How long until the EQ has `wanted`: -> (ms or None, envelope)"""
@@ -926,10 +954,16 @@ def check_write(speaker, path, envelope, a, rep):
     limit = max(a["eqConfirmMs"] / 1000, 5)
     tries = [(None, None), ([], None), (None, ["subwooferOutHotfix", "isCalibrated"])]
     for i, (decimals, nulls) in enumerate(tries):
+        plain = not speaker.signs
         status, answer = speaker.write_eq(path, changed, decimals, nulls)
+        if plain and speaker.signs:
+            rep.good("this firmware takes only signed changes; KEF Now signs them (signUser, signPort)")
         ms, now = speaker.wait_for(path, {"trebleAmount": value}, limit) if status == 200 else (None, None)
         if ms is None:
-            rep.note(f"try {i + 1}: HTTP {status}, {json.dumps(answer)[:200]}" + (", but nothing changed" if status == 200 else ""))
+            said = answer if isinstance(answer, str) else json.dumps(answer)
+            rep.note(f"try {i + 1}: HTTP {status}, {said[:300]}" + (", but nothing changed" if status == 200 else ""))
+            if status == 401:
+                break
             continue
         after = now[kind]
         fix = {}
@@ -958,8 +992,7 @@ def check_write(speaker, path, envelope, a, rep):
             rep.good("the treble is back as it was")
         return ms is not None
     if status == 401:
-        rep.wrong("the speaker refuses changes without a login (HTTP 401): newer firmware wants signed requests, "
-                  "which KEF Now does not send yet")
+        rep.wrong("the speaker refuses changes (HTTP 401), signed ones too: see signUser and signPort in assumptions.json")
     else:
         rep.wrong("the speaker does not take EQ changes")
     return False

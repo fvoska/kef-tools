@@ -1,10 +1,12 @@
 // The EQ: reading, writing the whole block safely, and what the window shows.
 const test = require("node:test")
 const assert = require("node:assert/strict")
+const Rx = require("rxjs")
 const { E } = require("../../core/events.js")
 const { createStore } = require("../../core/store.js")
 const { speakerEffect } = require("../../core/effects/speaker.js")
 const { eqEffect } = require("../../core/effects/eq.js")
+const { writesEffect } = require("../../core/effects/writes.js")
 const sel = require("../../core/selectors.js")
 const { fakePorts } = require("../helpers/ports.js")
 const { fakeSpeaker } = require("../helpers/fake-speaker.js")
@@ -76,11 +78,11 @@ test("dragging sends few writes and ends on the last value", () => {
 })
 
 test("a refused write says so and shows the speaker's value again", () => {
-  const t = opened({ refuse: 401 })
+  const t = opened({ refuse: 500 })
   t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
   t.wait(1000)
   assert.equal(t.row("treble").value, 0)
-  assert.deepEqual(t.view().statusText, { key: "eq.writeFailed", args: ["HTTP 401 no"] })
+  assert.deepEqual(t.view().statusText, { key: "eq.writeFailed", args: ["HTTP 500 no"] })
 })
 
 test("a write the speaker takes but never applies is a failure", () => {
@@ -140,4 +142,83 @@ test("the user's assumptions apply while running", () => {
   t.send(E.UI_EQ_OPEN)
   t.wait(200)
   assert.equal(t.view().ready, false)
+})
+
+// ------------------------------------------------- firmware that wants signed changes
+
+const withHelper = (options) => {
+  const { scheduler, wait } = clock()
+  const speaker = fakeSpeaker(scheduler, options)
+  const ports = fakePorts({ now: () => scheduler.now(), http: speaker.http, run: (argv, opts) => speaker.send(opts) })
+  const store = createStore(ports, { scheduler, effects: [speakerEffect, eqEffect, writesEffect] })
+  const send = (type, payload) => store.dispatch(Object.assign({ type }, payload))
+  send(E.SETTINGS_READ, { text: JSON.stringify({ host: "kef.local" }) })
+  send(E.UI_EQ_OPEN)
+  wait(500)
+  return { speaker, ports, send, wait, state: () => store.getState(), view: () => sel.views(store.getState(), {}).eq }
+}
+const plainWrites = (t) => t.ports.callsTo("http").filter((c) => c.args[0].method === "POST" && /setData/.test(c.args[0].url)).length
+
+test("a change that is refused with 401 goes signed, and the next one at once", () => {
+  const t = withHelper({ signed: "eq" })
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  t.wait(1500)
+  assert.equal(t.speaker.eq.trebleAmount, 2)
+  assert.equal(t.view().problem, false)
+  assert.equal(plainWrites(t), 1)
+  t.send(E.UI_EQ_SET, { values: { deskMode: true } })
+  t.wait(1500)
+  assert.deepEqual([t.speaker.eq.trebleAmount, t.speaker.eq.deskMode], [2, true])
+  assert.equal(plainWrites(t), 1)
+  // It names itself once, and sends the EQ as the plain way does.
+  assert.deepEqual(t.speaker.signedBodies.map((b) => b.register), [true, false])
+  assert.match(t.speaker.signedBodies[0].body, /^\{"path":"kef:eqProfile\/v2","roles":"value".*"trebleAmount":2\.0/)
+  assert.deepEqual(t.ports.callsTo("run")[0].args[0], ["python3", "-I", "/plugin/bin/kef-now-send"])
+})
+
+test("what the speaker still takes the plain way is not signed", () => {
+  const t = withHelper({ signed: "eq" })
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  t.wait(1500)
+  t.send(E.UI_VOLUME_SET, { value: 22 })
+  t.wait(500)
+  assert.equal(t.speaker.volume, 22)
+  assert.equal(t.speaker.signedBodies.length, 1)
+})
+
+test("a speaker that refuses every plain change: it connects, and the volume works", () => {
+  const t = withHelper({ signed: "all" })
+  assert.equal(t.state().speaker.connection, "connected")
+  t.send(E.UI_VOLUME_SET, { value: 22 })
+  t.wait(1000)
+  assert.equal(t.speaker.volume, 22)
+  assert.equal(t.state().speaker.volume, 22)
+})
+
+test("refused signed too, or no secure connection: it says why, and tries the plain way again", () => {
+  const no = withHelper({ signed: "eq", signedAnswer: { ok: false, status: 401, text: "signed, and still refused" } })
+  no.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  no.wait(1500)
+  assert.deepEqual(no.view().statusText, { key: "eq.writeFailed", args: ["HTTP 401 signed, and still refused"] })
+  const t = withHelper({ signed: "eq", signedAnswer: { ok: false, status: 0, text: "no secure connection to 1.2.3.4:4430" } })
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  t.wait(1500)
+  assert.deepEqual(t.view().statusText.args, ["HTTP 401 no secure connection to 1.2.3.4:4430"])
+  t.speaker.signed = ""
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 1 } })
+  t.wait(1500)
+  assert.equal(t.speaker.eq.trebleAmount, 1)
+})
+
+test("without the helper (no Python) the refusal itself shows", () => {
+  const { scheduler, wait } = clock()
+  const speaker = fakeSpeaker(scheduler, { signed: "eq" })
+  const http = require("../../core/speaker-http.js")
+  for (const run of [() => Rx.of({ code: -1, stdout: "" }), () => { throw new Error("no process") }, () => Rx.EMPTY, () => Rx.of({ code: 0, stdout: "null" })]) {
+    let got = null
+    http.setData(fakePorts({ http: speaker.http, run }), "kef.local", "kef:eqProfile/v2", "value", {}).subscribe((r) => { got = r })
+    wait(1000)
+    assert.equal(got.status, 401)
+    assert.match(got.text, /Forbidden/)
+  }
 })

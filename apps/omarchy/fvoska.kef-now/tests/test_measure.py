@@ -8,6 +8,7 @@ import io
 import json
 import math
 import os
+import sys
 import tempfile
 import threading
 import unittest
@@ -16,6 +17,9 @@ from unittest import mock
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import signed_speaker  # noqa: E402
+
 _path = os.path.join(HERE, "..", "bin", "kef-now-measure")
 _loader = importlib.machinery.SourceFileLoader("kef_now_measure", _path)
 _spec = importlib.util.spec_from_loader("kef_now_measure", _loader)
@@ -344,6 +348,7 @@ class FakeSpeaker(http.server.BaseHTTPRequestHandler):
     """Takes an EQ write at once and applies it. refuse: decimals it wants."""
     eq = {}
     want_nulls = False
+    plain_status = 0  # what a plain change gets, if not taken
     writes = []
 
     def log_message(self, *args):
@@ -369,6 +374,8 @@ class FakeSpeaker(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         fields = body["value"]["kefEqProfileV2"]
+        if FakeSpeaker.plain_status:
+            return self.send(FakeSpeaker.plain_status, {"error": {"message": "Forbidden", "title": "Error", "name": "error"}})
         if FakeSpeaker.want_nulls and "isCalibrated" not in fields:
             return self.send(400, "bad")
         FakeSpeaker.writes.append(fields)
@@ -427,6 +434,30 @@ class Check(unittest.TestCase):
         self.assertIn("your EQ is back", text)
         self.assertEqual(FakeSpeaker.eq["trebleAmount"], 0.5)
         self.assertEqual(FakeSpeaker.eq["deskMode"], True)
+
+    def test_a_speaker_that_wants_signed_changes(self):
+        FakeSpeaker.plain_status = 401
+        self.addCleanup(setattr, FakeSpeaker, "plain_status", 0)
+        with tempfile.TemporaryDirectory() as folder:
+            secure, ca = signed_speaker.start(folder)
+            self.addCleanup(secure.server_close)
+            self.addCleanup(secure.shutdown)
+            secure.apply = lambda ask: setattr(FakeSpeaker, "eq", ask["value"]["kefEqProfileV2"])
+            real = measure.signing()
+            who = (real.identity(os.devnull)[0], secure.server_port)
+            here = mock.Mock(answer=lambda ask: real.answer(dict(ask, host="127.0.0.1"), ca, who))
+            with mock.patch.object(measure, "signing", return_value=here):
+                code, text = self.run_check("--write")
+                self.assertEqual(code, 0, text)
+                self.assertIn("this firmware takes only signed changes; KEF Now signs them", text)
+                self.assertIn("the treble is back as it was", text)
+                self.assertEqual([json.loads(b)["value"]["kefEqProfileV2"]["trebleAmount"] for b in secure.took], [0.25, 0.5])
+                self.assertEqual(secure.log.count("webserver:addUser"), 1)
+                secure.refuse = True
+                code, text = self.run_check("--write")
+            self.assertEqual(code, 1)
+            self.assertIn("signed, and still refused", text)
+            self.assertIn("(HTTP 401), signed ones too", text)
 
     def test_no_answer(self):
         self.host = "127.0.0.1:9"

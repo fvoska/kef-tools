@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""KEF Now's signed requests: for speakers that refuse a plain change (HTTP 401).
+
+Newer KEF firmware (seen on an LSX II LT with 2.2.91) still answers reads over
+plain HTTP, but takes changes only over HTTPS (port 4430) and signed. The shell
+cannot accept KEF's own certificate, so this sends them: a JSON object on
+stdin, one JSON line back. It needs nothing but Python.
+
+  in   {"host": "192.168.1.20", "target": "/api/setData", "body": "{...}", "register": true}
+  out  {"ok": true, "status": 200, "text": "...", "registered": true}
+
+How it works, from pykefcontrol 1.0.2 (MIT, Robin Dupont), which took it from
+KEF Connect:
+- The client names itself to the speaker (webserver:addUser). The speaker takes
+  that from anyone, and "already exists" is as good. `register` does it first;
+  a 401 does it too, and tries again.
+- Each change carries an HMAC-SHA256 over the user, a random number, the time,
+  the address and the exact body, with a password that follows from the name.
+- The speaker's certificate is issued by KEF's own authority (below). Only that
+  one is trusted, and the certificate must be for the speaker's address.
+
+The name and the port are signUser and signPort in ../assumptions.json, or in
+~/.config/kef-now/assumptions.json. The name is the one KEF Connect uses for
+everyone without a KEF account, so the speaker usually knows it already.
+
+This shows the speaker that a client knows how to ask, no more: any program on
+the network can do the same, as with KEF Connect.
+"""
+
+import base64
+import hashlib
+import hmac
+import http.client
+import json
+import os
+import re
+import socket
+import ssl
+import sys
+import time
+
+# KEF's root certificate (C=HK, O=KEF, CN=KEF-CA), valid until 2045-04-11. SHA-256:
+# E5F2CEC79226CC3E3C882438747B4FBDAE893386BD40DA7F1C13FC7D7CB1E45B
+KEF_CA = """-----BEGIN CERTIFICATE-----
+MIIDiTCCAnGgAwIBAgIUPdcMVcifwg5uyfe947k0f9j84wswDQYJKoZIhvcNAQEL
+BQAwVDELMAkGA1UEBhMCSEsxEjAQBgNVBAgMCUhvbmcgS29uZzESMBAGA1UEBwwJ
+SG9uZyBLb25nMQwwCgYDVQQKDANLRUYxDzANBgNVBAMMBktFRi1DQTAeFw0yNTA0
+MTYxMTIxMjRaFw00NTA0MTExMTIxMjRaMFQxCzAJBgNVBAYTAkhLMRIwEAYDVQQI
+DAlIb25nIEtvbmcxEjAQBgNVBAcMCUhvbmcgS29uZzEMMAoGA1UECgwDS0VGMQ8w
+DQYDVQQDDAZLRUYtQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCv
+W6BZZo6/yXIKnW/MjfH98poFgqeU1LD2OuSotMJ7wK6Zs3gvrQwNxBhjLYyxnY8x
+TkWndjn2ZO9f4MNs+KfJKQAGs9bnBmOyR86iPIoGKQeVlbxvMqijR107Qm6/Nc5q
+NuzpwvVQP4Y8fHSLlLckUjwPQXJVDp8jXzC42Ksc1QdFXU5RB3WW4ZJ2/An6dlEQ
+X63e1YbroXf8PNCsJCtL8cTM4L4tOVGX7fkSbd1evIT5ov6Y64NW2Vfn8GoLMxtN
+voFI03SqnZtyQFse1e/qz4zEPg4st8R4mHLvAElVRgIXFoRr8GgghlpKs2dwgGPQ
+yaQp5GxyDxhE7OmCJeuhAgMBAAGjUzBRMB0GA1UdDgQWBBR04vp9Ece9c2/Ozmhc
+PtBNFZR7AjAfBgNVHSMEGDAWgBR04vp9Ece9c2/OzmhcPtBNFZR7AjAPBgNVHRMB
+Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQAl//C1SiRnENWzAY5tr2GxS9pS
+lf4HeizrJQ5jKB/8Vmk1dxJJsX0OGHAgOJC73mHppi2nxOkwf5q5sYZwPVMXD4os
+L0D4qzIB175CyGMaW2GqUkevlUdjjjA9CGZEinRrL1Qic97nGVUA8icqHmJVV2Dp
+syjh2wkNhoInk8acLeWzPGTNhoywLFNTXdPaxzjHFgqYFcf4p72QLb7u+3l17OS1
+gjd3nDle9sS+8jXgaPudOZg16DbgXUMF6R1oI+Gi2VueBjEz2zq598uSTX4VbEuN
+Ej0PUhU5xbB2eTeE+jqBlizhVwkeKyFAm5/7tXA3PH9xLY1rM7kJb7phrvir
+-----END CERTIFICATE-----
+"""
+HERE = os.path.dirname(os.path.realpath(__file__))
+OVERRIDE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"),
+                        "kef-now", "assumptions.json")
+MAX_REPLY = 512 * 1024
+CONNECT_S = 5
+# To an unknown user the speaker says no only after about 10 s.
+REPLY_S = 15
+
+
+def identity(override=OVERRIDE):
+    """-> (user, port)"""
+    with open(os.path.join(HERE, "..", "assumptions.json"), encoding="utf-8") as f:
+        shipped = json.load(f)
+    user, port = shipped["signUser"]["value"], shipped["signPort"]["value"]
+    try:
+        with open(override, encoding="utf-8") as f:
+            own = json.load(f)
+        if isinstance(own.get("signUser"), str) and own["signUser"]:
+            user = own["signUser"]
+        if type(own.get("signPort")) is int:
+            port = own["signPort"]
+    except (OSError, ValueError, AttributeError):
+        pass  # KEF Now's log and `kef-now check` name what is wrong in it
+    return user, port
+
+
+def password_of(user):
+    return hashlib.md5(f"yek_{user}_user".encode(), usedforsecurity=False).hexdigest()
+
+
+def b64(data):
+    return base64.b64encode(data).decode("ascii")
+
+
+def sign(user, url, body, nonce=None, at_ms=None):
+    """-> the Authorization header. url and body: exactly as they are sent."""
+    nonce = b64(os.urandom(6)) if nonce is None else nonce
+    at = str(int(time.time() * 1000) if at_ms is None else at_ms)
+    nonce64 = b64(nonce.encode())
+    key = hashlib.sha256((nonce + password_of(user)).encode()).digest()
+    message = f"{user}.{nonce64}.{at}.{url}.{body}"
+    return f"HMAC_SHA256 {b64(user.encode())}.{nonce64}.{at}.{b64(hmac.new(key, message.encode(), hashlib.sha256).digest())}"
+
+
+def trust(ca=KEF_CA):
+    # Not create_default_context: no public authority may vouch for a speaker.
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_verify_locations(cadata=ca)
+    return context
+
+
+def body_as_sent(body):
+    """KEF Connect says "role" where the plain API takes "roles"."""
+    return re.sub(r'^(\{\s*"path":\s*"[^"]*",\s*)"roles":', r'\1"role":', body, count=1)
+
+
+class Refused(Exception):
+    """No signed connection: the text says why."""
+
+
+class Signed:
+    """One secure connection to one speaker."""
+
+    def __init__(self, host, ca=KEF_CA, who=None):
+        user, port = who or identity()
+        # Its certificate is for an address, not a name.
+        try:
+            self.address = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4][0]
+        except OSError as e:
+            raise Refused(f"no address for {host}: {e}") from e
+        self.user, self.port = user, port
+        self.connection = http.client.HTTPSConnection(self.address, port, timeout=CONNECT_S, context=trust(ca))
+        self.registered = False
+
+    def post(self, target, body, signed=True):
+        """-> (status, text)"""
+        url = f"https://{self.address}:{self.port}{target}"
+        headers = {"Content-Type": "application/json; charset=utf-8"}
+        if signed:
+            headers["Authorization"] = sign(self.user, url, body)
+        try:
+            if self.connection.sock is None:
+                self.connection.connect()
+                self.connection.sock.settimeout(REPLY_S)
+            self.connection.request("POST", target, body.encode(), headers)
+            reply = self.connection.getresponse()
+            text = reply.read(MAX_REPLY).decode("utf-8", "replace")
+        except ssl.SSLCertVerificationError as e:
+            self.connection.close()
+            raise Refused(f"the speaker's certificate is not one KEF Now trusts: {e.verify_message}") from e
+        except (OSError, http.client.HTTPException) as e:
+            self.connection.close()
+            raise Refused(f"no secure connection to {self.address}:{self.port}: {e or type(e).__name__}") from e
+        if reply.will_close:
+            self.connection.close()
+        return reply.status, text
+
+    def register(self):
+        """-> (ok, what the speaker said)"""
+        value = {"name": self.user, "password": password_of(self.user), "title": ""}
+        body = json.dumps({"path": "webserver:addUser", "role": "activate", "value": value}, separators=(",", ":"))
+        status, text = self.post("/api/setData", body, signed=False)
+        self.registered = 200 <= status < 300 or "already exists" in text
+        return self.registered, f"HTTP {status} {text[:150]}"
+
+    def send(self, target, body, register=False):
+        """A signed change -> (status, text)"""
+        body = body_as_sent(body)
+        said = ""
+        if register:
+            _, said = self.register()
+        status, text = self.post(target, body)
+        if status == 401 and not (register and self.registered):
+            _, said = self.register()
+            status, text = self.post(target, body)
+        if status == 401:
+            text = f"signed, and still refused: {text[:150]} (registering: {said})"
+        return status, text
+
+    def close(self):
+        self.connection.close()
+
+
+def answer(ask, ca=KEF_CA, who=None):
+    try:
+        speaker = Signed(str(ask["host"]), ca, who)
+        try:
+            status, text = speaker.send(str(ask["target"]), str(ask["body"]), bool(ask.get("register")))
+        finally:
+            speaker.close()
+    except Refused as e:
+        return {"ok": False, "status": 0, "text": str(e), "registered": False}
+    except (KeyError, TypeError, ValueError) as e:
+        return {"ok": False, "status": 0, "text": f"bad request: {e!r}", "registered": False}
+    return {"ok": 200 <= status < 300, "status": status, "text": text, "registered": speaker.registered}
+
+
+def main():
+    if sys.stdin.isatty() or len(sys.argv) > 1:
+        print(__doc__.strip())
+        return 0
+    try:
+        ask = json.loads(sys.stdin.read(4 * 1024 * 1024))
+    except ValueError as e:
+        ask = {"host": None, "error": str(e)}
+    print(json.dumps(answer(ask if isinstance(ask, dict) else {})))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

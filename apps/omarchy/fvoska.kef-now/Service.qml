@@ -41,8 +41,9 @@ Item {
   // KEF_NOW_SECRET_SERVICE gives tests their own keyring entries.
   readonly property string secretService: Quickshell.env("KEF_NOW_SECRET_SERVICE") || "kef-now"
   readonly property string measureHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-measure")).replace(/^file:\/\//, ""))
+  readonly property string sendHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-send")).replace(/^file:\/\//, ""))
   readonly property var paths: ({ config: configDir, state: stateDir, cache: cacheDir, roonHelper: roonHelper,
-    measureHelper: measureHelper, logPath: logPath })
+    measureHelper: measureHelper, sendHelper: sendHelper, logPath: logPath })
 
   // ------------------------------------------------------------ views
 

@@ -26,6 +26,17 @@
 entries here when something the 2.x docs claim doesn't hold on 1.6 — or
 vice versa.)*
 
+### 2026-12-26 — EQ changes refused over plain HTTP
+
+**Observed:** `POST /api/setData` for `kef:eqProfile/v2` answers HTTP 401,
+`{"error": {"message": "Forbidden", "title": "Error", "name": "error"}}`. `GET /api/getData` and `/api/getRows` answer as before.
+**Where:** `kef-now check --write`, LSX II LT, firmware 2.2.91.
+**Mental model said:** On 2.1.86 the volume and the input take plain writes; the EQ had not been tried.
+**Possible cause (unverified):** pykefcontrol says that recent firmware takes only signed changes over HTTPS, see
+`docs/api/overview.md`. Not known: whether this came with 2.2.91, and whether it is so for every path.
+**Clean repro:** `kef-now check --write` with a KEF Now from before `bin/kef-now-send`.
+**Status:** open, until a signed change was taken.
+
 ---
 
 ## Response shape inconsistencies

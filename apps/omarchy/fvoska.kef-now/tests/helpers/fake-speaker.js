@@ -6,17 +6,29 @@ const Rx = require("rxjs")
 const ok = (json) => ({ ok: true, status: 200, json: json, text: JSON.stringify(json), dateMs: 0 })
 const fail = (status, text) => ({ ok: false, status: status, json: null, text: text || "" })
 
+// The fields and values are what an LSX II LT with firmware 2.2.91 gave on
+// 2026-12-26 (its profileId left out), but for the subwoofer and crossover
+// (it had one, at 80/80). `later` stands for a field nobody knows yet.
 const plainEq = () => ({
-  profileName: "", profileId: "", deskMode: false, deskModeSetting: -3, wallMode: false, wallModeSetting: -3,
-  trebleAmount: 0, bassExtension: "standard", phaseCorrection: true, balance: 0, highPassMode: true,
-  highPassModeFreq: 65, subOutLPFreq: 55, subwooferGain: 0, subwooferPolarity: "normal", subwooferOut: true, subwooferCount: 0,
-  subwooferPreset: "custom", later: 1
+  subOutLPFreq: 55, audioPolarity: "normal", wallMode: false, subwooferCount: 0, subwooferGain: 0, wallMounted: false,
+  highPassMode: true, isEqMode: false, wallModeSetting: -3, trebleAmount: 0, balance: 0, highPassModeFreq: 65,
+  subwooferPolarity: "normal", phaseCorrection: true, isExpertMode: true, wirelessSub: "none", profileName: "Expert",
+  dialogueMode: false, deskMode: false, profileId: "00000000-0000-0000-0000-000000000000", subEnableStereo: false,
+  subwooferOut: true, subwooferPreset: "custom", soundProfile: "default", deskModeSetting: -3, isKW1: false,
+  bassExtension: "standard", later: 1
 })
+// Its ranges, as /api/getRows gives them.
+const plainRows = () => Object.entries({
+  balance: [-30, 30, 1], deskModeSetting: [-10, 0, 0.5], wallModeSetting: [-10, 0, 0.5], trebleAmount: [-3, 3, 0.25],
+  highPassModeFreq: [50, 120, 2.5], subOutLPFreq: [40, 250, 2.5], subwooferGain: [-10, 10, 1], subwooferCount: [0, 2, 1]
+}).map(([name, r]) => ({ name: name, descriptor: { range: { min: r[0], max: r[1], step: r[2] } } }))
 
 // options: eq (fields), limits ({ field: [from, to] }: a value beyond is taken
-// as the nearest allowed), applyMs, replyMs, source, status, version (2 | 1 | 0: no EQ), refuse (HTTP status for EQ writes)
+// as the nearest allowed), applyMs, replyMs, source, status, version (2 | 1 | 0: no EQ), refuse (HTTP status for EQ writes),
+// signed: "eq" | "all": plain changes of the EQ, or all of them, are refused with 401; signedAnswer: what
+// kef-now-send answers in place of doing it
 function fakeSpeaker(scheduler, options) {
-  const s = Object.assign({ applyMs: 70, replyMs: 10, source: "usb", status: "powerOn", version: 2, refuse: 0, down: false }, options)
+  const s = Object.assign({ applyMs: 70, replyMs: 10, source: "usb", status: "powerOn", version: 2, refuse: 0, down: false, volume: 30, signed: "" }, options)
   s.eq = Object.assign(plainEq(), options && options.eq)
   s.eqWrites = []     // the EQ blocks written, as sent
   s.bodies = []       // the text of every write
@@ -34,16 +46,19 @@ function fakeSpeaker(scheduler, options) {
     case "settings:/kef/host/speakerStatus": return { type: "kefSpeakerStatus", kefSpeakerStatus: s.status }
     case "settings:/kef/host/modelName": return { type: "string_", string_: "SP4077" }
     case "settings:/deviceName": return { type: "string_", string_: "KEF" }
-    case "player:volume": return { type: "i32_", i32_: 30 }
+    case "player:volume": return { type: "i32_", i32_: s.volume }
     case "settings:/kef/host/maximumVolume": return { type: "i32_", i32_: 100 }
     }
     return null
   }
   const events = new Rx.Subject()
   s.push = (path, v) => events.next([{ itemType: "update", path: path, itemValue: v }])
-  const reply = (req) => {
+  s.signedBodies = []   // what came signed, by way of kef-now-send
+  const reply = (req, signed) => {
     const url = new URL(req.url)
     if (s.down) return fail(0)
+    if (req.method === "POST" && !signed && (s.signed === "all" || (s.signed === "eq" && /"kef:eqProfile/.test(req.body))))
+      return fail(401, '{"error":{"message":"Forbidden","title":"Error","name":"error"}}')
     if (url.pathname === "/api/event/modifyQueue") return ok("{q}")
     if (url.pathname === "/api/getRows") return s.rows ? ok({ rows: s.rows }) : fail(500, "invalidPath")
     if (url.pathname === "/api/getData") {
@@ -59,6 +74,10 @@ function fakeSpeaker(scheduler, options) {
       const next = Object.assign({}, s.version === 1 ? block.dspInfo : block)
       for (const k in s.limits || {}) next[k] = Math.min(Math.max(next[k], s.limits[k][0]), s.limits[k][1])
       scheduler.schedule(() => { s.eq = next }, s.applyMs)
+    }
+    if (body.path === "player:volume") {
+      s.volume = body.value.i32_
+      s.volumes = (s.volumes || []).concat([s.volume])
     }
     if (body.path === "settings:/kef/play/physicalSource") {
       s.source = body.value.kefPhysicalSource
@@ -77,7 +96,14 @@ function fakeSpeaker(scheduler, options) {
     }
     return Rx.timer(s.replyMs, scheduler).pipe(Rx.map(() => reply(req)))
   }
+  // bin/kef-now-send: { stdin } → { code, stdout }.
+  s.send = (opts) => Rx.timer(200, scheduler).pipe(Rx.map(() => {
+    const ask = JSON.parse(opts.stdin)
+    s.signedBodies.push(ask)
+    const r = s.signedAnswer || reply({ method: "POST", url: "https://" + ask.host + ":4430" + ask.target, body: ask.body }, true)
+    return { code: 0, stdout: JSON.stringify({ ok: r.ok, status: r.status, text: r.text, registered: !!ask.register && r.status > 0 }) + "\n" }
+  }))
   return s
 }
 
-module.exports = { fakeSpeaker, plainEq }
+module.exports = { fakeSpeaker, plainEq, plainRows }

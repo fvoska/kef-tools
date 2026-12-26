@@ -2,7 +2,7 @@
   "eqPathV2": {
     "value": "kef:eqProfile/v2",
     "what": "Where the speaker keeps its EQ, with values in dB and Hz.",
-    "unsure": "Known from pykefcontrol 1.0.2, tested by its author on an LS50 Wireless II only.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. Other models: from pykefcontrol 1.0.2.",
     "tell": "check says the EQ was read. If neither EQ path answers, find the right one with docs/capture/capture-workflow.md."
   },
   "eqPathV1": {
@@ -14,7 +14,7 @@
   "eqRangesPath": {
     "value": "kef:dsp/editValue",
     "what": "Where the speaker lists the lowest and highest value of each EQ control.",
-    "unsure": "Not tried on the LSX II LT. Without it, eqRanges below is used.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. Without it, eqRanges below is used.",
     "tell": "check prints the ranges the speaker gave."
   },
   "eqRanges": {
@@ -23,12 +23,12 @@
       "wallModeSetting": [-10, 0, 0.5],
       "trebleAmount": [-3, 3, 0.25],
       "balance": [-30, 30, 1],
-      "highPassModeFreq": [50, 120, 5],
-      "subOutLPFreq": [40, 250, 5],
+      "highPassModeFreq": [50, 120, 2.5],
+      "subOutLPFreq": [40, 250, 2.5],
       "subwooferGain": [-10, 10, 1]
     },
     "what": "Lowest, highest and step of each EQ control, when the speaker does not say.",
-    "unsure": "From pykefcontrol. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
+    "unsure": "As an LSX II LT lists them, firmware 2.2.91, 2026-12-26. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
     "tell": "Compare with KEF Connect's Expert mode. A value the speaker refuses shows an error and jumps back."
   },
   "eqDecimalFields": {
@@ -42,6 +42,18 @@
     "what": "Extra EQ fields sent as null when the speaker did not report them.",
     "unsure": "KEF Connect sends subwooferOutHotfix and isCalibrated this way.",
     "tell": "If every EQ change is refused, try [\"subwooferOutHotfix\", \"isCalibrated\"]."
+  },
+  "signUser": {
+    "value": "7f3c2a91-4d0b-4f65-9b3a-8e2f1c6d4a13",
+    "what": "The name KEF Now gives the speaker when it has to sign its changes (firmware that refuses plain ones).",
+    "unsure": "The one KEF Connect uses for everyone without a KEF account, from pykefcontrol. The speaker takes any name.",
+    "tell": "If check says signed changes are still refused, try a name of your own (letters, digits and dashes)."
+  },
+  "signPort": {
+    "value": 4430,
+    "what": "The port where the speaker takes signed changes (HTTPS).",
+    "unsure": "From pykefcontrol.",
+    "tell": "check says there is no secure connection."
   },
   "eqPollSeconds": {
     "value": 3,

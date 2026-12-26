@@ -70,6 +70,9 @@ kef-now check --write
 Moves the treble by a step and back. If the speaker refuses, it tries the other ways
 of sending it, and prints the line to put in the override file.
 
+Newer firmware (2.2.91) takes only signed changes. KEF Now then names itself to the speaker, as KEF Connect does, and signs them; it says so.
+The name is KEF Connect's own (`signUser`), so the speaker most likely knows it already.
+
 ## 3. The EQ window
 
 Click the speaker icon, then press E. (Every step also works in a terminal: `kef-now help`.) If EasyEffects or another filter
@@ -163,7 +166,9 @@ Try the override file first: most of these are one value. The names are explaine
 | "This speaker did not give an EQ KEF Now knows" | `eqPathV2`, `eqPathV1` | `core/eq/profile.js` `decode`. Find the real path with [`capture/capture-workflow.md`](capture/capture-workflow.md) |
 | A control is missing or shows a wrong value | | The field has another name or form: compare the log's "EQ (format 2): …" line with the lists at the top of `core/eq/profile.js` |
 | Every change fails with HTTP 400 or 500 | `eqDecimalFields`, `eqNullFields` (`check --write` tries them) | `encode`, `withDecimals` in `core/eq/profile.js` |
-| Every change fails with HTTP 401 | | The firmware wants signed requests over HTTPS (port 4430, KEF's own certificate). The shell cannot accept that certificate, so it needs a helper process; pykefcontrol's `_auth.py` and `_async/transport.py` (MIT) show how. All writes go through `core/speaker-http.js`; the volume would need it too |
+| A change fails with "signed, and still refused" | `signUser` | `bin/kef-now-send`. What it does is in [`api/overview.md`](api/overview.md#signed-changes). Is the PC's clock right? The time is part of the signature. Compare with `python -m pykefcontrol diag HOST --write` (pip install pykefcontrol), which writes the volume it already has |
+| "no secure connection" | `signPort` | A firewall, or a firmware without HTTPS |
+| "the speaker's certificate is not one KEF Now trusts" | | The text after it says why. A certificate for another address: the speaker got a new one from the router; restart the speaker |
 | "the speaker did not take X" | `eqRanges`; `eqConfirmMs` if it did take it | X is the field. If the speaker rounds or renames it, `has` in `core/eq/profile.js` compares too strictly |
 | The EQ changes when the input changes | | Newer firmware keeps an EQ per input. Calibrate on the one you listen to |
 | The mic or the output is not found | `micMatch`, `outputMatch` | `list_devices` in `bin/kef-now-measure` |

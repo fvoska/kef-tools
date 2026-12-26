@@ -129,8 +129,15 @@ Item {
   Component.onCompleted: {
     Quickshell.files[config + "settings.json"] = JSON.stringify({ host: Config.host.replace(/:.*/, "") })
     Quickshell.files[config + "assumptions.json"] = '{ "eqPollSeconds": 60, "leaveSeconds": 1, "eqSettleMs": 20 }'
-    Quickshell.commands = function (argv) {
+    Quickshell.commands = function (argv, stdin) {
       var ok = function (o) { return { code: 0, stdout: JSON.stringify(o) } }
+      // In place of the secure connection: what was asked, to the same speaker.
+      if (/kef-now-send$/.test(argv[2])) {
+        var x = new XMLHttpRequest()
+        x.open("POST", "http://" + Config.host + "/signed", false)
+        x.send(stdin)
+        return ok({ ok: x.status === 200, status: x.status, text: x.responseText, registered: true })
+      }
       if (argv[3] === "devices") return ok({ ok: true, numpy: true, sources: [{ name: "u", label: "Umik-1", match: true, volumeDb: 0, muted: false }], sinks: [{ name: "k", label: "KEF", match: true, volumeDb: 0, muted: false, playing: [] }] })
       if (argv[3] === "cal") return ok({ ok: true, path: config + "mic/7154737_90deg.txt", name: "7154737_90deg.txt", serial: "7154737", up: true })
       if (argv[3] === "sweep") {

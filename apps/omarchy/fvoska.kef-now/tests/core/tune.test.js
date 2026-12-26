@@ -6,6 +6,7 @@ const { E } = require("../../core/events.js")
 const curves = require("../../core/tune/curves.js")
 const sel = require("../../core/selectors.js")
 const fit = require("../../core/tune/fit.js")
+const { plainRows } = require("../helpers/fake-speaker.js")
 const { setup, MINUTE } = require("../helpers/calibration.js")
 const { whole } = require("../helpers/room.js")
 
@@ -529,3 +530,19 @@ test("the warning comes and goes by itself while the window is open", () => {
   t.wait(60000)
   assert.equal(t.ports.callsTo("run").length, asked)
 })
+
+// ------------------------------------------------- firmware that wants signed changes
+
+for (const signed of ["eq", "all"]) {
+  test("a whole calibration on a speaker that takes only signed changes (" + signed + ")", () => {
+    const t = setup({ speaker: { signed, eq: { deskMode: true, deskModeSetting: -8 }, rows: plainRows() } })
+    t.send(E.UI_TUNE_CALIBRATE)
+    t.wait(12 * MINUTE)
+    assert.equal(t.tune().run, null)
+    assert.equal(t.tune().failure, null)
+    const s = t.tune().session
+    assert.ok(s.results[s.best].rms < s.results[0].rms)
+    assert.ok(t.speaker.signedBodies.length > 10)
+    assert.equal(t.speaker.signedBodies.filter((b) => b.register).length, 1)
+  })
+}

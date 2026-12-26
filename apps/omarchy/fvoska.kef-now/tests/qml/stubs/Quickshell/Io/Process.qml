@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-// Answers from Quickshell.commands: a function of argv → { code, stdout }, some time later.
+// Answers from Quickshell.commands: a function of (argv, stdin) → { code, stdout }, some time later.
 QtObject {
   id: root
   property var command: []
@@ -11,12 +11,13 @@ QtObject {
   property var stderr: null
   signal started()
   signal exited(int code)
-  function write(text) {}
+  property string written: ""
+  function write(text) { written += text }
   property Timer timer: Timer {
     interval: 5
     onTriggered: {
       if (!root.running) return
-      var r = Quickshell.commands ? Quickshell.commands(root.command) : { code: 1, stdout: "" }
+      var r = Quickshell.commands ? Quickshell.commands(root.command, root.written) : { code: 1, stdout: "" }
       if (root.stdout && root.stdout.text !== undefined) { root.stdout.text = r.stdout; root.stdout.streamFinished() }
       else if (root.stdout) r.stdout.split("\n").forEach(function (l) { if (l !== "") root.stdout.read(l) })
       root.exited(r.code)

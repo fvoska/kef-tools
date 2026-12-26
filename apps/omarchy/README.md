@@ -391,6 +391,7 @@ apps/omarchy/
     ├── i18n/en.json    strings (other languages fall back to English)
     ├── bin/kef-now     hotkey helper; hands every other command to kef-now-cli
     ├── bin/kef-now-cli   the command line: asks the plugin (core/cli.js), waits, prints
+    ├── bin/kef-now-send  signs a change and sends it over HTTPS, for firmware that refuses plain ones (Python only)
     ├── bin/kef-now-measure  sound devices, mic files, one sweep (play, record, analyse), and `check` (Python + NumPy)
     ├── bin/kef-now-roon  Roon helper
     ├── bin/roon-mpris    a Roon zone as an MPRIS player; loads kef-now-roon
