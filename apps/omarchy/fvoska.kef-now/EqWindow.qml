@@ -804,20 +804,24 @@ FloatingWindow {
             }
             Caption { id: sweepsHint; anchors.top: sweepChart.bottom; anchors.topMargin: Style.space(8); width: parent.width; text: strings.t("chart.sweepsHint") }
 
-            Row {
+            Column {
               id: sweepButtons
               anchors.top: sweepsHint.bottom
               anchors.topMargin: Style.space(8)
-              spacing: Style.space(8)
-              PlainButton { visible: root.canBrowse; text: strings.t("sweeps.import"); onClicked: root.importSweeps() }
-              PlainButton { visible: root.canBrowse; text: strings.t("sweeps.export"); onClicked: root.exportSweeps() }
-              PlainButton { text: strings.t(root.sweepToDelete === -2 ? "sweeps.deleteAllSure" : "sweeps.deleteAll"); onClicked: root.deleteSweep(-2) }
+              width: parent.width
+              spacing: Style.space(6)
+              Row {
+                spacing: Style.space(8)
+                PlainButton { visible: root.canBrowse; text: strings.t("sweeps.import"); onClicked: root.importSweeps() }
+                PlainButton { visible: root.canBrowse; text: strings.t("sweeps.export"); onClicked: root.exportSweeps() }
+                PlainButton { text: strings.t(root.sweepToDelete === -2 ? "sweeps.deleteAllSure" : "sweeps.deleteAll"); onClicked: root.deleteSweep(-2) }
+              }
+              FileNote { width: parent.width }
             }
-            FileNote { id: fileNote; anchors.top: sweepButtons.bottom; anchors.topMargin: text === "" ? 0 : Style.space(6); height: text === "" ? 0 : implicitHeight; width: parent.width }
 
             ScrollView {
               id: sweepList
-              anchors.top: fileNote.bottom
+              anchors.top: sweepButtons.bottom
               anchors.topMargin: Style.space(6)
               anchors.bottom: parent.bottom
               width: parent.width
