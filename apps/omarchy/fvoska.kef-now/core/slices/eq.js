@@ -9,9 +9,12 @@ var controls = require("../eq/controls.js")
 
 function initial() {
   return {
-    open: false, status: "idle", detail: "",     // status: idle | loading | ready | missing | failed
+    open: false,
+    asked: false,                                 // a command asked for the EQ, the window can be closed
+    status: "idle", detail: "",                   // status: idle | loading | ready | missing | failed
     model: "",                                    // settings:/kef/host/modelName: KEF's sub presets differ by speaker
-    profile: null, ranges: {}, base: null,        // base: the values from when the window opened
+    profile: null, ranges: {}, base: null,        // base: the values from when the window opened (or the first command)
+    baseKey: "",                                  // the speaker and input base is of
     pending: {}, writing: false, writes: 0, error: ""
   }
 }
@@ -36,8 +39,12 @@ function reduce(slice, event, state) {
     return slice.open ? slice : set(slice, { open: true, base: null, error: "" })
   case E.UI_EQ_CLOSE:
     return slice.open ? set(slice, { open: false }) : slice
+  case E.UI_EQ_ASK:
+    return slice.asked ? slice : set(slice, { asked: true, error: "" })
+  case E.EQ_ASK_ENDED:
+    return slice.asked ? set(slice, { asked: false }) : slice
   case E.EQ_LOADING:
-    return set(slice, { status: "loading", detail: "", base: null, pending: {}, error: "" })
+    return set(slice, { status: "loading", detail: "", base: event.key === slice.baseKey ? slice.base : null, baseKey: event.key, pending: {}, error: "" })
   case E.EQ_READ:
     if (event.writes !== undefined && event.writes !== slice.writes) return slice
     return set(slice, {

@@ -5,6 +5,9 @@
 # system output volume, so the desktop is never left without volume control.
 #
 #   kef-now up | down | mute | play-pause | next | previous | power | status | open
+#
+# Everything else (the EQ, calibration, profiles, settings …) is in kef-now-cli
+# next to this file: kef-now help.
 
 set -euo pipefail
 
@@ -24,8 +27,5 @@ case "$action" in
   power)      call power >/dev/null ;;
   status)     omarchy-shell kef-now status ;;
   open)       omarchy-shell -q fvoska.kef-now toggle ;;
-  *)
-    echo "Usage: kef-now <up|down|mute|play-pause|next|previous|power|status|open>" >&2
-    exit 1
-    ;;
+  *)          exec python3 -I "$(dirname "$(readlink -f "$0")")/kef-now-cli" "$@" ;;
 esac

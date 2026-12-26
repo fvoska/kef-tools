@@ -103,6 +103,30 @@ terminal (`kef-now-measure --help`). Everything about the speaker and the mic th
 [`assumptions.json`](fvoska.kef-now/assumptions.json); `~/.config/kef-now/assumptions.json` overrides it
 without a restart. How it works: [`docs/room-tuning.md`](../../docs/room-tuning.md).
 
+## Command line
+
+Everything the EQ window does, `kef-now` does too, with the window closed as well. Both go through the same rules in the
+plugin, so they always agree. `kef-now help` lists it all:
+
+```bash
+kef-now eq                               # every setting, and what it does in your room
+kef-now eq treble -1.5 desk -4           # change; "desk off", "bass extra", "sub 3" …
+kef-now calibrate                        # runs, shows how far it is, ends with the result; Ctrl+C stops it
+kef-now room; kef-now sweeps; kef-now effects
+kef-now curves > room.tsv                # for a spreadsheet
+kef-now profile save "Late evening"; kef-now profile apply "Late evening"
+kef-now mic file ~/Downloads/7154737_90deg.txt
+kef-now target harman; kef-now output; kef-now calibrate-sub on
+kef-now check --write --sound            # test the assumptions on the real speaker and mic
+kef-now find; kef-now config host 192.168.1.22; kef-now volume 30; kef-now input usb
+```
+
+`--json` gives the answer for scripts, and the exit code says whether it worked. Only the Music Assistant token has no command: it
+would show in the process list. Set it in Settings.
+
+The program needs the running plugin (it asks it over the shell's IPC, `omarchy-shell kef-now cli '["eq"]'`).
+`kef-now check` and `kef-now-measure` work without it.
+
 ## cliamp
 
 [cliamp](https://github.com/bjarneo/cliamp), the terminal music player, plays

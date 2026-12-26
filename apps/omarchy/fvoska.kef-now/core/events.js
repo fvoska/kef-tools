@@ -77,9 +77,11 @@ var E = {
   // The speaker's EQ (effects/eq.js). values: EQ fields by their v2 names.
   UI_EQ_OPEN: "ui/eqOpen",
   UI_EQ_CLOSE: "ui/eqClose",
+  UI_EQ_ASK: "ui/eqAsk",                      // a command wants the EQ: it is read as with the window open, for a while
+  EQ_ASK_ENDED: "eq/askEnded",
   UI_EQ_SET: "ui/eqSet",                      // { values, byHand } — shown at once, written coalesced; ignored while calibrating; byHand: one control, which can bring others with it (a sub preset)
   UI_EQ_RESET: "ui/eqReset",                  // back to the EQ from when the window opened
-  EQ_LOADING: "eq/loading",                   // the window opened, or another speaker or input: read it all again
+  EQ_LOADING: "eq/loading",                   // { key } — the speaker's address and input; the window opened, or another speaker or input: read it all again
   EQ_READ: "eq/read",                         // { profile, writes } — writes: eq.writes when it was asked for
   EQ_READ_FAILED: "eq/readFailed",            // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
   EQ_RANGES: "eq/ranges",                     // { ranges, model } — what the speaker says each control accepts, and its model

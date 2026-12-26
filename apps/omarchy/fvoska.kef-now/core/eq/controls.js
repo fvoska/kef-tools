@@ -162,6 +162,7 @@ function rows(values, ranges, only) {
 }
 
 module.exports = {
+  choices: choices, format: format,
   CONTROLS: CONTROLS, TUNED: TUNED, neutral: neutral, axisValues: axisValues, axisLevel: axisLevel,
   onlyTuned: onlyTuned, changeable: changeable, CROSSOVER: CROSSOVER, subOn: subOn, follow: follow, snap: snap, clean: clean, rows: rows, choiceKey: choiceKey, number: number
 }

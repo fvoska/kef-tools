@@ -22,6 +22,22 @@ Item {
   }
   readonly property string config: "/home/test/.config/kef-now/"
 
+  // Commands of the real bin/kef-now, by way of service-speaker.js.
+  function takeCalls() {
+    var x = new XMLHttpRequest()
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return
+      if (x.status !== 200) { if (service) Qt.callLater(takeCalls); return }
+      var c = JSON.parse(x.responseText)
+      var y = new XMLHttpRequest()
+      y.open("POST", "http://" + Config.host + "/answer")
+      y.send(JSON.stringify({ id: c.id, text: c.args[1] === "cli" ? service.cli(c.args[2]) : "ok" }))
+      takeCalls()
+    }
+    x.open("GET", "http://" + Config.host + "/next-call")
+    x.send()
+  }
+
   // [when ready, then do]: each step waits up to 5 s for its condition.
   property var steps: [
     ["the speaker connects", function () { return service.cardView.live }, function () { service.dispatch({ type: service.ev.UI_EQ_OPEN }) }],
@@ -43,7 +59,8 @@ Item {
     ["the curve was drawn live", function () { return mostDrawn > 200 }, null],
     ["working out the suggestion does not freeze the shell", function () { return longest < 250 },
       function () { console.log("     longest stall: " + longest + " ms"); service.dispatch({ type: service.ev.UI_EQ_CLOSE }) }],
-    ["the window closes", function () { return eq().open === false }, null]
+    ["the window closes", function () { return eq().open === false }, function () { console.log("READY for commands"); takeCalls() }],
+    ["the commands are done", function () { return Quickshell.files[config + "settings.json"].indexOf('"volumeStep": 7') > 0 }, null]
   ]
   property int step: 0
   property int waited: 0
@@ -101,7 +118,7 @@ Item {
       var ok = false
       try { ok = !!s[1]() } catch (e) { ok = false }
       waited += interval
-      if (!ok && waited < (s[0].indexOf("calibration") > 0 ? 12000 : 5000)) return
+      if (!ok && waited < (s[0].indexOf("calibration") > 0 || s[0].indexOf("commands") > 0 ? 30000 : 5000)) return
       check(s[0], ok, ok ? null : { eq: eq().statusText, tune: eq().tune, log: Quickshell.launched })
       waited = 0
       step++

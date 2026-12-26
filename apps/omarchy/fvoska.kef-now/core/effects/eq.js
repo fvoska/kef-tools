@@ -16,6 +16,8 @@ var coalesce = require("./writes.js").coalesce
 
 var WRITE_GAP_MS = 100
 var CONFIRM_EVERY_MS = 150
+// After the last command that asked, the EQ is read on for this long.
+var ASKED_MS = 30000
 
 // One read → { ok, profile, status, text, missing }. The format the speaker
 // used last is asked for first.
@@ -101,13 +103,14 @@ function eqEffect(event$, state$, ports, scheduler) {
 
     var read$ = state$.pipe(
       Rx.map(function (s) {
-        return s.eq.open && sel.connected(s) ? s.speaker.generation + " " + s.speaker.source : ""
+        if (!(s.eq.open || s.eq.asked) || !sel.connected(s)) return { on: "", key: "" }
+        return { on: s.speaker.generation + " " + s.speaker.source, key: s.settings.host + " " + s.speaker.source }
       }),
-      Rx.distinctUntilChanged(),
-      Rx.switchMap(function (key) {
-        if (key === "") return Rx.EMPTY
+      Rx.distinctUntilChanged(function (a, b) { return a.on === b.on }),
+      Rx.switchMap(function (x) {
+        if (x.on === "") return Rx.EMPTY
         return Rx.concat(
-          Rx.of({ type: E.EQ_LOADING }),
+          Rx.of({ type: E.EQ_LOADING, key: x.key }),
           poll(),
           now(function (s) {
             return readRanges(ports, s).pipe(Rx.mergeMap(function (ranges) {
@@ -139,7 +142,12 @@ function eqEffect(event$, state$, ports, scheduler) {
       Rx.withLatestFrom(state$),
       Rx.map(function (pair) { return { type: E.UI_EQ_SET, values: eqSlice.resetPatch(pair[1].eq) } }))
 
-    return Rx.merge(read$, write$, reset$)
+    var asked$ = event$.pipe(
+      Rx.filter(function (e) { return e.type === E.UI_EQ_ASK }),
+      Rx.switchMap(function () { return Rx.timer(ASKED_MS, scheduler) }),
+      Rx.map(function () { return { type: E.EQ_ASK_ENDED } }))
+
+    return Rx.merge(read$, write$, reset$, asked$)
   })
 }
 

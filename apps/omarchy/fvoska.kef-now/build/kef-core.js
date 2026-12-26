@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_tune, require_profiles, require_ui, require_reducer, require_typical, require_fit, require_session, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_plan, require_sub, require_tune_files, require_profiles2, require_tune2, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_tune, require_profiles, require_ui, require_reducer, require_typical, require_fit, require_session, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_plan, require_sub, require_tune_files, require_profiles2, require_tune2, require_store, require_cli, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9109,12 +9109,15 @@ var E;
         // The speaker's EQ (effects/eq.js). values: EQ fields by their v2 names.
         UI_EQ_OPEN: "ui/eqOpen",
         UI_EQ_CLOSE: "ui/eqClose",
+        UI_EQ_ASK: "ui/eqAsk",
+        // a command wants the EQ: it is read as with the window open, for a while
+        EQ_ASK_ENDED: "eq/askEnded",
         UI_EQ_SET: "ui/eqSet",
         // { values, byHand } — shown at once, written coalesced; ignored while calibrating; byHand: one control, which can bring others with it (a sub preset)
         UI_EQ_RESET: "ui/eqReset",
         // back to the EQ from when the window opened
         EQ_LOADING: "eq/loading",
-        // the window opened, or another speaker or input: read it all again
+        // { key } — the speaker's address and input; the window opened, or another speaker or input: read it all again
         EQ_READ: "eq/read",
         // { profile, writes } — writes: eq.writes when it was asked for
         EQ_READ_FAILED: "eq/readFailed",
@@ -10684,6 +10687,8 @@ var v, row, r, list;
         });
       }
       module.exports = {
+        choices,
+        format,
         CONTROLS,
         TUNED,
         neutral,
@@ -10715,6 +10720,8 @@ var E, profile, controls;
       function initial() {
         return {
           open: false,
+          asked: false,
+          // a command asked for the EQ, the window can be closed
           status: "idle",
           detail: "",
           // status: idle | loading | ready | missing | failed
@@ -10723,7 +10730,9 @@ var E, profile, controls;
           profile: null,
           ranges: {},
           base: null,
-          // base: the values from when the window opened
+          // base: the values from when the window opened (or the first command)
+          baseKey: "",
+          // the speaker and input base is of
           pending: {},
           writing: false,
           writes: 0,
@@ -10754,8 +10763,12 @@ var wanted, patch;
             return slice.open ? slice : set(slice, { open: true, base: null, error: "" });
           case E.UI_EQ_CLOSE:
             return slice.open ? set(slice, { open: false }) : slice;
+          case E.UI_EQ_ASK:
+            return slice.asked ? slice : set(slice, { asked: true, error: "" });
+          case E.EQ_ASK_ENDED:
+            return slice.asked ? set(slice, { asked: false }) : slice;
           case E.EQ_LOADING:
-            return set(slice, { status: "loading", detail: "", base: null, pending: {}, error: "" });
+            return set(slice, { status: "loading", detail: "", base: event.key === slice.baseKey ? slice.base : null, baseKey: event.key, pending: {}, error: "" });
           case E.EQ_READ:
             if (event.writes !== void 0 && event.writes !== slice.writes) return slice;
             return set(slice, {
@@ -12165,6 +12178,9 @@ var u, c, s, info, d, best, moved, hasSub;
         };
       }
       module.exports = {
+        runView,
+        whatText,
+        levelsTexts,
         chart,
         effects,
         here,
@@ -14630,7 +14646,7 @@ var Rx, E, COMMAND;
   // core/effects/eq.js
   require_eq2 = __commonJS({
     "core/effects/eq.js"(exports, module) {
-var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_EVERY_MS;
+var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_EVERY_MS, ASKED_MS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -14643,6 +14659,7 @@ var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_E
       coalesce = require_writes().coalesce;
       WRITE_GAP_MS = 100;
       CONFIRM_EVERY_MS = 150;
+      ASKED_MS = 3e4;
       function readEq(ports, state) {
 var a, last3, paths;
 
@@ -14734,7 +14751,7 @@ var body;
       }
       function eqEffect(event$, state$, ports, scheduler) {
         return Rx.defer(function() {
-var read$, write$, reset$;
+var read$, write$, reset$, asked$;
 
           function now(fn) {
             return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
@@ -14752,13 +14769,16 @@ var writes;
           }
           read$ = state$.pipe(
             Rx.map(function(s) {
-              return s.eq.open && sel.connected(s) ? s.speaker.generation + " " + s.speaker.source : "";
+              if (!(s.eq.open || s.eq.asked) || !sel.connected(s)) return { on: "", key: "" };
+              return { on: s.speaker.generation + " " + s.speaker.source, key: s.settings.host + " " + s.speaker.source };
             }),
-            Rx.distinctUntilChanged(),
-            Rx.switchMap(function(key) {
-              if (key === "") return Rx.EMPTY;
+            Rx.distinctUntilChanged(function(a, b) {
+              return a.on === b.on;
+            }),
+            Rx.switchMap(function(x) {
+              if (x.on === "") return Rx.EMPTY;
               return Rx.concat(
-                Rx.of({ type: E.EQ_LOADING }),
+                Rx.of({ type: E.EQ_LOADING, key: x.key }),
                 poll(),
                 now(function(s) {
                   return readRanges(ports, s).pipe(Rx.mergeMap(function(ranges) {
@@ -14803,7 +14823,18 @@ var patch;
               return { type: E.UI_EQ_SET, values: eqSlice.resetPatch(pair[1].eq) };
             })
           );
-          return Rx.merge(read$, write$, reset$);
+          asked$ = event$.pipe(
+            Rx.filter(function(e) {
+              return e.type === E.UI_EQ_ASK;
+            }),
+            Rx.switchMap(function() {
+              return Rx.timer(ASKED_MS, scheduler);
+            }),
+            Rx.map(function() {
+              return { type: E.EQ_ASK_ENDED };
+            })
+          );
+          return Rx.merge(read$, write$, reset$, asked$);
         });
       }
       module.exports = { eqEffect, readEq, writeEq, CONFIRM_EVERY_MS };
@@ -16257,6 +16288,548 @@ var starting, failedWhileStarting;
     }
   });
 
+  // core/cli.js
+  require_cli = __commonJS({
+    "core/cli.js"(exports, module) {
+var Model, E, sel, controls, eqSlice, settingsSlice, view, session, NAMES, COMMANDS;
+
+      init_timers_inject();
+      Model = require_Model();
+      E = require_events().E;
+      sel = require_selectors();
+      controls = require_controls();
+      eqSlice = require_eq();
+      settingsSlice = require_settings();
+      view = require_view();
+      session = require_session();
+      NAMES = {
+        desk: "desk",
+        wall: "wall",
+        treble: "treble",
+        bass: "bass",
+        phase: "phase",
+        balance: "balance",
+        subs: "subCount",
+        "sub-out": "subOut",
+        "sub-preset": "subPreset",
+        "sub-adapter": "subAdapter",
+        "sub-stereo": "subStereo",
+        sub: "sub",
+        "sub-below": "subLowPass",
+        "speakers-above": "highPass",
+        "sub-polarity": "subPolarity"
+      };
+      function t(key, args) {
+        return { key, args: args || [] };
+      }
+      function good(lines, more) {
+        return Object.assign({ ok: true, lines: [].concat(lines), data: null, events: [] }, more);
+      }
+      function bad(line, more) {
+        return Object.assign({ ok: false, lines: [].concat(line), data: null, events: [] }, more);
+      }
+      function waiting(line, events) {
+        return { ok: true, wait: true, lines: line ? [line] : [], data: null, events: events || [] };
+      }
+      function ev(type, payload) {
+        return Object.assign({ type }, payload);
+      }
+      function withEq(state, fn) {
+var ask, r;
+
+        if (state.settings.host === "") return bad(t("status.noSpeaker"));
+        if (state.speaker.connection === "reconnecting") return bad(t("status.reconnecting"));
+        if (state.speaker.connection !== "connected") return waiting(t("status.connecting"));
+        ask = [ev(E.UI_EQ_ASK)];
+        if (!state.eq.open && !state.eq.asked) return waiting(t("eq.loading"), ask);
+        if (state.eq.status === "missing") return bad(t("eq.missing", [state.eq.detail]));
+        if (state.eq.status === "failed") return bad(t("eq.failed", [state.eq.detail]));
+        if (state.eq.status !== "ready" && !state.tune.run) return waiting(t("eq.loading"), ask);
+        r = fn(eqSlice.shown(state.eq));
+        r.events = ask.concat(r.events);
+        return r;
+      }
+      function idle(state, fn) {
+        return state.tune.run ? bad(t("cli.running")) : fn();
+      }
+      function nameOf(id) {
+        return Object.keys(NAMES).filter(function(n) {
+          return NAMES[n] === id;
+        })[0];
+      }
+      function showEq(state, values) {
+var data, lines;
+
+        data = {};
+        lines = [];
+        controls.rows(values, eqSlice.ranges(state), null).forEach(function(g) {
+          g.rows.forEach(function(r) {
+var name, value, here;
+
+            name = nameOf(r.id);
+            ;
+            if (r.kind === "level") value = r.on ? r.text : t("cli.off");
+            else if (r.kind === "switch") value = t(r.value ? "cli.on" : "cli.off");
+            else value = r.options.filter(function(o) {
+              return o.value === r.value;
+            })[0].label;
+            data[name] = r.kind === "level" && !r.on ? "off" : r.value;
+            here = view.here(state, values, r.id);
+            lines.push([(name + "                ").slice(0, 16), value].concat(here ? ["  (", here, ")"] : []));
+          });
+        });
+        return good(lines, { data });
+      }
+      function parseControl(state, values, name, text) {
+var c, word, patch, r, n, hit;
+
+        c = controls.CONTROLS.filter(function(x) {
+          return x.id === NAMES[name];
+        })[0];
+        if (!c) return { error: t("cli.noControl", [String(name), Object.keys(NAMES).join(", ")]) };
+        if (!(c.field in values)) return { error: t("cli.notHere", [name]) };
+        word = String(text === void 0 ? "" : text).toLowerCase();
+        patch = {};
+        if (c.on && c.on in values && (word === "off" || word === "on")) {
+          patch[c.on] = word === "on";
+          return { patch };
+        }
+        if (c.kind === "switch") {
+          if (word !== "on" && word !== "off") return { error: t("cli.oneOf", [name, "on, off"]) };
+          patch[c.field] = word === "on";
+          return { patch };
+        }
+        if (c.kind === "level") {
+          r = eqSlice.ranges(state)[c.field];
+          n = Number(word.replace("\u2212", "-").replace(/(db|hz)$/, ""));
+          if (word === "" || !isFinite(n) || r && (n < r[0] || n > r[1]))
+            return { error: t("cli.range", [name, r ? r[0] : "?", r ? r[1] : "?", c.unit + (c.on ? ", off" : "")]) };
+          patch[c.field] = n;
+          if (c.on && c.on in values) patch[c.on] = true;
+          return { patch };
+        }
+        hit = controls.choices(c.field).filter(function(o) {
+          return String(o) === word;
+        })[0];
+        if (hit === void 0) return { error: t("cli.oneOf", [name, controls.choices(c.field).join(", ")]) };
+        patch[c.field] = hit;
+        return { patch };
+      }
+      function eq(state, args) {
+        if (args[0] === "window") return good(t("cli.opened"), { events: [ev(E.UI_EQ_OPEN)] });
+        if (args[0] === "close") return good(t("cli.closed"), { events: [ev(E.UI_EQ_CLOSE)] });
+        return withEq(state, function(values) {
+          if (args.length === 0) return showEq(state, values);
+          if (args[0] === "done") {
+            if (state.eq.writing || Object.keys(state.eq.pending).length > 0) return waiting(null);
+            return state.eq.error !== "" ? bad(t("eq.writeFailed", [state.eq.error])) : showEq(state, values);
+          }
+          return idle(state, function() {
+var patch, now, events, i, p;
+
+            if (args[0] === "undo") {
+              if (Object.keys(eqSlice.resetPatch(state.eq)).length === 0) return good(t("cli.nothingToUndo"));
+              return good([], { events: [ev(E.UI_EQ_RESET)], then: ["eq", "done"] });
+            }
+            patch = {};
+            now = values;
+            events = [];
+            for (i = 0; i < args.length; i += 2) {
+              p = parseControl(state, now, args[i], args[i + 1]);
+              if (p.error) return bad(p.error);
+              events.push(ev(E.UI_EQ_SET, { values: p.patch, byHand: true }));
+              Object.assign(patch, p.patch);
+              now = Object.assign({}, now, controls.follow(p.patch, now, state.eq.model));
+            }
+            return good([], { events, then: ["eq", "done"] });
+          });
+        });
+      }
+      function progressLine(state) {
+var r, parts;
+
+        r = view.runView(state);
+        parts = [r.title];
+        if (r.phase === "countdown") parts.push(" ", String(r.left));
+        if (r.detail) parts.push(" \xB7 ", r.detail);
+        if (r.channel) parts.push(" \xB7 ", t("tune.channel." + r.channel));
+        if (r.fraction > 0) parts.push(" \xB7 " + Math.round(r.fraction * 100) + "%");
+        if (r.timeLeft) parts.push(" \xB7 ", r.timeLeft);
+        return { line: parts, data: { phase: r.phase, step: state.tune.run.step, total: state.tune.run.total, fraction: r.fraction, left: r.left } };
+      }
+      function outcome(state) {
+var u, p;
+
+        u = state.tune;
+        if (u.run) {
+          p = progressLine(state);
+          return Object.assign(waiting(p.line), { data: p.data });
+        }
+        if (u.failure) return bad(view.errorText(u.failure), { data: { error: u.failure.error, text: u.failure.text } });
+        return u.session ? room(state) : bad(t("cli.notMeasured"));
+      }
+      function begin(state, type) {
+        if (state.settings.host === "") return bad(t("status.noSpeaker"));
+        if (!sel.connected(state)) return bad(t("tune.error.offline"));
+        return idle(state, function() {
+var warning;
+
+          warning = view.filtersView(state.tune.devices, state.settings.calibration.output);
+          return good(warning ? [warning] : [], { events: [ev(E.UI_EQ_ASK), ev(type)], then: ["progress"] });
+        });
+      }
+      function calibrate(state, args) {
+        switch (args[0]) {
+          case void 0:
+            return begin(state, E.UI_TUNE_CALIBRATE);
+          case "stop":
+            return state.tune.run ? good([], { events: [ev(E.UI_TUNE_CANCEL)], then: ["stopped"] }) : bad(t("cli.notRunning"));
+          case "now":
+            return state.tune.run ? good(t("tune.phase.sweep"), { events: [ev(E.UI_TUNE_GO)] }) : bad(t("cli.notRunning"));
+        }
+        return bad(t("cli.oneOf", ["calibrate", "stop, now"]));
+      }
+      function valuesNow(state) {
+var s;
+
+        if (state.eq.profile) return eqSlice.shown(state.eq);
+        s = state.tune.session;
+        return s.best >= 0 ? Object.assign({}, s.original, s.results[s.best].values) : s.original;
+      }
+      function room(state) {
+var values, c, u, lines;
+
+        if (!state.tune.session) return bad(t("cli.notMeasured"));
+        values = valuesNow(state);
+        c = view.chart(state, values);
+        u = view.tuneView(state, values, true);
+        lines = [[t("chart.error"), " (", c.target.label, "): ", t("chart.before"), " " + c.before + " dB"].concat(c.now ? [", ", c.now.label, " " + c.now.rms + " dB"] : [])];
+        [u.result, u.resultSub, u.warning, u.filters, c.rough ? t("chart.roughHint") : null, c.fixedChanged ? t("chart.fixedChanged") : null].forEach(function(x) {
+          if (x) lines.push(x);
+        });
+        if (c.dips.length > 0) lines.push(t("chart.dips", [c.dips.map(function(d) {
+          return d.hz + " Hz (\u2212" + d.db + " dB)";
+        }).join(", ")]));
+        if (c.miss !== null) lines.push(t("chart.miss", [c.miss.toFixed(1)]));
+        return good(lines, { data: {
+          target: session.target(state).id,
+          before: c.before,
+          now: c.now ? c.now.rms : null,
+          dips: c.dips,
+          predictionOff: c.miss,
+          measuredAt: state.tune.session.at
+        } });
+      }
+      function sweeps(state, args) {
+var s, values, v, events, rows, lines;
+
+        s = state.tune.session;
+        if (!s) return bad(t("cli.notMeasured"));
+        values = valuesNow(state);
+        v = view.sweeps(state, values);
+        events = [];
+        rows = v.rows;
+        if (args[0] !== void 0) {
+          rows = v.rows.filter(function(r) {
+            return String(r.id) === String(args[0]);
+          });
+          if (rows.length === 0) return bad(t("cli.noSweep", [String(args[0])]));
+          events.push(ev(E.UI_TUNE_SELECT, { id: rows[0].id }));
+        }
+        lines = rows.map(function(r) {
+var line;
+
+          line = [("   " + r.id).slice(-3) + "  " + ("     " + r.rms.toFixed(1)).slice(-5) + " dB  ", r.label];
+          r.details.forEach(function(d, i) {
+            line.push(i === 0 ? "  (" : ", ", d);
+          });
+          if (r.details.length > 0) line.push(")");
+          if (r.best) line.push("  \u2190 ", t("chart.best"));
+          if (r.now) line.push("  \u2190 ", t("chart.inUse"));
+          return line;
+        });
+        if (v.sub && args[0] === void 0) {
+          lines.push("", t("chart.subTitle"));
+          v.sub.forEach(function(x) {
+            lines.push(["     " + ("     " + x.rms.toFixed(1)).slice(-5) + " dB  ", x.label, "  (", x.detail, ")"].concat(x.best ? ["  \u2190 ", t("chart.best")] : []));
+          });
+        }
+        return good(lines, { events, data: rows.map(function(r) {
+var x;
+
+          x = s.results[r.id];
+          return { id: r.id, kind: x.kind, axis: x.axis, level: x.level, levels: x.levels, distance: r.rms, best: r.best, inUse: r.now };
+        }) });
+      }
+      function effects(state) {
+var values, list, lines;
+
+        values = state.eq.profile || state.tune.session ? valuesNow(state) : {};
+        list = view.effects(state, controls.subOn(values));
+        lines = [];
+        list.forEach(function(e) {
+          lines.push([e.label, ": ", e.about]);
+          if (e.measured) e.strongest.forEach(function(x) {
+            lines.push(["    ", x]);
+          });
+          else lines.push(["    ", t("chart.typicalOnly")]);
+        });
+        return good(lines, { data: list.map(function(e) {
+          return { setting: nameOf(e.id), measured: e.measured };
+        }) });
+      }
+      function curves(state) {
+        if (!state.tune.session) return bad(t("cli.notMeasured"));
+        return good(view.chartText(state, valuesNow(state)).replace(/\n$/, ""));
+      }
+      function profile(state, args) {
+var list;
+
+        list = state.profiles.list;
+        function named(name) {
+var hits;
+
+          hits = list.filter(function(p) {
+            return p.name.toLowerCase() === String(name || "").trim().toLowerCase() || p.id === name;
+          });
+          return hits[0];
+        }
+        function one(fn) {
+var p;
+
+          p = named(args[1]);
+          return p ? fn(p) : bad(t("cli.noProfile", [String(args[1] || "")]));
+        }
+        switch (args[0]) {
+          case void 0:
+          case "list":
+            if (list.length === 0) return good(t("profile.empty"), { data: [] });
+            return good(list.map(function(p) {
+              return [p.name, "  ", p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? view.targetText(p.target.id, p.target.name) : t("target.flat")]) : t("profile.byHand")];
+            }), { data: list.map(function(p) {
+              return { id: p.id, name: p.name, at: p.at, values: p.values, rms: p.rms };
+            }) });
+          case "save":
+            if (String(args[1] || "").trim() === "") return bad(t("cli.needName"));
+            return withEq(state, function() {
+              return idle(state, function() {
+                return good(t("cli.saved", [String(args[1]).trim()]), { events: [ev(E.UI_PROFILE_SAVE, { name: args[1] })] });
+              });
+            });
+          case "apply":
+            return one(function(p) {
+              return withEq(state, function() {
+                return idle(state, function() {
+                  return good([], { events: [ev(E.UI_PROFILE_APPLY, { id: p.id })], then: ["eq", "done"] });
+                });
+              });
+            });
+          case "rename":
+            if (String(args[2] || "").trim() === "") return bad(t("cli.needName"));
+            return one(function(p) {
+              return good(t("cli.renamed", [p.name, String(args[2]).trim()]), { events: [ev(E.UI_PROFILE_RENAME, { id: p.id, name: args[2] })] });
+            });
+          case "delete":
+            return one(function(p) {
+              return good(t("cli.deleted", [p.name]), { events: [ev(E.UI_PROFILE_DELETE, { id: p.id })] });
+            });
+        }
+        return bad(t("cli.oneOf", ["profile", "list, save, apply, rename, delete"]));
+      }
+      function calibrationPatch(p) {
+        return ev(E.UI_SETTINGS_CHANGED, { patch: { calibration: p } });
+      }
+      function device(state, args, list, field) {
+var d, chosen, auto, patch, word, hit;
+
+        d = state.tune.devices;
+        if (d.status === "idle") return waiting(null, [ev(E.UI_TUNE_DEVICES)]);
+        if (d.status === "looking") return waiting(null);
+        if (d.status === "failed") return bad(view.errorText(d.error));
+        chosen = state.settings.calibration[field];
+        if (args[0] === void 0) {
+          auto = d[list].filter(function(x) {
+            return x.match;
+          })[0];
+          return good(
+            d[list].map(function(x) {
+var used;
+
+              used = chosen !== "" ? x.name === chosen : x === auto;
+              return [used ? "* " : "  ", x.label, "  [" + x.name + "]"].concat(x.muted ? ["  ", t("cli.muted")] : []);
+            }).concat([view.filtersView(d, state.settings.calibration.output)].filter(function(x) {
+              return x !== null && list === "sinks";
+            })),
+            { data: d[list], events: [ev(E.UI_TUNE_DEVICES)] }
+          );
+        }
+        patch = {};
+        patch[field] = "";
+        if (args[0] === "auto") return good(t("cli.auto"), { events: [calibrationPatch(patch)] });
+        word = String(args[0]).toLowerCase();
+        hit = d[list].filter(function(x) {
+          return x.name === args[0];
+        })[0] || d[list].filter(function(x) {
+          return (x.label + " " + x.name).toLowerCase().indexOf(word) >= 0;
+        })[0];
+        if (!hit) return bad(t("cli.noDevice", [String(args[0])]));
+        patch[field] = hit.name;
+        return good(hit.label, { events: [calibrationPatch(patch)] });
+      }
+      function mic(state, args) {
+var c, file;
+
+        if (args[0] !== "file") return device(state, args, "sources", "mic");
+        c = state.tune.cal;
+        if (args[1] === void 0) {
+          file = state.settings.calibration.file;
+          return file === "" ? good(t("cli.noMicFile"), { data: "" }) : good(file, { data: file });
+        }
+        if (args[1] === "none") return good(t("cli.noMicFile"), { events: [ev(E.UI_TUNE_CAL_FILE, { path: "" })] });
+        if (args[1] === "done") {
+          if (c.status === "reading") return waiting(null);
+          return c.error ? bad(view.errorText(c.error)) : good([[c.info.name, "  ", t(c.info.up ? "tune.pointUp" : "tune.pointAt")]], { data: c.info });
+        }
+        return good([], { events: [ev(E.UI_TUNE_CAL_FILE, { path: args[1] })], then: ["mic", "file", "done"] });
+      }
+      function target(state, args) {
+var known, now, path;
+
+        known = ["harman", "bk", "flat"];
+        now = session.target(state);
+        if (args[0] === void 0) return good(view.targetText(now.id, now.name), { data: now.id });
+        if (args[0] === "done") {
+          if (state.tune.targetError) return bad(view.errorText(state.tune.targetError));
+          return now.id === "file" ? good(view.targetText(now.id, now.name)) : waiting(null);
+        }
+        if (known.indexOf(args[0]) >= 0) return good(view.targetText(args[0], ""), { events: [calibrationPatch({ target: args[0] })] });
+        if (args[0] === "file" && args[1] === void 0 && state.tune.ownTarget) return good(view.targetText("file", state.tune.ownTarget.name), { events: [calibrationPatch({ target: "file" })] });
+        path = args[0] === "file" ? args[1] : args[0];
+        if (!path || path.charAt(0) !== "/") return bad(t("cli.oneOf", ["target", known.join(", ") + ", file PATH"]));
+        return good([], { events: [calibrationPatch({ target: "flat" }), ev(E.UI_TUNE_TARGET_FILE, { path })], then: ["target", "done"] });
+      }
+      function subToo(state, args) {
+        if (args[0] === void 0) return good(t(state.settings.calibration.sub ? "cli.on" : "cli.off"), { data: state.settings.calibration.sub });
+        if (args[0] !== "on" && args[0] !== "off") return bad(t("cli.oneOf", ["calibrate-sub", "on, off"]));
+        return good(t("cli." + args[0]), { events: [calibrationPatch({ sub: args[0] === "on" })] });
+      }
+      function volume(state, args) {
+var n;
+
+        if (args[0] === void 0) return good(String(state.speaker.volume), { data: state.speaker.volume });
+        n = Number(args[0]);
+        if (!isFinite(n) || n < 0 || n > state.speaker.maxVolume) return bad(t("cli.range", ["volume", 0, state.speaker.maxVolume, ""]));
+        if (!sel.connected(state)) return bad(t("tune.error.offline"));
+        if (state.tune.run) return bad(t("cli.running"));
+        return good(String(Math.round(n)), { events: [ev(E.UI_VOLUME_SET, { value: n })] });
+      }
+      function input(state, args) {
+var known;
+
+        known = sel.availableSources(state).map(function(x) {
+          return typeof x === "string" ? x : x.raw;
+        });
+        if (args[0] === void 0) return good(state.speaker.source, { data: { now: state.speaker.source, all: known } });
+        if (known.indexOf(args[0]) < 0) return bad(t("cli.oneOf", ["input", known.join(", ")]));
+        if (!sel.connected(state)) return bad(t("tune.error.offline"));
+        return idle(state, function() {
+          return good(args[0], { events: [ev(E.UI_SOURCE_SELECT, { raw: args[0] })] });
+        });
+      }
+      function config2(state, args) {
+var file, keys, at, value, event, path, next, kept;
+
+        file = JSON.parse(settingsSlice.toFileText(state.settings));
+        if (args[0] === void 0) return good(JSON.stringify(file, null, 2), { data: file });
+        keys = String(args[0]).split(".");
+        at = keys.reduce(function(o, k) {
+          return o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : void 0;
+        }, file);
+        if (at === void 0 || at !== null && typeof at === "object") {
+          return at === void 0 ? bad(t("cli.noSetting", [String(args[0])])) : good(JSON.stringify(at, null, 2), { data: at });
+        }
+        if (args[1] === void 0) return good(String(at), { data: at });
+        value = typeof at === "string" ? String(args[1]) : args[1] === "true" ? true : args[1] === "false" ? false : Number(args[1]);
+        if (typeof value !== typeof at || typeof value === "number" && !isFinite(value)) return bad(t("cli.badSetting", [args[0], String(args[1])]));
+        ;
+        if (args[0] === "limitMin" || args[0] === "limitMax") event = ev(E.UI_LIMIT_EDITED, { which: args[0] === "limitMin" ? "min" : "max", value });
+        else {
+          path = keys[0] === "musicAssistant" ? ["mass"].concat(keys.slice(1)) : keys;
+          event = ev(E.UI_SETTINGS_CHANGED, { patch: path.reduceRight(function(inner, k) {
+var o;
+
+            o = {};
+            o[k] = inner;
+            return o;
+          }, value) });
+        }
+        next = JSON.parse(settingsSlice.toFileText(settingsSlice.reduce(state.settings, event, state)));
+        kept = keys.reduce(function(o, k) {
+          return o[k];
+        }, next);
+        if (kept === at && value !== at) return bad(t("cli.badSetting", [args[0], String(args[1])]));
+        return good(String(kept), { events: [event], data: kept });
+      }
+      COMMANDS = {
+        eq,
+        calibrate,
+        measure: function(state) {
+          return begin(state, E.UI_TUNE_MEASURE);
+        },
+        progress: outcome,
+        // After a stop: the same, but being stopped is what was asked for.
+        stopped: function(state) {
+var r;
+
+          r = outcome(state);
+          return !r.wait && state.tune.failure && state.tune.failure.error === "cancelled" ? Object.assign(r, { ok: true }) : r;
+        },
+        room,
+        sweeps,
+        effects,
+        curves,
+        "old-eq": function(state) {
+          if (!state.tune.session) return bad(t("cli.notMeasured"));
+          return withEq(state, function() {
+            return idle(state, function() {
+              return good([], { events: [ev(E.UI_TUNE_PUT_BACK)], then: ["eq", "done"] });
+            });
+          });
+        },
+        profile,
+        mic,
+        output: function(state, args) {
+          return device(state, args, "sinks", "output");
+        },
+        target,
+        "calibrate-sub": subToo,
+        // What avahi-browse saw (kef-now find runs it).
+        found: function(state, args) {
+var list;
+
+          list = Model.parseAvahi(String(args[0] || "").slice(0, 256 * 1024));
+          if (list.length === 0) return bad(t("discovery.none"));
+          return good(list.map(function(x) {
+            return [x.host === state.settings.host ? "* " : "  ", x.host + "  ", x.name + "  ", x.model];
+          }).concat([t("cli.useIt", [list[0].host])]), { data: list });
+        },
+        volume,
+        input,
+        config: config2,
+        "settings-window": function() {
+          return good(t("cli.opened"), { events: [ev(E.UI_SETTINGS_OPEN)] });
+        }
+      };
+      function run(state, argv) {
+var command;
+
+        command = Object.prototype.hasOwnProperty.call(COMMANDS, argv[0]) ? COMMANDS[argv[0]] : null;
+        return command ? command(state, argv.slice(1)) : bad(t("cli.noCommand", [String(argv[0] || "")]));
+      }
+      module.exports = { run, COMMANDS, NAMES };
+    }
+  });
+
   // core/index.js
   require_index = __commonJS({
     "core/index.js"(exports, module) {
@@ -16281,6 +16854,7 @@ var Rx, timers2, Model, E, reducer, createStore, selectors, validate;
         Rx,
         selectors,
         validate,
+        cli: require_cli().run,
         FREQS: require_curves().FREQS
       };
     }

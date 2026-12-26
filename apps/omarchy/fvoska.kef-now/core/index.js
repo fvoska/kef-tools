@@ -11,5 +11,6 @@ var validate = require("./validate.js")
 module.exports = {
   createStore: createStore, E: E, reduce: reducer.reduce, initialState: reducer.initialState,
   installTimers: timers.installTimers, Model: Model, Rx: Rx, selectors: selectors, validate: validate,
+  cli: require("./cli.js").run,
   FREQS: require("./tune/curves.js").FREQS
 }

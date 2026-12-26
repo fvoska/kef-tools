@@ -540,6 +540,7 @@ Item {
     function openLog(): string { root.dispatch({ type: root.ev.UI_OPEN_LOG }); return "ok" }
     function copyLog(): string { root.dispatch({ type: root.ev.UI_COPY_LOG }); return "ok" }
     function logPath(): string { return root.logPath }
+    function cli(json: string): string { return root.cli(json) }
     function status(): string {
       if (!root.store) return "{}"
       return JSON.stringify(root.core.selectors.statusView(root.store.getState(), Date.now()))
@@ -556,11 +557,28 @@ Item {
   EqWindow { kef: root }
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
-  // A view text: { key, args }, as in the windows.
+  // A view text: { key, args } (args may be texts too), { text }, a string, or
+  // a list of those put together.
   function tr(x) {
+    if (x === null || x === undefined) return ""
+    if (Array.isArray(x)) return x.map(tr).join("")
+    if (typeof x !== "object") return String(x)
+    if (x.text !== undefined) return String(x.text)
     var s = strings.t(x.key)
-    for (var i = 0; i < x.args.length; i++) s = s.arg(x.args[i])
+    var args = x.args || []
+    for (var i = 0; i < args.length; i++) s = s.arg(tr(args[i]))
     return s
+  }
+
+  // One command of bin/kef-now-cli: a JSON list of words in, a JSON answer out
+  // (core/cli.js). What it changes goes the way of a click in a window.
+  function cli(json) {
+    var argv = null
+    try { argv = JSON.parse(json) } catch (e) { argv = null }
+    if (!store || !Array.isArray(argv)) return JSON.stringify({ ok: false, text: "KEF Now is not ready.", data: null })
+    var r = core.cli(store.getState(), argv.map(String))
+    r.events.forEach(dispatch)
+    return JSON.stringify({ ok: r.ok, wait: !!r.wait, then: r.then || null, text: r.lines.map(tr).join("\n"), data: r.data })
   }
 
   // ------------------------------------------------------------ start

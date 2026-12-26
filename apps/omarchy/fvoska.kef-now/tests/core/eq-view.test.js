@@ -147,7 +147,7 @@ test("a run hides the controls and says what it does", () => {
 })
 
 test("every text the window and the notifications ask for exists", () => {
-  const files = ["core/eq/view.js", "core/eq/controls.js", "core/tune/view.js", "core/effects/tune.js", "EqWindow.qml", "Panel.qml"]
+  const files = ["core/eq/view.js", "core/eq/controls.js", "core/tune/view.js", "core/effects/tune.js", "core/cli.js", "EqWindow.qml", "Panel.qml"]
   const wanted = new Set()
   for (const f of files) {
     const p = path.join(__dirname, "../..", f)
@@ -159,6 +159,7 @@ test("every text the window and the notifications ask for exists", () => {
   for (const p of ["ready", "level", "countdown", "restore"]) wanted.add("tune.hint." + p)
   for (const p of ["before", "neutral", "again", "axis", "suggestion", "now", "sub", "subFull"]) wanted.add("tune.what." + p)
   for (const p of ["left", "right", "both"]) wanted.add("tune.channel." + p)
+  for (const p of ["on", "off"]) wanted.add("cli." + p)
   for (const c of require("../../core/eq/controls.js").CONTROLS) { wanted.add("eq." + c.id); wanted.add("eq.about." + c.id) }
   for (const n of [0, 1, 2]) wanted.add("eq.subwooferCount." + n)
   for (const f in profile.CHOICES) for (const c of profile.CHOICES[f]) wanted.add("eq." + f + "." + c)

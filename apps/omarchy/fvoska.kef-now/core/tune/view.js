@@ -388,6 +388,7 @@ function tuneView(state, values, ready) {
 }
 
 module.exports = {
+  runView: runView, whatText: whatText, levelsTexts: levelsTexts,
   chart: chart, effects: effects, here: here, sweeps: sweeps, liveView: liveView, chartText: chartText, tuneView: tuneView,
   errorText: errorText, filtersView: filtersView, targetText: targetText, ERRORS: ERRORS
 }

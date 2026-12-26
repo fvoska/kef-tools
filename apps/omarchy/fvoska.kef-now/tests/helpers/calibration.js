@@ -16,7 +16,7 @@ const KEF = { name: "kef", label: "KEF LSX II LT", match: true, volumeDb: 0, mut
 
 // options: speaker (fakeSpeaker's), room (room.js's), settings, devices,
 // saved (calibration.json), profiles (eq-profiles.json), assumptions,
-// sweep(call) → an answer to give in place of the room's, or undefined.
+// window: false to leave the EQ window closed, sweep(call) → an answer to give in place of the room's, or undefined.
 function setup(options) {
   const o = options || {}
   const { scheduler, wait } = clock()
@@ -69,8 +69,10 @@ function setup(options) {
   send(E.TUNE_LOADED, { text: o.saved || "" })
   send(E.PROFILES_READ, { text: o.profiles || "" })
   wait(500)
-  send(E.UI_EQ_OPEN)
-  wait(500)
+  if (o.window !== false) {
+    send(E.UI_EQ_OPEN)
+    wait(500)
+  }
   return api
 }
 

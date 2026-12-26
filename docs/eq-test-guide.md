@@ -29,8 +29,8 @@ omarchy restart shell
 ```
 
 Connect the UMIK-1 to the PC. Set the PC's volume for the KEF output to 100% (over
-USB that is the speaker's input gain) and the speaker to a normal listening volume. Quit
-EasyEffects if you use it.
+USB that is the speaker's input gain) and the speaker to a normal listening volume. Turn
+EasyEffects off for the KEF if you use it.
 
 For the PreSonus Sub8 (or any sub that is not KEF's): on the sub itself, turn the low-pass to its highest
 frequency, leave polarity normal and the volume in the middle.
@@ -38,7 +38,7 @@ frequency, leave polarity normal and the volume in the middle.
 ## 1. Read only
 
 ```bash
-kef-now-measure check
+kef-now check
 ```
 
 Changes nothing and makes no sound. It must find the speaker's EQ, the mic and the
@@ -48,7 +48,7 @@ printed EQ and ranges with KEF Connect (Expert mode).
 ## 2. One small EQ change
 
 ```bash
-kef-now-measure check --write
+kef-now check --write
 ```
 
 Moves the treble by a step and back. If the speaker refuses, it tries the other ways
@@ -56,7 +56,8 @@ of sending it, and prints the line to put in the override file.
 
 ## 3. The EQ window
 
-Click the speaker icon, then press E.
+Click the speaker icon, then press E. (Every step also works in a terminal: `kef-now help`.) If EasyEffects or another filter
+sits between your music and the speaker, a warning shows at the top.
 
 | Do | Expect |
 |---|---|
@@ -65,6 +66,7 @@ Click the speaker icon, then press E.
 | Switch every switch and choice once | Each one matches KEF Connect |
 | Set Number of subwoofers to One | The sub's controls appear, and KEF Connect shows a sub |
 | Choose a KEF sub as Subwoofer, then Own settings | The crossover and level change to what KEF Connect sets for that sub; with your own sub, keep Own settings |
+| In a terminal: `kef-now eq treble 1` | The open window follows at once |
 | Undo changes | Everything is as when the window opened |
 | Browse, for the mic file | A file dialog. If there is no Browse button, Qt's dialogs are missing (`sudo pacman -S qt6-declarative`); typing the path works |
 
@@ -74,7 +76,7 @@ Put the mic at your ear position. Use the file that fits how it stands: the
 `_90deg` one when it points at the ceiling, the other when it points at the speakers.
 
 ```bash
-kef-now-measure check --write --sound --cal ~/Downloads/7154737_90deg.txt
+kef-now check --write --sound --cal ~/Downloads/7154737_90deg.txt
 ```
 
 Quiet at first, left speaker only. It checks that the sweep is heard, that two sweeps
@@ -115,8 +117,8 @@ First without the sub ("Calibrate the subwoofer too" off), then with it.
 ## What to send when something is wrong
 
 - What `check` printed.
-- KEF Now's log (Settings → Log → Copy): every EQ change, and every sweep with its level and noise.
-- **Copy as text** from the EQ window.
+- KEF Now's log (`kef-now log copy`, or Settings → Log → Copy): every EQ change, and every sweep with its level and noise.
+- **Copy as text** from the EQ window, or `kef-now curves > room.tsv`.
 - The recordings in `~/.local/state/kef-now/sweeps`. They can be analysed again with
   other assumptions, without sweeping:
   `kef-now-measure analyze ~/.local/state/kef-now/sweeps/*.wav`

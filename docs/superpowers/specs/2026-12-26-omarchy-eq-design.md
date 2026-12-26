@@ -168,13 +168,20 @@ speaker and the mic and prints, for each, confirmed, wrong (with the line to
 put in the override file) or can't tell. Recordings are kept (newest sweeps
 only) so an analysis can be redone without sweeping again.
 
+### Command line
+
+Everything the window does can be done with `kef-now` (asked for on 2026-12-26). `core/cli.js` turns a command into the same
+events a click sends, and answers from the same views, so there is one set of rules. `bin/kef-now-cli` only asks, waits and prints.
+A calibration started there runs in the plugin, with or without the window.
+
 ### The Linux sound path
 
 Sweeps go through PipeWire, which holds the devices (ALSA under it is the driver layer).
 What that needs: streams linked by hand to the speaker and the mic, and checked, as EasyEffects takes over any stream the session manager connects;
 a near-silent lead-in, as a sleeping output swallows the first moment; the volumes on
 the PC read with every sweep, as another app can change them; the same speaker over AirPlay never picked by
-itself; anything else that plays on the output named.
+itself; anything else that plays on the output named; and a warning while EasyEffects or any other filter sits between
+music and the speaker, found by following the links back from the speaker's output.
 
 ## Constraints
 
