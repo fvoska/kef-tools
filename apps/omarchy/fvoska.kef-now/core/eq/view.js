@@ -21,7 +21,7 @@ function statusText(state) {
 function profileRow(p, values) {
   return {
     id: p.id, name: p.name, at: p.at,
-    detail: p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), t("target." + (p.target ? p.target.id : "flat"), [p.target ? p.target.name : ""])])
+    detail: p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? tuneView.targetText(p.target.id, p.target.name) : t("target.flat")])
       : t("profile.byHand"),
     active: Object.keys(profile.diff(values, p.values)).length === 0
   }

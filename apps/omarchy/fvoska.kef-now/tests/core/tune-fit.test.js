@@ -52,6 +52,9 @@ test("dips deeper than the cap are listed, the deepest first", () => {
   assert.equal(d.length, 2)
   near(d[0].hz, 70, 6)
   near(d[1].hz, 300, 30)
+  // The speaker's own lower end is not a dip.
+  const end = curves.FREQS.map((f) => (f < 60 ? -40 * Math.log2(60 / f) : 0))
+  assert.deepEqual(curves.dips(end, flat, curves.span([35, 16000]), 6, 3), [])
 })
 
 test("between swept levels the effect is interpolated, beyond them it goes on", () => {

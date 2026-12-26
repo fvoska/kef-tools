@@ -11,7 +11,7 @@ var SWEEP_OVERHEAD_S = 1.6  // starting the helper, the players and the EQ, per 
 function t(key, args) { return { key: key, args: args || [] } }
 function plain(text) { return { text: String(text) } }
 function db1(v) { return (Math.round(v * 10) / 10).toFixed(1) }
-function shift(c, by) { return c.map(function (v) { return Math.round((v + by) * 10) / 10 }) }
+function shift(c, by) { return c.map(function (v) { return Math.round((v + by) * 100) / 100 }) }
 
 // ------------------------------------------------------------ the chart
 
@@ -60,15 +60,12 @@ function chart(state, values) {
   var old = line("before", t(result && result.kind === "before" ? "chart.now" : "chart.before"), before)
   var series = [old]
   var now = null
+  // In drawing order: what was measured lies over what was predicted.
+  if (predicted && !(result && result.db === before)) series.push(now = line("predicted", t("chart.predicted"), predicted))
   if (result && result.db !== before) series.push(now = line("measured", t("chart.measured"), result.db))
-  if (predicted && !(result && result.db === before)) {
-    var p = line("predicted", t("chart.predicted"), predicted)
-    series.push(p)
-    now = now || p
-  }
   var latest = now || (result ? old : null)
   return {
-    target: { label: t("target." + wanted.id, [wanted.name]), db: target },
+    target: { label: targetText(wanted.id, wanted.name), db: target },
     series: series,
     y: axis([target].concat(series.map(function (x) { return x.db })), at, 10),
     fit: { from: at.from, to: at.to },
@@ -142,12 +139,19 @@ function runView(state) {
   }
 }
 
-var ERRORS = ["noNumpy", "noTools", "noMic", "noOutput", "noDevice", "offline", "input", "muted", "eq", "silent", "clipped", "notHeard",
-  "noRight", "quiet", "noisy", "volume", "rate", "record", "play", "timeout", "cancelled", "file"]
+// The errors with a text of their own; true: it has the details in it.
+var ERRORS = {
+  noNumpy: false, noTools: true, noMic: false, noOutput: false, noDevice: true, offline: false, input: true, muted: false,
+  eq: true, silent: false, clipped: false, notHeard: false, noRight: false, quiet: false, noisy: false, volume: false,
+  rate: true, record: true, play: true, timeout: false, cancelled: false, file: true
+}
 function errorText(e) {
   if (!e) return null
-  return ERRORS.indexOf(e.error) >= 0 ? t("tune.error." + e.error, [e.text]) : t("tune.error.other", [e.error + (e.text ? ": " + e.text : "")])
+  if (!(e.error in ERRORS)) return t("tune.error.other", [e.error + (e.text ? ": " + e.text : "")])
+  return t("tune.error." + e.error, ERRORS[e.error] ? [e.text] : [])
 }
+
+function targetText(id, name) { return id === "file" ? t("target.file", [name]) : t("target." + id) }
 
 // ------------------------------------------------------------ the setup
 
@@ -195,4 +199,5 @@ function tuneView(state, values, ready) {
   }
 }
 
-module.exports = { chart: chart, effects: effects, chartText: chartText, tuneView: tuneView, errorText: errorText, ERRORS: ERRORS }
+module.exports = { chart: chart, effects: effects, chartText: chartText, tuneView: tuneView, errorText: errorText,
+  targetText: targetText, ERRORS: ERRORS }

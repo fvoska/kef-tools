@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Draws the EQ window without the shell: the real EqWindow.qml and core, with
+# stand-ins for the shell's modules. Fails on any QML warning.
+#   tests/qml/render.sh [folder for the pictures]
+# Needs Node and Qt 6's qmlscene (Debian: qmlscene-qt6 and the qml6-module-* it asks for).
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+plugin=$(cd "$here/../.." && pwd)
+out=${1:-$(mktemp -d)}
+mkdir -p "$out"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+for theme in dark light; do
+  mkdir "$tmp/$theme"
+  cp "$here/render.qml" "$tmp/$theme/"
+  ln -s "$plugin" "$tmp/$theme/plugin"
+  ln -s "$plugin/build/kef-core.js" "$tmp/$theme/kef-core.js"
+  echo "var out = \"$out\"; var theme = \"$theme\"" >"$tmp/$theme/config.js"
+done
+node "$here/scenes.js" "$tmp/dark/scenes.js"
+cp "$tmp/dark/scenes.js" "$tmp/light/"
+scene=$(command -v qmlscene6 || ls /usr/lib/qt6/bin/qmlscene 2>/dev/null)
+fail=0
+for theme in dark light; do
+  (QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 \
+    timeout 12 "$scene" -I "$here/stubs" "$tmp/$theme/render.qml" >"$tmp/$theme.log" 2>&1 || echo "EXIT $?" >>"$tmp/$theme.log") &
+done
+wait
+for theme in dark light; do
+  grep -E '^qml: (SCENE|DONE)' "$tmp/$theme.log" | sed "s/^qml: /$theme: /" || true
+  if grep -vE '^qml: (SCENE|DONE)|^$|propagateSizeHints|XDG_RUNTIME_DIR|qmlscene is deprecated' "$tmp/$theme.log" | head -20 | grep .; then fail=1; fi
+  grep -q '^qml: DONE' "$tmp/$theme.log" || fail=1
+done
+echo "pictures in $out"
+exit $fail

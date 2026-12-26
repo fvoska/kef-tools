@@ -1,72 +1,12 @@
 // Whole calibration runs: a simulated speaker in a simulated room, the real
-// core, and a clock that takes no time.
+// core, and a clock that takes no time (tests/helpers/calibration.js).
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const Rx = require("rxjs")
 const { E } = require("../../core/events.js")
-const { createStore, defaultEffects } = require("../../core/store.js")
-const { logEffect } = require("../../core/effects/log.js")
 const curves = require("../../core/tune/curves.js")
 const sel = require("../../core/selectors.js")
-const { fakePorts } = require("../helpers/ports.js")
-const { fakeSpeaker } = require("../helpers/fake-speaker.js")
-const { clock } = require("../helpers/virtual-time.js")
-const { room } = require("../helpers/room.js")
+const { setup, MINUTE } = require("../helpers/calibration.js")
 
-const MINUTE = 60000
-const line = (o) => ({ code: 0, stdout: JSON.stringify(o) + "\n" })
-const UMIK = { name: "umik", label: "Umik-1", match: true }
-const KEF = { name: "kef", label: "KEF LSX II LT", match: true }
-
-// options: speaker (fakeSpeaker's), room (room.js's), settings, devices,
-// saved (calibration.json), profiles (eq-profiles.json), assumptions,
-// sweep(call) → an answer to give in place of the room's, or undefined.
-function setup(options) {
-  const o = options || {}
-  const { scheduler, wait } = clock()
-  const speaker = fakeSpeaker(scheduler, o.speaker)
-  const hear = room(o.room)
-  const sweeps = []
-  let awake = 0
-  const run = (argv) => {
-    if (argv[0] === "systemd-inhibit") return new Rx.Observable(() => { awake++; return () => { awake-- } })
-    const arg = (name) => { const i = argv.findIndex((x) => x === name || x.startsWith(name + "=")); return i < 0 ? "" : argv[i].includes("=") ? argv[i].split("=")[1] : argv[i + 1] }
-    if (argv[3] === "devices") return Rx.timer(50, scheduler).pipe(Rx.map(() => line(Object.assign({ ok: true, numpy: true, sources: [UMIK], sinks: [KEF] }, o.devices))))
-    if (argv[3] !== "sweep") return Rx.timer(20, scheduler).pipe(Rx.map(() => o.file ? line(o.file(argv)) : { code: 1, stdout: "" }))
-    // The room is heard as the EQ is in the middle of the sweep.
-    return Rx.timer(4000, scheduler).pipe(Rx.map(() => {
-      const call = { channel: arg("--channel"), level: Number(arg("--level")), label: arg("--label"), cal: arg("--cal"),
-        eq: Object.assign({}, speaker.eq), at: scheduler.now(), n: sweeps.length }
-      sweeps.push(call)
-      return call
-    }), Rx.delay(3000, scheduler), Rx.map((call) => {
-      const own = o.sweep && o.sweep(call, api)
-      if (own) return line(own)
-      return line({ ok: true, db: hear(call.eq, call.channel).map((v) => Math.round(v * 100) / 100), snrDb: 65 + call.level, peakDb: call.level - 20, delayMs: 120 })
-    }))
-  }
-  const answer = () => Rx.timer(5, scheduler).pipe(Rx.map(() => true))
-  const saved = { tune: null, profiles: null }
-  const ports = fakePorts({
-    now: () => scheduler.now(), http: speaker.http, run: run,
-    saveTune: (text) => { saved.tune = text; return answer() }, saveProfiles: (text) => { saved.profiles = text; return answer() },
-    saveSettings: answer, saveLog: answer
-  })
-  const store = createStore(ports, { scheduler: scheduler, effects: defaultEffects.filter((f) => f !== logEffect) })
-  const seen = []
-  store.state$.subscribe(() => {})
-  const send = (type, payload) => store.dispatch(Object.assign({ type: type }, payload))
-  const state = () => store.getState()
-  const api = { speaker, store, ports, send, wait, state, sweeps, saved, seen, awake: () => awake, tune: () => state().tune, scheduler, hear }
-  if (o.assumptions) send(E.ASSUMPTIONS_READ, { text: JSON.stringify(o.assumptions) })
-  send(E.SETTINGS_READ, { text: JSON.stringify(Object.assign({ host: "kef.local" }, o.settings)) })
-  send(E.TUNE_LOADED, { text: o.saved || "" })
-  send(E.PROFILES_READ, { text: o.profiles || "" })
-  wait(500)
-  send(E.UI_EQ_OPEN)
-  wait(500)
-  return api
-}
 const notices = (t) => t.ports.callsTo("notify").map((c) => c.args[0])
 const tuned = (eq) => ({ desk: eq.deskMode ? eq.deskModeSetting : 0, wall: eq.wallMode ? eq.wallModeSetting : 0, treble: eq.trebleAmount, bass: eq.bassExtension })
 

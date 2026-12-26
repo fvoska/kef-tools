@@ -52,7 +52,7 @@ test("the prediction follows the controls; a swept EQ shows what was measured", 
   assert.equal(moved.now.measured, false)
   assert.notEqual(at({ trebleAmount: -2 }).now.rms, moved.now.rms)
   s.results.push({ kind: "now", levels: Object.assign({}, fit.NEUTRAL, { treble: 2 }), db: curves.zeros(), predicted: curves.zeros(), rms: 1 })
-  assert.deepEqual(at({ trebleAmount: 2 }).series.map((x) => x.id), ["before", "measured", "predicted"])
+  assert.deepEqual(at({ trebleAmount: 2 }).series.map((x) => x.id), ["before", "predicted", "measured"])
   assert.equal(at({ trebleAmount: 2 }).now.measured, true)
 })
 
@@ -108,11 +108,37 @@ test("every text the window and the notifications ask for exists", () => {
     if (!fs.existsSync(p)) continue
     for (const m of fs.readFileSync(p, "utf8").matchAll(/\bt\("([a-z][\w.]*\w)"/gi)) wanted.add(m[1])
   }
-  for (const e of view.ERRORS) wanted.add("tune.error." + e)
+  for (const e in view.ERRORS) wanted.add("tune.error." + e)
   for (const p of ["ready", "level", "countdown", "sweep", "verify", "restore", "measure"]) wanted.add("tune.phase." + p)
   for (const p of ["ready", "level", "countdown", "restore"]) wanted.add("tune.hint." + p)
   for (const p of ["before", "neutral", "again", "axis", "suggestion", "now"]) wanted.add("tune.what." + p)
   for (const c of require("../../core/eq/controls.js").CONTROLS) wanted.add("eq." + c.id)
   for (const f in profile.CHOICES) for (const c of profile.CHOICES[f]) wanted.add("eq." + f + "." + c)
   assert.deepEqual([...wanted].filter((k) => !(k in strings)), [])
+})
+
+test("a text gets as many arguments as it has places for", () => {
+  const seen = []
+  const collect = (x) => {
+    if (!x || typeof x !== "object") return
+    if (typeof x.key === "string" && Array.isArray(x.args)) seen.push(x)
+    Object.values(x).forEach(collect)
+  }
+  for (const error in view.ERRORS) collect(view.errorText({ error, text: "details" }))
+  collect(view.errorText({ error: "odd", text: "" }))
+  const c = require("../helpers/calibration.js").runCalibration({ speaker: { eq: { trebleAmount: 2 } } })
+  let s = state(c.eq)
+  s = reduce(s, { type: E.TUNE_LOADED, text: c.tune })
+  s = reduce(s, { type: E.PROFILES_READ, text: c.profiles })
+  collect(eqView(s))
+  s = reduce(s, { type: E.TUNE_STARTED, kind: "calibrate" })
+  for (const phase of ["ready", "level", "countdown", "sweep", "verify", "restore"]) {
+    for (const retry of [0, 2]) {
+      s = reduce(s, { type: E.TUNE_PROGRESS, run: { phase, retry, left: 5, step: 3, total: 24, channel: "left", what: { kind: "axis", axis: "bass", level: "less" } } })
+      collect(eqView(s))
+    }
+  }
+  assert.ok(seen.length > 60)
+  const places = (key) => new Set((strings[key] || "").match(/%\d/g) || []).size
+  assert.deepEqual([...new Set(seen.filter((x) => places(x.key) !== x.args.length).map((x) => x.key))], [])
 })

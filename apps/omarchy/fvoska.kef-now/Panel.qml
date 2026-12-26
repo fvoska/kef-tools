@@ -18,7 +18,7 @@ Panel {
   id: root
   moduleName: "fvoska.kef-now"
   ipcTarget: "fvoska.kef-now"
-  // Our own handler below: the base one has no settings().
+  // Our own handler below: the base one has no settings() and eq().
   manageIpc: false
 
   readonly property var kef: bar && bar.shell && typeof bar.shell.serviceFor === "function"
@@ -64,6 +64,11 @@ Panel {
     close()
     send(ev.UI_SETTINGS_OPEN)
   }
+  function openEq() {
+    if (setupNeeded) { openSettings(); return }
+    close()
+    send(ev.UI_EQ_OPEN)
+  }
 
   ShellIpc {
     target: root.ipcTarget
@@ -73,6 +78,7 @@ Panel {
     function hide(): void { root.close() }
     function toggle(): void { root.opened ? root.close() : root.open() }
     function settings(): void { root.openSettings() }
+    function eq(): void { root.openEq() }
   }
 
   // ------------------------------------------------------------ bar icon
@@ -162,6 +168,7 @@ Panel {
         if (!root.hasService) return
         var k = String(t).toLowerCase()
         if (k === "s") { root.openSettings(); return }
+        if (k === "e") { root.openEq(); return }
         if (!root.live) return
         if (k === "m") root.send(root.ev.UI_MUTE_TOGGLE, { osd: false })
         else if (k === "n") root.send(root.ev.UI_NEXT)
@@ -200,6 +207,15 @@ Panel {
           trailingControl: Component {
             Row {
               spacing: Style.space(6)
+              PanelActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                iconText: "\u{F062E}"  // md-tune
+                tooltipText: strings.t("card.openEq")
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                visible: root.hasService && !root.setupNeeded
+                onClicked: root.openEq()
+              }
               PanelActionButton {
                 anchors.verticalCenter: parent.verticalCenter
                 iconText: "\u{F0493}"  // md-cog

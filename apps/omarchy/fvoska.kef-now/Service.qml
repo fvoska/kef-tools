@@ -40,7 +40,9 @@ Item {
   readonly property string roonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-roon")).replace(/^file:\/\//, ""))
   // KEF_NOW_SECRET_SERVICE gives tests their own keyring entries.
   readonly property string secretService: Quickshell.env("KEF_NOW_SECRET_SERVICE") || "kef-now"
-  readonly property var paths: ({ config: configDir, state: stateDir, cache: cacheDir, roonHelper: roonHelper, logPath: logPath })
+  readonly property string measureHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-measure")).replace(/^file:\/\//, ""))
+  readonly property var paths: ({ config: configDir, state: stateDir, cache: cacheDir, roonHelper: roonHelper,
+    measureHelper: measureHelper, logPath: logPath })
 
   // ------------------------------------------------------------ views
 
@@ -51,6 +53,8 @@ Item {
   readonly property var barView: barViewNow
   readonly property var cardView: cardViewNow
   readonly property var settingsView: settingsViewNow
+  property var eqViewNow: ({ open: false })
+  readonly property var eqView: eqViewNow
 
   function dispatch(event) {
     if (store) store.dispatch(event)
@@ -214,7 +218,7 @@ Item {
   // timeout) keeps its entry, marked cancelled: its late answer is dropped,
   // not given to the next save. A cancelled entry whose answer has not come
   // in cancelledSaveMs is taken as never answered, and removed.
-  property var waitingSaves: ({ settings: [], log: [] })
+  property var waitingSaves: ({ settings: [], log: [], tune: [], profiles: [] })
   readonly property int cancelledSaveMs: 10000
 
   function saveText(file, key, dir, text) {
@@ -254,6 +258,8 @@ Item {
       run: runPort,
       saveSettings: function (text) { return saveText(settingsFile, "settings", configDir, text) },
       saveLog: function (text) { return saveText(logFile, "log", stateDir, text) },
+      saveTune: function (text) { return saveText(tuneFile, "tune", stateDir, text) },
+      saveProfiles: function (text) { return saveText(profilesFile, "profiles", configDir, text) },
       roon: {
         start: function (argv) { roonProc.command = argv; roonProc.running = true },
         stop: function () { roonProc.running = false },
@@ -268,6 +274,8 @@ Item {
       },
       osd: function (payload) { Quickshell.execDetached(["omarchy-shell", "-q", "osd", "show", JSON.stringify(payload)]) },
       launch: function (argv) { Quickshell.execDetached(argv) },
+      // { title, body } as view texts: a desktop notification.
+      notify: function (n) { Quickshell.execDetached(["notify-send", "--app-name=KEF Now", "--", tr(n.title), tr(n.body)]) },
       warn: function (text) { console.warn(text) },
       paths: paths,
       secretService: secretService
@@ -312,6 +320,42 @@ Item {
     onLoadFailed: root.logLoaded("")
     onSaved: root.saveAnswered("log", true)
     onSaveFailed: root.saveAnswered("log", false)
+  }
+
+  // ~/.config/kef-now/assumptions.json, hand-editable: overrides values the
+  // plugin only guesses (assumptions.json in the plugin). Applies at once.
+  FileView {
+    id: assumptionsFile
+    path: root.started ? root.configDir + "/assumptions.json" : ""
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.dispatch({ type: root.ev.ASSUMPTIONS_READ, text: text() })
+    onLoadFailed: root.dispatch({ type: root.ev.ASSUMPTIONS_READ, text: "" })
+  }
+
+  // ~/.local/state/kef-now/calibration.json: the last measurement; read once.
+  FileView {
+    id: tuneFile
+    path: root.started ? root.stateDir + "/calibration.json" : ""
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.dispatch({ type: root.ev.TUNE_LOADED, text: text() })
+    onLoadFailed: root.dispatch({ type: root.ev.TUNE_LOADED, text: "" })
+    onSaved: root.saveAnswered("tune", true)
+    onSaveFailed: root.saveAnswered("tune", false)
+  }
+
+  // ~/.config/kef-now/eq-profiles.json
+  FileView {
+    id: profilesFile
+    path: root.started ? root.configDir + "/eq-profiles.json" : ""
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.dispatch({ type: root.ev.PROFILES_READ, text: text() })
+    onLoadFailed: root.dispatch({ type: root.ev.PROFILES_READ, text: "" })
+    onSaved: root.saveAnswered("profiles", true)
+    onSaveFailed: root.saveAnswered("profiles", false)
   }
 
   // ------------------------------------------------------------ Roon
@@ -459,6 +503,17 @@ Item {
   // ui/settingsClose).
   SettingsWindow { kef: root }
 
+  // The EQ window, the same way (ui/eqOpen, ui/eqClose).
+  EqWindow { kef: root }
+
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  // A view text: { key, args }, as in the windows.
+  function tr(x) {
+    var s = strings.t(x.key)
+    for (var i = 0; i < x.args.length; i++) s = s.arg(x.args[i])
+    return s
+  }
+
   // ------------------------------------------------------------ start
 
   property var subscriptions: []
@@ -474,6 +529,7 @@ Item {
         if (v.bar !== root.barViewNow) root.barViewNow = v.bar
         if (v.card !== root.cardViewNow) root.cardViewNow = v.card
         if (v.settings !== root.settingsViewNow) root.settingsViewNow = v.settings
+        if (v.eq !== root.eqViewNow) root.eqViewNow = v.eq
       })
     ]
     logLine("info", "KEF Now started" + (manifest && manifest.version ? " (plugin " + manifest.version + ")" : ""))

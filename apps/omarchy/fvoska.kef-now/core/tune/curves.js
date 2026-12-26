@@ -89,20 +89,21 @@ function score(c, target, at, cap) {
 // The RMS difference of two curves, level aside.
 function distance(a, b, at) { return score(a, b, at, 1e9).rms }
 
-// The dips KEF's EQ cannot fill: [{ hz, db }], the deepest first.
+// The dips KEF's EQ cannot fill: [{ hz, db }], the deepest first. What is
+// still down at an end of the span is where the speaker stops, not a dip.
 function dips(c, target, at, cap, most) {
   var s = smooth(c, 6)
   var offset = score(s, target, at, cap).offset
   var out = []
   var worst = null
-  for (var k = at.from; k <= at.to + 1; k++) {
-    var under = k <= at.to ? target[k] - s[k] - offset : 0
-    if (under > cap) {
-      if (!worst || under > worst.db) worst = { hz: Math.round(FREQS[k]), db: Math.round(under) }
-    } else if (worst) {
-      out.push(worst)
+  var inside = false
+  for (var k = at.from; k <= at.to; k++) {
+    var under = target[k] - s[k] - offset
+    if (under <= cap) {
+      if (worst) out.push(worst)
       worst = null
-    }
+      inside = true
+    } else if (inside && (!worst || under > worst.db)) worst = { hz: Math.round(FREQS[k]), db: Math.round(under) }
   }
   return out.sort(function (a, b) { return b.db - a.db }).slice(0, most)
 }

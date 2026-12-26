@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_ui, require_reducer, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_store, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_profile, require_controls, require_eq, require_curves, require_tune, require_profiles, require_ui, require_reducer, require_fit, require_session, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_plan, require_tune_files, require_profiles2, require_tune2, require_store, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9102,8 +9102,79 @@ var E;
         // { url, file } — file is what the views show (file://...)
         COVER_FAILED: "cover/failed",
         // { url, attempt } — attempt 1..3: a retry follows; 4: given up
-        COVER_CLEARED: "cover/cleared"
+        COVER_CLEARED: "cover/cleared",
         // no cover is wanted
+        ASSUMPTIONS_READ: "assumptions/read",
+        // { text } — the user's assumptions.json ("" if none)
+        // The speaker's EQ (effects/eq.js). values: EQ fields by their v2 names.
+        UI_EQ_OPEN: "ui/eqOpen",
+        UI_EQ_CLOSE: "ui/eqClose",
+        UI_EQ_SET: "ui/eqSet",
+        // { values } — shown at once, written coalesced; ignored while calibrating
+        UI_EQ_RESET: "ui/eqReset",
+        // back to the EQ from when the window opened
+        EQ_LOADING: "eq/loading",
+        // the window opened, or another speaker or input: read it all again
+        EQ_READ: "eq/read",
+        // { profile, writes } — writes: eq.writes when it was asked for
+        EQ_READ_FAILED: "eq/readFailed",
+        // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
+        EQ_RANGES: "eq/ranges",
+        // { ranges } — what the speaker says each control accepts
+        EQ_WRITING: "eq/writing",
+        // { values }
+        EQ_WRITTEN: "eq/written",
+        // { ok, values, profile, text } — profile: what the speaker has now (null: unknown)
+        // Calibration (effects/tune.js runs it; effects/tune-files.js: files and devices).
+        // answer: one JSON line of bin/kef-now-measure, { ok, … } or { ok: false, error, text }.
+        TUNE_LOADED: "tune/loaded",
+        // { text } — calibration.json ("" if none)
+        UI_TUNE_DEVICES: "ui/tuneDevices",
+        // look for mics and outputs again
+        TUNE_DEVICES: "tune/devices",
+        // { answer }
+        UI_TUNE_CAL_FILE: "ui/tuneCalFile",
+        // { path } — "" removes it
+        TUNE_CAL_FILE: "tune/calFile",
+        // { answer }
+        UI_TUNE_TARGET_FILE: "ui/tuneTargetFile",
+        // { path }
+        TUNE_TARGET_FILE: "tune/targetFile",
+        // { answer }
+        UI_TUNE_CALIBRATE: "ui/tuneCalibrate",
+        // the whole chain, unattended
+        UI_TUNE_MEASURE: "ui/tuneMeasure",
+        // sweep the EQ as it is now
+        UI_TUNE_GO: "ui/tuneGo",
+        // skip the countdown
+        UI_TUNE_CANCEL: "ui/tuneCancel",
+        UI_TUNE_PUT_BACK: "ui/tunePutBack",
+        // the calibrated settings go back to the user's own from before
+        UI_TUNE_COPY: "ui/tuneCopy",
+        // the chart as text, to the clipboard
+        TUNE_STARTED: "tune/started",
+        // { kind } — calibrate | measure
+        TUNE_RESTORE: "tune/restore",
+        // { restore } — the user's EQ to put back, { values, tests }; null: nothing to put back
+        TUNE_PROGRESS: "tune/progress",
+        // { run } — fields to change in tune.run
+        TUNE_SESSION: "tune/session",
+        // { session } — a new or longer measurement
+        TUNE_ENDED: "tune/ended",
+        // { failure, restored } — failure: null | { error, text, … }; restored: the user's EQ is back, or need not be
+        // Profiles (effects/profiles.js).
+        PROFILES_READ: "profiles/read",
+        // { text } — eq-profiles.json ("" if none)
+        PROFILE_ADDED: "profiles/added",
+        // { profile }
+        UI_PROFILE_SAVE: "ui/profileSave",
+        // { name } — the EQ as it is now
+        UI_PROFILE_APPLY: "ui/profileApply",
+        // { id }
+        UI_PROFILE_RENAME: "ui/profileRename",
+        // { id, name }
+        UI_PROFILE_DELETE: "ui/profileDelete"
+        // { id }
       };
       module.exports = { E };
     }
@@ -9161,6 +9232,9 @@ var Model, E, validate, rules;
           barCover: true,
           mass: { url: "", player: "" },
           roon: { enabled: false, address: "", zone: "", mediaZone: "" },
+          // Room calibration: mic and output by their sound names ("": found by
+          // assumptions.json's micMatch and outputMatch), the mic's file, the target.
+          calibration: { mic: "", output: "", file: "", target: "harman" },
           savedText: ""
         };
       }
@@ -9185,6 +9259,15 @@ var Model, E, validate, rules;
       function id200(v) {
         return typeof v === "string" ? v.slice(0, 200) : void 0;
       }
+      function name300(v) {
+        return typeof v === "string" ? v.slice(0, 300) : void 0;
+      }
+      function path(v) {
+        return typeof v === "string" && (v === "" || v.charAt(0) === "/" && v.length <= 1e3) ? v : void 0;
+      }
+      function target(v) {
+        return ["flat", "harman", "bk", "file"].indexOf(v) >= 0 ? v : void 0;
+      }
       function onIfTrue(v) {
         return v === true;
       }
@@ -9199,7 +9282,8 @@ var Model, E, validate, rules;
         cliamp: onUnlessFalse,
         barCover: onUnlessFalse,
         mass: { url: massUrl, player: id200 },
-        roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 }
+        roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 },
+        calibration: { mic: name300, output: name300, file: path, target }
       };
       function isObject(v) {
         return !!v && typeof v === "object" && !Array.isArray(v);
@@ -9240,7 +9324,8 @@ var s, fields, out;
           cliamp: s.cliamp,
           barCover: s.barCover,
           mass: s.musicAssistant,
-          roon: s.roon
+          roon: s.roon,
+          calibration: s.calibration
         };
         out = merge3(initial(), fields, rules);
         out.loaded = true;
@@ -9257,7 +9342,8 @@ var file;
           cliamp: st.cliamp,
           barCover: st.barCover,
           musicAssistant: { url: st.mass.url, player: st.mass.player },
-          roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone }
+          roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone },
+          calibration: { mic: st.calibration.mic, output: st.calibration.output, file: st.calibration.file, target: st.calibration.target }
         };
         return JSON.stringify(file, null, 2) + "\n";
       }
@@ -9821,6 +9907,1051 @@ var last3;
     }
   });
 
+  // assumptions.json
+  require_assumptions = __commonJS({
+    "assumptions.json"(exports, module) {
+      module.exports = {
+        eqPathV2: {
+          value: "kef:eqProfile/v2",
+          what: "Where the speaker keeps its EQ, with values in dB and Hz.",
+          unsure: "Known from pykefcontrol 1.0.2, tested by its author on an LS50 Wireless II only.",
+          tell: "check says the EQ was read. If neither EQ path answers, find the right one with docs/capture/capture-workflow.md."
+        },
+        eqPathV1: {
+          value: "kef:eqProfile",
+          what: "The older EQ format (list positions in place of dB), tried when eqPathV2 is missing.",
+          unsure: "Only seen on old LS50 Wireless II firmware.",
+          tell: "check says which of the two answered."
+        },
+        eqRangesPath: {
+          value: "kef:dsp/editValue",
+          what: "Where the speaker lists the lowest and highest value of each EQ control.",
+          unsure: "Not tried on the LSX II LT. Without it, eqRanges below is used.",
+          tell: "check prints the ranges the speaker gave."
+        },
+        eqRanges: {
+          value: {
+            deskModeSetting: [-10, 0, 0.5],
+            wallModeSetting: [-10, 0, 0.5],
+            trebleAmount: [-3, 3, 0.25],
+            balance: [-30, 30, 1],
+            highPassModeFreq: [50, 120, 5],
+            subOutLPFreq: [40, 250, 5],
+            subwooferGain: [-10, 10, 1]
+          },
+          what: "Lowest, highest and step of each EQ control, when the speaker does not say.",
+          unsure: "From pykefcontrol. The LSX II LT may allow less.",
+          tell: "Compare with KEF Connect's Expert mode. A value the speaker refuses shows an error and jumps back."
+        },
+        eqDecimalFields: {
+          value: ["deskModeSetting", "wallModeSetting", "trebleAmount", "subwooferGain"],
+          what: "EQ fields sent with a decimal point (-3.0, not -3), as KEF Connect does.",
+          unsure: "The speaker may not care.",
+          tell: "If changing the treble fails and switching desk mode on works, try []."
+        },
+        eqNullFields: {
+          value: [],
+          what: "Extra EQ fields sent as null when the speaker did not report them.",
+          unsure: "KEF Connect sends subwooferOutHotfix and isCalibrated this way.",
+          tell: 'If every EQ change is refused, try ["subwooferOutHotfix", "isCalibrated"].'
+        },
+        eqPollSeconds: {
+          value: 3,
+          what: "How often the EQ is read while the EQ window is open, to show changes made in KEF Connect.",
+          unsure: "Whether the speaker's event queue reports EQ changes is unknown, so it is asked.",
+          tell: "Change the treble in KEF Connect and watch the window."
+        },
+        eqConfirmMs: {
+          value: 2e3,
+          what: "How long the speaker gets to report an EQ change after taking it.",
+          unsure: "About 70 ms on an LS50 Wireless II.",
+          tell: "Raise it if changes work but the window says the speaker did not take them."
+        },
+        eqSettleMs: {
+          value: 1e3,
+          what: "The wait between an EQ change and the sweep that measures it.",
+          unsure: "The sound may fade over a while after the speaker reports the change.",
+          tell: "check --sound measures it. Raise it if the first sweep after a change differs from a repeat."
+        },
+        micMatch: {
+          value: "umik",
+          what: "Text in the name of the measuring mic, to pick it by itself.",
+          unsure: "The exact name PipeWire gives the UMIK-1.",
+          tell: "check lists the inputs. The mic can also be picked in the window."
+        },
+        outputMatch: {
+          value: "kef|lsx|ls50|ls60",
+          what: "Text in the name of the speaker's sound output (a pattern; | means or).",
+          unsure: "The exact name of the LSX II LT over USB.",
+          tell: "check lists the outputs. The output can also be picked in the window."
+        },
+        sampleRate: {
+          value: 48e3,
+          what: "Samples per second for sweeps and recordings.",
+          unsure: "The UMIK-1 only does 48000; other mics may differ.",
+          tell: "check --sound records and reports a wrong rate."
+        },
+        calibrationSign: {
+          value: -1,
+          what: "-1 subtracts the calibration file from the recording, 1 adds it.",
+          unsure: "Nearly sure. miniDSP's 90\xB0 file for UMIK-1 7154737 says -5.5 dB at 20 kHz and its 0\xB0 file +0.7 dB; a mic turned away does hear less treble, so the file is what the mic hears.",
+          tell: "Compare one sweep with REW using the same file: above 5 kHz the curves should match."
+        },
+        sweepInput: {
+          value: "usb",
+          what: "The speaker input the PC is on. Calibration selects it when the speaker is off or on Wi-Fi or Bluetooth.",
+          unsure: "Taken from the notes in this repo.",
+          tell: "Change it to tv or optical if the PC is connected that way."
+        },
+        inputSettleMs: {
+          value: 8e3,
+          what: "The wait after waking the speaker or changing its input.",
+          unsure: "Waking took about 6 s on 2026-09-15.",
+          tell: "Raise it if the level check says it heard nothing right after a wake-up."
+        },
+        sweepSeconds: {
+          value: 5,
+          what: "Length of one sweep. Longer hears more over background noise.",
+          unsure: "Depends on how quiet the room is.",
+          tell: "Raise it if calibration says the room is too noisy at a comfortable level."
+        },
+        sweepRangeHz: {
+          value: [15, 22e3],
+          what: "Lowest and highest frequency of the sweep.",
+          unsure: "The bottom is below what the speaker plays, and near a sub's limit.",
+          tell: "Raise the first number if the sub or the woofers make a strained sound at the start."
+        },
+        sweepTailSeconds: {
+          value: 1.5,
+          what: "Recording time after the sweep, for the room to fade out and to hear the background.",
+          unsure: "Must be longer than the sound's delay plus the room's echo.",
+          tell: "check --sound prints the delay. Raise this if it is over 0.7 s."
+        },
+        sweepLevelsDb: {
+          value: { first: -40, highest: -12 },
+          what: "Level of the first, quiet sweep and the loudest one allowed, in dB below full scale.",
+          unsure: "How loud that is depends on the speaker's volume.",
+          tell: "Listen to the level check. Lower the highest if it is uncomfortable."
+        },
+        sweepTargetSnrDb: {
+          value: 40,
+          what: "How far over the background a sweep should be; the level is chosen for this.",
+          unsure: "40 dB is a usual aim, more than this needs.",
+          tell: "The level check shows what it reached."
+        },
+        sweepMinSnrDb: {
+          value: 20,
+          what: "A sweep less than this over the background is noisy and is done again.",
+          unsure: "A guess. Bass is always the hardest.",
+          tell: "Lower it if sweeps are repeated in a quiet room; the log has the number of each."
+        },
+        micPeakMaxDb: {
+          value: -6,
+          what: "The loudest a recording may get before the sweep level is lowered.",
+          unsure: "The UMIK-1 has a lot of room; a clipped recording is always refused.",
+          tell: "The level check shows the peak."
+        },
+        windowMs: {
+          value: 500,
+          what: "How much of the room's echo after the direct sound counts.",
+          unsure: "Longer shows bass more finely, shorter hides late echoes.",
+          tell: "Try 250 and 700 on kept recordings: kef-now-measure analyze."
+        },
+        keepRecordings: {
+          value: 80,
+          what: "How many recordings to keep, to look at again without sweeping. 0 keeps none. About 1.3 MB each.",
+          unsure: "Only useful while testing.",
+          tell: "They are in ~/.local/state/kef-now/sweeps."
+        },
+        leaveSeconds: {
+          value: 20,
+          what: "The countdown to leave the room, after the level check.",
+          unsure: "How long it takes to walk out and close the door.",
+          tell: "Raise it if the first sweep starts while you are still in the room."
+        },
+        retryWaitsSeconds: {
+          value: [3, 15, 60],
+          what: "The waits before a noisy or failed sweep is done again. After the last one, calibration stops.",
+          unsure: "A guess at how long a passing noise lasts.",
+          tell: "The log lists every repeat."
+        },
+        testLevels: {
+          value: {
+            desk: [-5, -10],
+            wall: [-5, -10],
+            treble: [-3, 3],
+            bass: ["less", "extra"]
+          },
+          what: "The levels of each setting that are swept. Levels between them are worked out.",
+          unsure: "Assumes desk and wall mode at 0 dB are the same as off, and that the steps are even.",
+          tell: "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds two sweeps."
+        },
+        targets: {
+          value: {
+            harman: [[20, 6.6], [40, 6.5], [60, 5.9], [80, 4.9], [105, 3.3], [140, 1.6], [200, 0.5], [300, 0.1], [500, 0], [1e3, -0.1], [1500, -0.3], [2500, -1.2], [4e3, -2.1], [6e3, -2.3], [1e4, -2.4], [2e4, -2.4]],
+            bk: [[20, 0], [200, 0], [2e4, -6]]
+          },
+          what: "The built-in targets, as [frequency, dB] points. Only their shape counts.",
+          unsure: "Harman: 6.6 dB more bass below 105 Hz and 2.4 dB less treble above 2.5 kHz, from memory of the 2013 paper. B&K: flat to 200 Hz, then 3 dB less per decade, a simplified 1974 curve.",
+          tell: "Compare with a published file. Or load your own target in the window."
+        },
+        fitRangeHz: {
+          value: [35, 16e3],
+          what: "The range in which the response is matched to the target.",
+          unsure: "Without a sub the LSX II LT fades out below about 50 Hz.",
+          tell: "If the suggestion works hard on the lowest bass and still misses, raise the first number."
+        },
+        fitDipCapDb: {
+          value: 6,
+          what: "A dip counts for no more than this. EQ cannot fill a hole the room makes.",
+          unsure: "A common choice, not measured here.",
+          tell: "Raise it if the bass ends up thin next to a wide dip."
+        },
+        fitSimplerWithinDb: {
+          value: 0.05,
+          what: "Of combinations this close to the best, the one that changes least is chosen.",
+          unsure: "Below what can be heard.",
+          tell: "Raise it if the suggestion uses many settings for little gain."
+        },
+        refineRounds: {
+          value: 1,
+          what: "How often the suggestion is corrected with what was measured and swept again.",
+          unsure: "How much KEF's settings influence each other. In simulated rooms it gained less than 0.1 dB.",
+          tell: "The log has the measured error of every round. 0 stops after the first."
+        },
+        predictionWarnDb: {
+          value: 2,
+          what: "A bigger difference between measured and predicted is pointed out.",
+          unsure: "From the rew-kef notes.",
+          tell: "Compare a few runs."
+        },
+        movedWarnDb: {
+          value: 1,
+          what: "If the first and last neutral sweep differ by more, something moved during calibration.",
+          unsure: "How steady the room and speaker are between two sweeps.",
+          tell: "Run it twice without touching anything and compare the number in the log."
+        }
+      };
+    }
+  });
+
+  // core/assumptions.js
+  require_assumptions2 = __commonJS({
+    "core/assumptions.js"(exports, module) {
+var list, MAX_TEXT;
+
+      init_timers_inject();
+      list = require_assumptions();
+      MAX_TEXT = 200;
+      function defaults() {
+var out, k;
+
+        out = {};
+        for (k in list) out[k] = list[k].value;
+        return out;
+      }
+      function kind(v) {
+        if (Array.isArray(v)) return "list";
+        if (v === null) return "nothing";
+        return typeof v === "object" ? "group" : typeof v;
+      }
+      function fits(v, model) {
+        if (kind(v) !== kind(model)) return false;
+        if (typeof v === "number") return isFinite(v);
+        if (typeof v === "string") return v !== "" && v.length <= MAX_TEXT;
+        if (Array.isArray(v)) return v.every(function(x) {
+          return model.length === 0 || fits(x, model[0]);
+        });
+        if (kind(v) === "group") return Object.keys(v).every(function(k) {
+          return k in model && fits(v[k], model[k]);
+        });
+        return true;
+      }
+      function fill(v, model) {
+        return kind(model) === "group" ? Object.assign({}, model, v) : v;
+      }
+      function merge3(text) {
+var out, user;
+
+        out = { values: defaults(), changed: [], problems: [] };
+        if (String(text || "").trim() === "") return out;
+        user = null;
+        try {
+          user = JSON.parse(text);
+        } catch (e) {
+          user = null;
+        }
+        if (kind(user) !== "group") {
+          out.problems.push("not a JSON object: ignored");
+          return out;
+        }
+        Object.keys(user).forEach(function(k) {
+          if (!Object.prototype.hasOwnProperty.call(list, k)) out.problems.push(k.slice(0, 60) + ": no such name");
+          else if (!fits(user[k], list[k].value)) out.problems.push(k + ": should look like " + JSON.stringify(list[k].value));
+          else {
+            out.values[k] = fill(user[k], list[k].value);
+            out.changed.push(k);
+          }
+        });
+        return out;
+      }
+      module.exports = { defaults, merge: merge3, list };
+    }
+  });
+
+  // core/slices/assumptions.js
+  require_assumptions3 = __commonJS({
+    "core/slices/assumptions.js"(exports, module) {
+var E, assumptions;
+
+      init_timers_inject();
+      E = require_events().E;
+      assumptions = require_assumptions2();
+      function initial() {
+        return assumptions.merge("");
+      }
+      function reduce2(slice, event) {
+var next;
+
+        if (event.type !== E.ASSUMPTIONS_READ) return slice;
+        next = assumptions.merge(event.text);
+        return JSON.stringify(next) === JSON.stringify(slice) ? slice : next;
+      }
+      module.exports = { key: "assumptions", initial, reduce: reduce2 };
+    }
+  });
+
+  // core/eq/profile.js
+  require_profile = __commonJS({
+    "core/eq/profile.js"(exports, module) {
+var BOOLS, NUMBERS, CHOICES, V1_LISTS;
+
+      init_timers_inject();
+      BOOLS = ["deskMode", "wallMode", "phaseCorrection", "highPassMode", "subwooferOut"];
+      NUMBERS = ["deskModeSetting", "wallModeSetting", "trebleAmount", "balance", "highPassModeFreq", "subOutLPFreq", "subwooferGain"];
+      CHOICES = { bassExtension: ["less", "standard", "extra"], subwooferPolarity: ["normal", "inverted"] };
+      function grid(from2, step, count2) {
+var out, i;
+
+        out = [];
+        for (i = 0; i < count2; i++) out.push(from2 + i * step);
+        return out;
+      }
+      V1_LISTS = {
+        balance: grid(-30, 1, 61),
+        deskModeSetting: grid(-10, 0.5, 21),
+        wallModeSetting: grid(-10, 0.5, 21),
+        trebleAmount: [-3, -2.5, -2, -1.5, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3],
+        highPassModeFreq: grid(50, 5, 15),
+        subOutLPFreq: grid(40, 5, 43),
+        subwooferGain: grid(-10, 1, 21)
+      };
+      function isObject(v) {
+        return !!v && typeof v === "object" && !Array.isArray(v);
+      }
+      function nearest(list, value) {
+var best, i;
+
+        best = 0;
+        for (i = 1; i < list.length; i++) if (Math.abs(list[i] - value) < Math.abs(list[best] - value)) best = i;
+        return best;
+      }
+      function valid(field, v) {
+        if (BOOLS.indexOf(field) >= 0) return typeof v === "boolean";
+        if (NUMBERS.indexOf(field) >= 0) return typeof v === "number" && isFinite(v);
+        if (CHOICES[field]) return typeof v === "string" && v !== "" && v.length <= 40;
+        return false;
+      }
+      function decode(envelope) {
+var raw, v1, from2, values;
+
+        if (!isObject(envelope) || typeof envelope.type !== "string") return null;
+        raw = envelope[envelope.type];
+        if (!isObject(raw)) return null;
+        v1 = isObject(raw.dspInfo);
+        from2 = v1 ? raw.dspInfo : raw;
+        values = {};
+        BOOLS.concat(NUMBERS, Object.keys(CHOICES)).forEach(function(k) {
+var v;
+
+          v = from2[k];
+          if (v1 && V1_LISTS[k]) v = V1_LISTS[k][v];
+          if (valid(k, v)) values[k] = v;
+        });
+        if (Object.keys(values).length === 0) return null;
+        return { version: v1 ? 1 : 2, type: envelope.type, raw, values };
+      }
+      function encode(profile, patch, nullFields) {
+var fields, k, raw, out;
+
+        fields = {};
+        for (k in patch) {
+          if (!(k in profile.values) || !valid(k, patch[k])) continue;
+          fields[k] = profile.version === 1 && V1_LISTS[k] ? nearest(V1_LISTS[k], patch[k]) : patch[k];
+        }
+        raw = {};
+        if (profile.version === 2) (nullFields || []).forEach(function(n) {
+          if (!(n in profile.raw)) raw[n] = null;
+        });
+        Object.assign(raw, profile.raw);
+        if (profile.version === 1) raw.dspInfo = Object.assign({}, profile.raw.dspInfo, fields);
+        else Object.assign(raw, fields);
+        out = { type: profile.type };
+        out[profile.type] = raw;
+        return out;
+      }
+      function withDecimals(json, fields) {
+var names;
+
+        if (!fields || fields.length === 0) return json;
+        names = fields.filter(function(f) {
+          return /^\w+$/.test(f);
+        }).join("|");
+        return names === "" ? json : json.replace(new RegExp('"(' + names + ')":(-?\\d+)(?=[,}])', "g"), '"$1":$2.0');
+      }
+      function sameNumber(a, b) {
+        return Math.abs(a - b) < 1e-6;
+      }
+      function has(values, patch) {
+        return Object.keys(patch).every(function(k) {
+          return typeof patch[k] === "number" ? sameNumber(values[k], patch[k]) : values[k] === patch[k];
+        });
+      }
+      function diff(have, want) {
+var out, k, one;
+
+        out = {};
+        for (k in want) {
+          if (!(k in have)) continue;
+          one = {};
+          one[k] = want[k];
+          if (!has(have, one)) out[k] = want[k];
+        }
+        return out;
+      }
+      function parseRanges(json) {
+var rows, out;
+
+        rows = isObject(json) ? json.rows : json;
+        out = {};
+        if (!Array.isArray(rows)) return out;
+        rows.slice(0, 200).forEach(function(row) {
+var r;
+
+          if (!isObject(row) || NUMBERS.indexOf(row.name) < 0 || !isObject(row.descriptor)) return;
+          r = row.descriptor.range;
+          if (!isObject(r) || typeof r.min !== "number" || typeof r.max !== "number" || !(r.max > r.min)) return;
+          out[row.name] = [r.min, r.max, typeof r.step === "number" && r.step > 0 ? r.step : 1];
+        });
+        return out;
+      }
+      module.exports = {
+        decode,
+        encode,
+        withDecimals,
+        has,
+        diff,
+        valid,
+        parseRanges,
+        CHOICES,
+        NUMBERS,
+        BOOLS
+      };
+    }
+  });
+
+  // core/eq/controls.js
+  require_controls = __commonJS({
+    "core/eq/controls.js"(exports, module) {
+var profile, CONTROLS, GROUPS, TUNED;
+
+      init_timers_inject();
+      profile = require_profile();
+      CONTROLS = [
+        { id: "desk", group: "placement", kind: "level", on: "deskMode", field: "deskModeSetting", unit: "dB" },
+        { id: "wall", group: "placement", kind: "level", on: "wallMode", field: "wallModeSetting", unit: "dB" },
+        { id: "treble", group: "tone", kind: "level", field: "trebleAmount", unit: "dB" },
+        { id: "bass", group: "tone", kind: "choice", field: "bassExtension" },
+        { id: "phase", group: "tone", kind: "switch", field: "phaseCorrection" },
+        { id: "balance", group: "tone", kind: "level", field: "balance", unit: "" },
+        { id: "subOut", group: "sub", kind: "switch", field: "subwooferOut" },
+        { id: "subLowPass", group: "sub", kind: "level", field: "subOutLPFreq", unit: "Hz" },
+        { id: "highPass", group: "sub", kind: "level", on: "highPassMode", field: "highPassModeFreq", unit: "Hz" },
+        { id: "subGain", group: "sub", kind: "level", field: "subwooferGain", unit: "dB" },
+        { id: "subPolarity", group: "sub", kind: "choice", field: "subwooferPolarity" }
+      ];
+      GROUPS = ["placement", "tone", "sub"];
+      TUNED = {
+        desk: { fields: ["deskMode", "deskModeSetting"], neutral: { deskMode: false } },
+        wall: { fields: ["wallMode", "wallModeSetting"], neutral: { wallMode: false } },
+        treble: { fields: ["trebleAmount"], neutral: { trebleAmount: 0 } },
+        bass: { fields: ["bassExtension"], neutral: { bassExtension: "standard" } }
+      };
+      function neutral() {
+var out, axis;
+
+        out = {};
+        for (axis in TUNED) Object.assign(out, TUNED[axis].neutral);
+        return out;
+      }
+      function axisValues(axis, level) {
+        switch (axis) {
+          case "desk":
+            return level === 0 ? { deskMode: false } : { deskMode: true, deskModeSetting: level };
+          case "wall":
+            return level === 0 ? { wallMode: false } : { wallMode: true, wallModeSetting: level };
+          case "treble":
+            return { trebleAmount: level };
+          case "bass":
+            return { bassExtension: level };
+        }
+        return {};
+      }
+      function axisLevel(axis, values) {
+        switch (axis) {
+          case "desk":
+            return values.deskMode ? values.deskModeSetting || 0 : 0;
+          case "wall":
+            return values.wallMode ? values.wallModeSetting || 0 : 0;
+          case "treble":
+            return values.trebleAmount || 0;
+          case "bass":
+            return values.bassExtension || "standard";
+        }
+        return 0;
+      }
+      function onlyTuned(values) {
+var out, axis;
+
+        out = {};
+        for (axis in TUNED) TUNED[axis].fields.forEach(function(f) {
+          if (f in values) out[f] = values[f];
+        });
+        return out;
+      }
+      function clamp(v, r) {
+        return Math.min(Math.max(v, r[0]), r[1]);
+      }
+      function snap(field, v, ranges) {
+var r, step;
+
+        r = ranges[field];
+        if (!r) return v;
+        step = /Freq$/.test(field) ? 0.5 : r[2];
+        return Math.round(clamp(r[0] + Math.round((v - r[0]) / step) * step, r) * 1e3) / 1e3;
+      }
+      function clean(patch, values, ranges) {
+var out, k;
+
+        out = {};
+        for (k in patch || {}) {
+          if (!(k in values) || !profile.valid(k, patch[k])) continue;
+          out[k] = typeof patch[k] === "number" ? snap(k, patch[k], ranges) : patch[k];
+        }
+        return out;
+      }
+      function number(v, digits) {
+        return (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(digits);
+      }
+      function format(c, v) {
+        if (c.unit === "dB") return number(v, Math.round(v * 10) === v * 10 ? 1 : 2) + " dB";
+        if (c.unit === "Hz") return String(v) + " Hz";
+        return number(v, 0);
+      }
+      function choiceKey(field, value) {
+        return profile.CHOICES[field].indexOf(value) >= 0 ? { key: "eq." + field + "." + value } : { text: String(value) };
+      }
+      function rows(values, ranges, only) {
+        return GROUPS.map(function(g) {
+          return {
+            group: g,
+            rows: CONTROLS.filter(function(c) {
+              return c.group === g && c.field in values && (!only || only.indexOf(c.id) >= 0);
+            }).map(function(c) {
+var v, row, r, list;
+
+              v = values[c.field];
+              row = { id: c.id, kind: c.kind, field: c.field, value: v, on: true, onField: "" };
+              if (c.on && c.on in values) {
+                row.onField = c.on;
+                row.on = values[c.on];
+              }
+              if (c.kind === "level") {
+                r = ranges[c.field] || [v, v, 1];
+                row.from = r[0];
+                row.to = r[1];
+                row.step = r[2];
+                row.text = format(c, v);
+              } else if (c.kind === "choice") {
+                list = profile.CHOICES[c.field].slice();
+                if (list.indexOf(v) < 0) list.push(v);
+                row.options = list.map(function(o) {
+                  return { value: o, label: choiceKey(c.field, o) };
+                });
+              }
+              return row;
+            })
+          };
+        }).filter(function(g) {
+          return g.rows.length > 0;
+        });
+      }
+      module.exports = {
+        CONTROLS,
+        TUNED,
+        neutral,
+        axisValues,
+        axisLevel,
+        onlyTuned,
+        snap,
+        clean,
+        rows,
+        choiceKey,
+        number
+      };
+    }
+  });
+
+  // core/slices/eq.js
+  require_eq = __commonJS({
+    "core/slices/eq.js"(exports, module) {
+var E, profile, controls;
+
+      init_timers_inject();
+      E = require_events().E;
+      profile = require_profile();
+      controls = require_controls();
+      function initial() {
+        return {
+          open: false,
+          status: "idle",
+          detail: "",
+          // status: idle | loading | ready | missing | failed
+          profile: null,
+          ranges: {},
+          base: null,
+          // base: the values from when the window opened
+          pending: {},
+          writing: false,
+          writes: 0,
+          error: ""
+        };
+      }
+      function set(slice, patch) {
+        return Object.assign({}, slice, patch);
+      }
+      function ranges(state) {
+        return Object.assign({}, state.assumptions.values.eqRanges, state.eq.ranges);
+      }
+      function shown(slice) {
+        return slice.profile ? Object.assign({}, slice.profile.values, slice.pending) : {};
+      }
+      function without(pending, written) {
+var out, k;
+
+        out = {};
+        for (k in pending) if (pending[k] !== written[k]) out[k] = pending[k];
+        return out;
+      }
+      function reduce2(slice, event, state) {
+var patch;
+
+        switch (event.type) {
+          case E.UI_EQ_OPEN:
+            return slice.open ? slice : set(slice, { open: true, base: null, error: "" });
+          case E.UI_EQ_CLOSE:
+            return slice.open ? set(slice, { open: false }) : slice;
+          case E.EQ_LOADING:
+            return set(slice, { status: "loading", detail: "", base: null, pending: {}, error: "" });
+          case E.EQ_READ:
+            if (event.writes !== void 0 && event.writes !== slice.writes) return slice;
+            return set(slice, {
+              status: "ready",
+              detail: "",
+              profile: event.profile,
+              base: slice.base || event.profile.values
+            });
+          case E.EQ_READ_FAILED:
+            if (slice.status === "ready") return slice;
+            return set(slice, { status: event.missing ? "missing" : "failed", detail: String(event.text || "").slice(0, 200) });
+          case E.EQ_RANGES:
+            return set(slice, { ranges: event.ranges });
+          case E.UI_EQ_SET:
+            if (!slice.profile || state.tune && state.tune.run) return slice;
+            patch = controls.clean(event.values, slice.profile.values, ranges(state));
+            return Object.keys(patch).length === 0 ? slice : set(slice, { pending: set(slice.pending, patch), error: "" });
+          case E.EQ_WRITING:
+            return set(slice, { writing: true });
+          case E.EQ_WRITTEN:
+            return set(slice, {
+              writing: false,
+              writes: slice.writes + 1,
+              pending: without(slice.pending, event.values),
+              profile: event.profile || slice.profile,
+              error: event.ok ? "" : String(event.text || "failed").slice(0, 200)
+            });
+        }
+        return slice;
+      }
+      function resetPatch(slice) {
+        return slice.base && slice.profile ? profile.diff(shown(slice), slice.base) : {};
+      }
+      module.exports = { key: "eq", initial, reduce: reduce2, ranges, shown, resetPatch };
+    }
+  });
+
+  // core/tune/curves.js
+  require_curves = __commonJS({
+    "core/tune/curves.js"(exports, module) {
+var POINTS, PER_OCTAVE, FREQS, i;
+
+      init_timers_inject();
+      POINTS = 240;
+      PER_OCTAVE = 24;
+      FREQS = [];
+      for (i = 0; i < POINTS; i++) FREQS.push(20 * Math.pow(2, i / PER_OCTAVE));
+      ;
+      function round(v) {
+        return Math.round(v * 100) / 100 + 0;
+      }
+      function isCurve(c) {
+        return Array.isArray(c) && c.length === POINTS && c.every(function(v) {
+          return typeof v === "number" && isFinite(v);
+        });
+      }
+      function map2(c, fn) {
+        return c.map(function(v, k) {
+          return round(fn(v, k));
+        });
+      }
+      function add(a, b) {
+        return map2(a, function(v, k) {
+          return v + b[k];
+        });
+      }
+      function subtract(a, b) {
+        return map2(a, function(v, k) {
+          return v - b[k];
+        });
+      }
+      function zeros() {
+        return FREQS.map(function() {
+          return 0;
+        });
+      }
+      function average(list) {
+        return FREQS.map(function(f, k) {
+var sum;
+
+          sum = 0;
+          list.forEach(function(c) {
+            sum += Math.pow(10, c[k] / 10);
+          });
+          return round(10 * Math.log(sum / list.length) / Math.LN10);
+        });
+      }
+      function smooth(c, perOctave) {
+var half;
+
+        half = Math.max(0, Math.round(PER_OCTAVE / perOctave / 2));
+        return c.map(function(v, k) {
+var sum, from2, to, j;
+
+          sum = 0;
+          from2 = Math.max(0, k - half);
+          to = Math.min(POINTS - 1, k + half);
+          for (j = from2; j <= to; j++) sum += Math.pow(10, c[j] / 10);
+          return round(10 * Math.log(sum / (to - from2 + 1)) / Math.LN10);
+        });
+      }
+      function fromPoints(points) {
+var p;
+
+        p = points.filter(function(x) {
+          return Array.isArray(x) && x[0] > 0 && isFinite(x[1]);
+        }).sort(function(a, b) {
+          return a[0] - b[0];
+        });
+        if (p.length === 0) return zeros();
+        return FREQS.map(function(f) {
+var j;
+
+          if (f <= p[0][0]) return p[0][1];
+          for (j = 1; j < p.length; j++) {
+            if (f > p[j][0]) continue;
+            return round(p[j - 1][1] + (p[j][1] - p[j - 1][1]) * Math.log(f / p[j - 1][0]) / Math.log(p[j][0] / p[j - 1][0]));
+          }
+          return p[p.length - 1][1];
+        });
+      }
+      function span(range2) {
+var from2, to;
+
+        from2 = 0;
+        to = POINTS - 1;
+        while (from2 < to && FREQS[from2] < range2[0]) from2++;
+        while (to > from2 && FREQS[to] > range2[1]) to--;
+        return { from: from2, to };
+      }
+      function score(c, target, at, cap) {
+var n, sum, k, offset, pass, e;
+
+        n = at.to - at.from + 1;
+        sum = 0;
+        ;
+        for (k = at.from; k <= at.to; k++) sum += c[k] - target[k];
+        offset = -sum / n;
+        for (pass = 0; pass < 50; pass++) {
+          sum = 0;
+          for (k = at.from; k <= at.to; k++) sum += Math.max(c[k] + offset - target[k], -cap);
+          offset -= sum / n;
+          if (Math.abs(sum / n) < 2e-3) break;
+        }
+        sum = 0;
+        for (k = at.from; k <= at.to; k++) {
+          e = Math.max(c[k] + offset - target[k], -cap);
+          sum += e * e;
+        }
+        return { rms: Math.sqrt(sum / n), offset };
+      }
+      function distance(a, b, at) {
+        return score(a, b, at, 1e9).rms;
+      }
+      function dips(c, target, at, cap, most) {
+var s, offset, out, worst, inside, k, under;
+
+        s = smooth(c, 6);
+        offset = score(s, target, at, cap).offset;
+        out = [];
+        worst = null;
+        inside = false;
+        for (k = at.from; k <= at.to; k++) {
+          under = target[k] - s[k] - offset;
+          if (under <= cap) {
+            if (worst) out.push(worst);
+            worst = null;
+            inside = true;
+          } else if (inside && (!worst || under > worst.db)) worst = { hz: Math.round(FREQS[k]), db: Math.round(under) };
+        }
+        return out.sort(function(a, b) {
+          return b.db - a.db;
+        }).slice(0, most);
+      }
+      module.exports = {
+        FREQS,
+        POINTS,
+        isCurve,
+        add,
+        subtract,
+        zeros,
+        average,
+        smooth,
+        fromPoints,
+        span,
+        score,
+        distance,
+        dips
+      };
+    }
+  });
+
+  // core/slices/tune.js
+  require_tune = __commonJS({
+    "core/slices/tune.js"(exports, module) {
+var E, curves, MAX_POSITIONS, MAX_RESULTS;
+
+      init_timers_inject();
+      E = require_events().E;
+      curves = require_curves();
+      MAX_POSITIONS = 20;
+      MAX_RESULTS = 30;
+      function initial() {
+        return {
+          loaded: false,
+          devices: { status: "idle", sources: [], sinks: [], numpy: true, error: null },
+          // status: idle | looking | ok | failed
+          cal: { status: "none", info: null, error: null },
+          // status: none | reading | ok | failed
+          ownTarget: null,
+          // { name, db }
+          targetError: null,
+          run: null,
+          failure: null,
+          session: null,
+          restore: null
+        };
+      }
+      function set(slice, patch) {
+        return Object.assign({}, slice, patch);
+      }
+      function isObject(v) {
+        return !!v && typeof v === "object" && !Array.isArray(v);
+      }
+      function objects(list, most) {
+        return Array.isArray(list) ? list.filter(isObject).slice(0, most) : [];
+      }
+      function problem(answer) {
+        return Object.assign({}, answer, { error: String(answer.error || "failed"), text: String(answer.text || "").slice(0, 400) });
+      }
+      function validSession(s) {
+var positions, good, results;
+
+        if (!isObject(s) || !isObject(s.original) || !isObject(s.fixed) || !isObject(s.target)) return null;
+        positions = objects(s.positions, MAX_POSITIONS);
+        good = positions.length > 0 && positions.every(function(p) {
+          return curves.isCurve(p.neutral) && (p.before === null || curves.isCurve(p.before)) && (p.correction === null || isObject(p.correction) && isObject(p.correction.levels) && curves.isCurve(p.correction.db)) && isObject(p.effects) && Object.keys(p.effects).every(function(axis) {
+            return Array.isArray(p.effects[axis]) && p.effects[axis].every(function(e) {
+              return isObject(e) && curves.isCurve(e.db);
+            });
+          });
+        });
+        if (!good) return null;
+        results = objects(s.results, MAX_RESULTS);
+        if (!results.every(function(r) {
+          return isObject(r.levels) && curves.isCurve(r.db) && typeof r.rms === "number";
+        })) return null;
+        return Object.assign({}, s, { positions, results, best: results[s.best] ? s.best : -1 });
+      }
+      function load(slice, text) {
+var f, own, r;
+
+        f = null;
+        try {
+          f = JSON.parse(text || "{}");
+        } catch (e) {
+          f = null;
+        }
+        if (!isObject(f)) f = {};
+        own = isObject(f.ownTarget) && curves.isCurve(f.ownTarget.db) ? { name: String(f.ownTarget.name || "").slice(0, 60), db: f.ownTarget.db } : null;
+        r = f.restore;
+        return set(slice, {
+          loaded: true,
+          ownTarget: own,
+          session: validSession(f.session),
+          restore: isObject(r) && isObject(r.values) && Array.isArray(r.tests) ? { values: r.values, tests: r.tests.filter(isObject) } : null
+        });
+      }
+      function toFileText(slice) {
+        return JSON.stringify({ version: 1, restore: slice.restore, ownTarget: slice.ownTarget, session: slice.session }) + "\n";
+      }
+      function reduce2(slice, event) {
+var a;
+
+        a = event.answer;
+        switch (event.type) {
+          case E.TUNE_LOADED:
+            return slice.loaded ? slice : load(slice, event.text);
+          case E.UI_TUNE_DEVICES:
+            return set(slice, { devices: set(slice.devices, { status: "looking" }) });
+          case E.TUNE_DEVICES:
+            return set(slice, { devices: a.ok ? { status: "ok", sources: objects(a.sources, 50), sinks: objects(a.sinks, 50), numpy: a.numpy !== false, error: null } : { status: "failed", sources: [], sinks: [], numpy: true, error: problem(a) } });
+          case E.UI_TUNE_CAL_FILE:
+            return set(slice, { cal: event.path === "" ? { status: "none", info: null, error: null } : set(slice.cal, { status: "reading", error: null }) });
+          case E.TUNE_CAL_FILE:
+            return set(slice, { cal: a.ok ? { status: "ok", info: a, error: null } : { status: slice.cal.info ? "ok" : "failed", info: slice.cal.info, error: problem(a) } });
+          case E.TUNE_TARGET_FILE:
+            return a.ok && curves.isCurve(a.db) ? set(slice, { ownTarget: { name: String(a.name || "").slice(0, 60), db: a.db }, targetError: null }) : set(slice, { targetError: problem(a.ok ? { error: "file" } : a) });
+          case E.TUNE_STARTED:
+            return set(slice, {
+              run: { kind: event.kind, phase: "ready", step: 0, total: 0, what: null, channel: "", left: 0, retry: 0, round: 0 },
+              failure: null
+            });
+          case E.TUNE_RESTORE:
+            return set(slice, { restore: event.restore });
+          case E.TUNE_PROGRESS:
+            return slice.run ? set(slice, { run: set(slice.run, event.run) }) : slice;
+          case E.TUNE_SESSION:
+            return set(slice, { session: event.session });
+          case E.TUNE_ENDED:
+            return set(slice, { run: null, failure: event.failure ? problem(event.failure) : null, restore: event.restored ? null : slice.restore });
+        }
+        return slice;
+      }
+      module.exports = { key: "tune", initial, reduce: reduce2, toFileText };
+    }
+  });
+
+  // core/slices/profiles.js
+  require_profiles = __commonJS({
+    "core/slices/profiles.js"(exports, module) {
+var E, curves, eqProfile, MAX_PROFILES, MAX_NAME;
+
+      init_timers_inject();
+      E = require_events().E;
+      curves = require_curves();
+      eqProfile = require_profile();
+      MAX_PROFILES = 100;
+      MAX_NAME = 60;
+      function initial() {
+        return { loaded: false, list: [], damaged: false };
+      }
+      function cleanName(v) {
+        return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, MAX_NAME) : "";
+      }
+      function valid(p) {
+var values, k, c;
+
+        if (!p || typeof p !== "object" || typeof p.id !== "string" || p.id === "" || cleanName(p.name) === "") return null;
+        values = {};
+        for (k in p.values || {}) if (eqProfile.valid(k, p.values[k])) values[k] = p.values[k];
+        if (Object.keys(values).length === 0) return null;
+        c = p.curves || {};
+        return {
+          id: p.id.slice(0, 60),
+          name: cleanName(p.name),
+          at: typeof p.at === "number" ? p.at : 0,
+          values,
+          target: p.target && typeof p.target.id === "string" ? { id: p.target.id, name: String(p.target.name || "") } : null,
+          rms: p.rms && typeof p.rms.before === "number" && typeof p.rms.after === "number" ? { before: p.rms.before, after: p.rms.after } : null,
+          curves: curves.isCurve(c.before) && curves.isCurve(c.after) ? { before: c.before, after: c.after } : null
+        };
+      }
+      function read(text) {
+var f, damaged, list;
+
+        f = null;
+        damaged = false;
+        try {
+          f = JSON.parse(text || "{}");
+        } catch (e) {
+          damaged = true;
+        }
+        list = f && Array.isArray(f.profiles) ? f.profiles.map(valid).filter(function(p) {
+          return p !== null;
+        }) : [];
+        return { loaded: true, list: list.slice(0, MAX_PROFILES), damaged };
+      }
+      function toFileText(slice) {
+        return JSON.stringify({ version: 1, profiles: slice.list }, null, 1) + "\n";
+      }
+      function reduce2(slice, event) {
+var list, next, p, name;
+
+        list = slice.list;
+        switch (event.type) {
+          case E.PROFILES_READ:
+            next = read(event.text);
+            return JSON.stringify(next) === JSON.stringify(slice) ? slice : next;
+          case E.PROFILE_ADDED:
+            p = valid(event.profile);
+            return p ? Object.assign({}, slice, { list: [p].concat(list).slice(0, MAX_PROFILES) }) : slice;
+          case E.UI_PROFILE_RENAME:
+            name = cleanName(event.name);
+            if (name === "") return slice;
+            return Object.assign({}, slice, { list: list.map(function(x) {
+              return x.id === event.id ? Object.assign({}, x, { name }) : x;
+            }) });
+          case E.UI_PROFILE_DELETE:
+            return Object.assign({}, slice, { list: list.filter(function(x) {
+              return x.id !== event.id;
+            }) });
+        }
+        return slice;
+      }
+      module.exports = { key: "profiles", initial, reduce: reduce2, toFileText, cleanName };
+    }
+  });
+
   // core/slices/ui.js
   require_ui = __commonJS({
     "core/slices/ui.js"(exports, module) {
@@ -9859,6 +10990,10 @@ var slices;
         require_roon(),
         require_sender(),
         require_cover(),
+        require_assumptions3(),
+        require_eq(),
+        require_tune(),
+        require_profiles(),
         require_ui()
       ];
       function initialState() {
@@ -9886,6 +11021,662 @@ var value;
         return next || state;
       }
       module.exports = { initialState, reduce: reduce2, slices };
+    }
+  });
+
+  // core/tune/fit.js
+  require_fit = __commonJS({
+    "core/tune/fit.js"(exports, module) {
+var curves, controls, NEUTRAL;
+
+      init_timers_inject();
+      curves = require_curves();
+      controls = require_controls();
+      NEUTRAL = { desk: 0, wall: 0, treble: 0, bass: "standard" };
+      function effect(position, axis, level) {
+var known, hit, list, i, a, b, part;
+
+        if (level === NEUTRAL[axis]) return null;
+        known = position.effects[axis] || [];
+        if (typeof level !== "number") {
+          hit = known.filter(function(e) {
+            return e.level === level;
+          })[0];
+          return hit ? hit.db : null;
+        }
+        list = known.slice();
+        if (!list.some(function(e) {
+          return e.level === 0;
+        })) list.push({ level: 0, db: curves.zeros() });
+        if (list.length < 2) return null;
+        list.sort(function(a2, b2) {
+          return a2.level - b2.level;
+        });
+        i = 1;
+        while (i < list.length - 1 && list[i].level < level) i++;
+        a = list[i - 1];
+        b = list[i];
+        part = (level - a.level) / (b.level - a.level);
+        return a.db.map(function(v, k) {
+          return v + (b.db[k] - v) * part;
+        });
+      }
+      function share2(correction, axis, level) {
+var swept;
+
+        swept = correction.levels[axis];
+        if (typeof swept !== "number" || swept === NEUTRAL[axis]) return 1;
+        return Math.max(0, Math.min(2, level / swept));
+      }
+      function predict(position, levels) {
+var out, axis, e, part;
+
+        out = position.neutral;
+        for (axis in NEUTRAL) {
+          e = axis in levels ? effect(position, axis, levels[axis]) : null;
+          if (e) out = curves.add(out, e);
+        }
+        if (!position.correction) return out;
+        part = 1;
+        for (axis in levels) part *= share2(position.correction, axis, levels[axis]);
+        return curves.add(out, position.correction.db.map(function(v) {
+          return v * part;
+        }));
+      }
+      function grids(positions, ranges) {
+var out, axis, known, r, list, v;
+
+        out = {};
+        for (axis in NEUTRAL) {
+          known = positions[0].effects[axis];
+          if (!known || known.length === 0) continue;
+          if (axis === "bass") {
+            out.bass = ["standard"].concat(known.map(function(e) {
+              return e.level;
+            }));
+            continue;
+          }
+          r = ranges[controls.TUNED[axis].fields.slice(-1)[0]];
+          list = [];
+          for (v = r[0]; v <= r[1] + 1e-9; v += r[2]) list.push(Math.round(v * 1e3) / 1e3);
+          if (list.indexOf(0) < 0) list.push(0);
+          out[axis] = list.sort(function(a, b) {
+            return a - b;
+          });
+        }
+        return out;
+      }
+      function suggest(positions, options) {
+var at, weights, total, grid, axes, n, target, data, seen, starts, best, limit, simpler, levels;
+
+        at = curves.span(options.range);
+        weights = options.weights || positions.map(function() {
+          return 1;
+        });
+        total = weights.reduce(function(a, b) {
+          return a + b;
+        }, 0);
+        grid = grids(positions, options.ranges);
+        axes = Object.keys(grid);
+        function cut(c) {
+          return c.slice(at.from, at.to + 1);
+        }
+        n = { from: 0, to: at.to - at.from };
+        target = cut(options.target);
+        data = positions.map(function(p) {
+var fx, shares;
+
+          fx = {};
+          shares = {};
+          axes.forEach(function(axis) {
+            fx[axis] = grid[axis].map(function(l) {
+var e;
+
+              e = effect(p, axis, l);
+              return e ? cut(e) : null;
+            });
+            shares[axis] = grid[axis].map(function(l) {
+              return p.correction ? share2(p.correction, axis, l) : 0;
+            });
+          });
+          return { base: cut(p.neutral), fx, miss: p.correction ? cut(p.correction.db) : null, shares };
+        });
+        seen = {};
+        function cost(index) {
+var key, sum, p, c, k, part, a, e, rms;
+
+          key = index.join(",");
+          if (key in seen) return seen[key];
+          sum = 0;
+          for (p = 0; p < data.length; p++) {
+            if (weights[p] <= 0) continue;
+            c = data[p].base.slice();
+            ;
+            part = 1;
+            for (a = 0; a < axes.length; a++) {
+              e = data[p].fx[axes[a]][index[a]];
+              if (e) for (k = 0; k < c.length; k++) c[k] += e[k];
+              part *= data[p].shares[axes[a]][index[a]];
+            }
+            if (data[p].miss) for (k = 0; k < c.length; k++) c[k] += data[p].miss[k] * part;
+            rms = curves.score(c, target, n, options.cap).rms;
+            sum += weights[p] * rms * rms;
+          }
+          seen[key] = Math.sqrt(sum / total);
+          return seen[key];
+        }
+        starts = axes.reduce(function(list, axis) {
+var size, step, out;
+
+          size = grid[axis].length;
+          step = axis === "bass" ? 1 : Math.max(1, Math.round(size / 6));
+          out = [];
+          list.forEach(function(index) {
+var i;
+
+            for (i = 0; i < size; i += step) out.push(index.concat(i));
+          });
+          return out;
+        }, [[]]);
+        starts.push(axes.map(function(axis) {
+          return grid[axis].indexOf(NEUTRAL[axis]);
+        }));
+        starts.sort(function(a, b) {
+          return cost(a) - cost(b);
+        });
+        function moved(index, a, by) {
+var next, out;
+
+          next = index[a] + by;
+          if (next < 0 || next >= grid[axes[a]].length) return null;
+          out = index.slice();
+          out[a] = next;
+          return out;
+        }
+        function descend(index) {
+var better, a, i, b, j, one, two;
+
+          for (better = true; better; ) {
+            better = false;
+            for (a = 0; a < axes.length; a++) {
+              for (i = -2; i <= 2; i++) {
+                for (b = a; b < axes.length; b++) {
+                  for (j = -2; j <= 2; j++) {
+                    one = moved(index, a, i);
+                    two = one && b !== a ? moved(one, b, j) : one;
+                    if (two && cost(two) < cost(index) - 1e-9) {
+                      index = two;
+                      better = true;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          return index;
+        }
+        best = starts.slice(0, 6).map(descend).sort(function(a, b) {
+          return cost(a) - cost(b);
+        })[0];
+        limit = cost(best) + options.within;
+        for (; ; ) {
+          simpler = null;
+          axes.forEach(function(axis, a) {
+var zero, out;
+
+            zero = grid[axis].indexOf(NEUTRAL[axis]);
+            if (best[a] === zero) return;
+            out = best.slice();
+            out[a] = zero;
+            if (cost(out) <= limit && (!simpler || cost(out) < cost(simpler))) simpler = out;
+          });
+          if (!simpler) break;
+          best = simpler;
+        }
+        levels = {};
+        axes.forEach(function(axis, a) {
+          levels[axis] = grid[axis][best[a]];
+        });
+        return { levels, rms: cost(best) };
+      }
+      function levelsOf(values) {
+var out, axis, fields;
+
+        out = {};
+        for (axis in NEUTRAL) {
+          fields = controls.TUNED[axis].fields;
+          if (fields.every(function(f) {
+            return f in values;
+          })) out[axis] = controls.axisLevel(axis, values);
+        }
+        return out;
+      }
+      function valuesOf(levels) {
+var out, axis;
+
+        out = {};
+        for (axis in levels) Object.assign(out, controls.axisValues(axis, levels[axis]));
+        return out;
+      }
+      function sameLevels(a, b) {
+        return Object.keys(NEUTRAL).every(function(axis) {
+          return !(axis in a) || !(axis in b) || a[axis] === b[axis];
+        });
+      }
+      module.exports = {
+        NEUTRAL,
+        effect,
+        predict,
+        suggest,
+        levelsOf,
+        valuesOf,
+        sameLevels
+      };
+    }
+  });
+
+  // core/tune/session.js
+  require_session = __commonJS({
+    "core/tune/session.js"(exports, module) {
+var curves, fit;
+
+      init_timers_inject();
+      curves = require_curves();
+      fit = require_fit();
+      function target(state) {
+var id, points;
+
+        id = state.settings.calibration.target;
+        if (id === "file" && state.tune.ownTarget) return { id, name: state.tune.ownTarget.name, db: state.tune.ownTarget.db };
+        points = state.assumptions.values.targets[id];
+        return { id: points ? id : "flat", name: "", db: points ? curves.fromPoints(points) : curves.zeros() };
+      }
+      function range2(state) {
+        return curves.span(state.assumptions.values.fitRangeHz);
+      }
+      function score(state, db, wanted) {
+        return curves.score(db, wanted, range2(state), state.assumptions.values.fitDipCapDb);
+      }
+      function beforeOf(session) {
+        return session.positions[0].before || session.positions[0].neutral;
+      }
+      function sameFixed(session, values) {
+        return Object.keys(session.fixed).every(function(k) {
+          return !(k in values) || values[k] === session.fixed[k];
+        });
+      }
+      function resultFor(session, values) {
+var levels, i;
+
+        if (!sameFixed(session, values)) return null;
+        levels = fit.levelsOf(values);
+        for (i = session.results.length - 1; i >= 0; i--) if (fit.sameLevels(session.results[i].levels, levels)) return session.results[i];
+        return null;
+      }
+      function measured(state, values) {
+var s, r, t;
+
+        s = state.tune.session;
+        r = s ? resultFor(s, values) : null;
+        if (!r) return null;
+        t = target(state);
+        function of2(db) {
+          return { db, rms: score(state, db, t.db).rms };
+        }
+        return { target: { id: t.id, name: t.name }, before: of2(beforeOf(s)), after: of2(r.db) };
+      }
+      module.exports = {
+        target,
+        range: range2,
+        score,
+        beforeOf,
+        sameFixed,
+        resultFor,
+        measured
+      };
+    }
+  });
+
+  // core/tune/view.js
+  require_view = __commonJS({
+    "core/tune/view.js"(exports, module) {
+var curves, fit, session, controls, PRESETS, SMOOTH, SWEEP_OVERHEAD_S, ERRORS;
+
+      init_timers_inject();
+      curves = require_curves();
+      fit = require_fit();
+      session = require_session();
+      controls = require_controls();
+      PRESETS = ["harman", "bk", "flat"];
+      SMOOTH = 6;
+      SWEEP_OVERHEAD_S = 1.6;
+      function t(key, args) {
+        return { key, args: args || [] };
+      }
+      function plain(text) {
+        return { text: String(text) };
+      }
+      function db1(v) {
+        return (Math.round(v * 10) / 10).toFixed(1);
+      }
+      function shift(c, by) {
+        return c.map(function(v) {
+          return Math.round((v + by) * 100) / 100;
+        });
+      }
+      function axis(lists, at, least) {
+var low, high, step;
+
+        low = -least;
+        high = least;
+        lists.forEach(function(c) {
+var k;
+
+          for (k = at.from; k <= at.to; k++) {
+            if (c[k] < low) low = c[k];
+            if (c[k] > high) high = c[k];
+          }
+        });
+        step = high - low > 24 ? 10 : 5;
+        high = Math.min(Math.ceil(high / step) * step, 30);
+        low = Math.max(Math.floor(low / step) * step, high - 50);
+        return { from: low, to: high, step };
+      }
+      function chart(state, values) {
+var s, at, wanted, middle, zero, k, target, position, known, fixed, result, levels, predicted, before, old, series, now, latest;
+
+        s = state.tune.session;
+        if (!s) return null;
+        at = session.range(state);
+        wanted = session.target(state);
+        middle = curves.span([500, 2e3]);
+        zero = 0;
+        for (k = middle.from; k <= middle.to; k++) zero += wanted.db[k] / (middle.to - middle.from + 1);
+        target = shift(wanted.db, -zero);
+        position = s.positions[0];
+        known = Object.keys(position.effects).length > 0;
+        fixed = session.sameFixed(s, values);
+        result = session.resultFor(s, values);
+        levels = fit.levelsOf(values);
+        predicted = result ? result.predicted : known && fixed ? fit.predict(position, levels) : null;
+        before = session.beforeOf(s);
+        function line(id, label, db) {
+var score;
+
+          score = session.score(state, db, wanted.db);
+          return { id, label, db: shift(curves.smooth(db, SMOOTH), score.offset - zero), rms: score.rms };
+        }
+        old = line("before", t(result && result.kind === "before" ? "chart.now" : "chart.before"), before);
+        series = [old];
+        now = null;
+        if (predicted && !(result && result.db === before)) series.push(now = line("predicted", t("chart.predicted"), predicted));
+        if (result && result.db !== before) series.push(now = line("measured", t("chart.measured"), result.db));
+        latest = now || (result ? old : null);
+        return {
+          target: { label: targetText(wanted.id, wanted.name), db: target },
+          series,
+          y: axis([target].concat(series.map(function(x) {
+            return x.db;
+          })), at, 10),
+          fit: { from: at.from, to: at.to },
+          before: Math.round(old.rms * 10) / 10,
+          now: now ? { rms: Math.round(now.rms * 10) / 10, measured: now.id === "measured" } : null,
+          dips: latest ? curves.dips(result ? result.db : predicted, wanted.db, at, state.assumptions.values.fitDipCapDb, 3) : [],
+          // How far the last prediction was off; null without both.
+          miss: result && result.predicted ? Math.round(curves.distance(result.db, result.predicted, at) * 10) / 10 : null,
+          fixedChanged: !fixed
+        };
+      }
+      function effects(state) {
+var s, at, list, name, y;
+
+        s = state.tune.session;
+        if (!s) return [];
+        at = session.range(state);
+        list = [];
+        for (name in s.positions[0].effects) {
+          list.push({ id: name, label: t("eq." + name), series: s.positions[0].effects[name].map(function(e, i) {
+            return {
+              id: "level" + (i + 1),
+              db: shift(curves.smooth(e.db, SMOOTH), 0),
+              label: typeof e.level === "number" ? plain(controls.number(e.level, 1) + " dB") : controls.choiceKey("bassExtension", e.level)
+            };
+          }) });
+        }
+        y = axis([].concat.apply([], list.map(function(x) {
+          return x.series.map(function(y2) {
+            return y2.db;
+          });
+        })), at, 5);
+        return list.map(function(x) {
+          return Object.assign({ y, fit: { from: at.from, to: at.to } }, x);
+        });
+      }
+      function chartText(state, values) {
+var c, s, columns, head;
+
+        c = chart(state, values);
+        if (!c) return "";
+        s = state.tune.session;
+        columns = [{ id: "target", db: c.target.db }].concat(c.series);
+        effects(state).forEach(function(e) {
+          e.series.forEach(function(x, i) {
+            columns.push({ id: e.id + " " + s.positions[0].effects[e.id][i].level, db: x.db });
+          });
+        });
+        head = [
+          "# KEF Now, " + new Date(s.at).toISOString() + ", sweeps at " + s.level + " dB, volume " + s.volume + ", mic file " + (s.cal || "none"),
+          "# first and last neutral sweep differ by " + s.moved + " dB; results: " + s.results.map(function(r) {
+            return r.kind + " " + JSON.stringify(r.levels) + " " + r.rms;
+          }).join("; ")
+        ];
+        return head.concat(
+          [["Hz"].concat(columns.map(function(x) {
+            return x.id;
+          })).join("	")],
+          curves.FREQS.map(function(f, k) {
+            return [f.toFixed(1)].concat(columns.map(function(x) {
+              return x.db[k];
+            })).join("	");
+          })
+        ).join("\n") + "\n";
+      }
+      function whatText(what) {
+        if (!what) return null;
+        if (what.kind !== "axis") return t("tune.what." + what.kind);
+        return t("tune.what.axis", [
+          t("eq." + what.axis),
+          typeof what.level === "number" ? plain(controls.number(what.level, 1) + " dB") : controls.choiceKey("bassExtension", what.level)
+        ]);
+      }
+      function runView(state) {
+var r, a, seconds, sweeping;
+
+        r = state.tune.run;
+        if (!r) return null;
+        a = state.assumptions.values;
+        seconds = (r.total - r.step) * (a.sweepSeconds + a.sweepTailSeconds + SWEEP_OVERHEAD_S);
+        sweeping = r.phase === "sweep" || r.phase === "verify";
+        return {
+          phase: r.phase,
+          title: r.phase === "countdown" ? t("tune.phase.countdown", [r.left]) : t("tune.phase." + (r.phase === "sweep" && r.kind === "measure" ? "measure" : r.phase)),
+          detail: r.retry > 0 ? t("tune.retry", [r.retry]) : sweeping ? whatText(r.what) : t("tune.hint." + r.phase),
+          channel: sweeping ? t("tune.channel." + r.channel) : null,
+          fraction: sweeping && r.total > 0 ? r.step / r.total : 0,
+          left: r.phase !== "sweep" || r.total === 0 ? null : seconds < 90 ? t("tune.leftOne") : t("tune.left", [Math.round(seconds / 60)]),
+          canSkip: r.phase === "countdown"
+        };
+      }
+      ERRORS = {
+        noNumpy: false,
+        noTools: true,
+        noMic: false,
+        noOutput: false,
+        noDevice: true,
+        offline: false,
+        input: true,
+        muted: false,
+        eq: true,
+        silent: false,
+        clipped: false,
+        notHeard: false,
+        noRight: false,
+        quiet: false,
+        noisy: false,
+        volume: false,
+        rate: true,
+        record: true,
+        play: true,
+        timeout: false,
+        cancelled: false,
+        file: true
+      };
+      function errorText(e) {
+        if (!e) return null;
+        if (!(e.error in ERRORS)) return t("tune.error.other", [e.error + (e.text ? ": " + e.text : "")]);
+        return t("tune.error." + e.error, ERRORS[e.error] ? [e.text] : []);
+      }
+      function targetText(id, name) {
+        return id === "file" ? t("target.file", [name]) : t("target." + id);
+      }
+      function deviceOptions(list, chosen) {
+var auto, out;
+
+        auto = list.filter(function(d) {
+          return d.match;
+        })[0];
+        out = [{ value: "", label: auto ? t("tune.autoNamed", [auto.label]) : t("tune.autoNone") }];
+        list.forEach(function(d) {
+          out.push({ value: d.name, label: plain(d.label) });
+        });
+        if (chosen !== "" && !list.some(function(d) {
+          return d.name === chosen;
+        })) out.push({ value: chosen, label: t("tune.gone", [chosen]) });
+        return out;
+      }
+      function tuneView(state, values, ready) {
+var u, c, s, info, d, best, moved;
+
+        u = state.tune;
+        c = state.settings.calibration;
+        s = u.session;
+        info = u.cal.info;
+        d = u.devices;
+        best = s && s.best >= 0 ? s.results[s.best] : null;
+        moved = s && s.moved > state.assumptions.values.movedWarnDb;
+        return {
+          run: runView(state),
+          failure: errorText(u.failure),
+          cancelled: !!u.failure && u.failure.error === "cancelled",
+          canStart: ready && !u.run && !(d.status === "ok" && !d.numpy),
+          mic: { value: c.mic, options: deviceOptions(d.sources, c.mic) },
+          output: { value: c.output, options: deviceOptions(d.sinks, c.output) },
+          looking: d.status === "looking",
+          devicesError: d.error ? errorText(d.error) : d.status === "ok" && !d.numpy ? t("tune.error.noNumpy") : null,
+          cal: {
+            name: info ? String(info.name) : "",
+            reading: u.cal.status === "reading",
+            hint: info ? t(info.up ? "tune.pointUp" : "tune.pointAt") : t("tune.calHint"),
+            error: errorText(u.cal.error)
+          },
+          target: {
+            value: session.target(state).id,
+            options: PRESETS.map(function(id) {
+              return { value: id, label: t("target." + id) };
+            }).concat(u.ownTarget ? [{ value: "file", label: t("target.file", [u.ownTarget.name]) }] : []),
+            error: errorText(u.targetError)
+          },
+          measuredAt: s ? s.at : 0,
+          result: best ? best.kind === "before" ? t("tune.resultSame", [db1(best.rms)]) : t("tune.result", [db1(s.results[0].rms), db1(best.rms)]) : null,
+          warning: moved ? t("tune.moved", [db1(s.moved)]) : null,
+          canPutBack: ready && !u.run && !!s && !fit.sameLevels(fit.levelsOf(values), fit.levelsOf(s.original))
+        };
+      }
+      module.exports = {
+        chart,
+        effects,
+        chartText,
+        tuneView,
+        errorText,
+        targetText,
+        ERRORS
+      };
+    }
+  });
+
+  // core/eq/view.js
+  require_view2 = __commonJS({
+    "core/eq/view.js"(exports, module) {
+var controls, profile, eqSlice, tuneView, last3;
+
+      init_timers_inject();
+      controls = require_controls();
+      profile = require_profile();
+      eqSlice = require_eq();
+      tuneView = require_view();
+      function t(key, args) {
+        return { key, args: args || [] };
+      }
+      function statusText(state) {
+        if (state.settings.host === "") return t("status.noSpeaker");
+        if (state.speaker.connection !== "connected") return t(state.speaker.connection === "reconnecting" ? "status.reconnecting" : "status.connecting");
+        switch (state.eq.status) {
+          case "missing":
+            return t("eq.missing", [state.eq.detail]);
+          case "failed":
+            return t("eq.failed", [state.eq.detail]);
+          case "ready":
+            return state.eq.error !== "" ? t("eq.writeFailed", [state.eq.error]) : null;
+        }
+        return t("eq.loading");
+      }
+      function profileRow(p, values) {
+        return {
+          id: p.id,
+          name: p.name,
+          at: p.at,
+          detail: p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? tuneView.targetText(p.target.id, p.target.name) : t("target.flat")]) : t("profile.byHand"),
+          active: Object.keys(profile.diff(values, p.values)).length === 0
+        };
+      }
+      last3 = { deps: [], curves: null };
+      function curvesOf(state, values) {
+var deps;
+
+        deps = [state.tune.session, state.tune.ownTarget, state.settings.calibration.target, state.assumptions, JSON.stringify(values)];
+        if (last3.curves === null || deps.some(function(d, i) {
+          return d !== last3.deps[i];
+        }))
+          last3 = { deps, curves: { chart: tuneView.chart(state, values), effects: tuneView.effects(state) } };
+        return last3.curves;
+      }
+      function eqView(state) {
+var ready, values, running, c;
+
+        if (!state.eq.open) return { open: false };
+        ready = state.speaker.connection === "connected" && state.eq.profile !== null && state.eq.status === "ready";
+        values = eqSlice.shown(state.eq);
+        running = state.tune.run !== null;
+        c = curvesOf(state, values);
+        return {
+          open: true,
+          name: state.speaker.deviceName || state.settings.host,
+          ready,
+          statusText: running ? null : statusText(state),
+          problem: state.eq.error !== "" || state.eq.status === "missing" || state.eq.status === "failed",
+          // During a run the controls would show test settings.
+          groups: ready && !running ? controls.rows(values, eqSlice.ranges(state), null) : [],
+          canReset: ready && !running && Object.keys(eqSlice.resetPatch(state.eq)).length > 0,
+          tune: tuneView.tuneView(state, values, ready),
+          chart: c.chart,
+          effects: c.effects,
+          profiles: state.profiles.list.map(function(p) {
+            return profileRow(p, values);
+          }),
+          profilesDamaged: state.profiles.damaged
+        };
+      }
+      module.exports = { eqView };
     }
   });
 
@@ -10508,7 +12299,12 @@ var writes;
         };
       }
       function views(state, env) {
-        return { bar: barView(state), card: cardView(state), settings: settingsView(state, env) };
+        return {
+          bar: barView(state),
+          card: cardView(state),
+          settings: settingsView(state, env),
+          eq: require_view2().eqView(state)
+        };
       }
       module.exports = {
         showsInputTile,
@@ -10701,6 +12497,24 @@ var e;
         else if (e.event === "log")
           add(e.level === "error" || e.level === "warn" ? e.level : "info", "roon helper: " + String(e.message || "").slice(0, 500));
       }
+      function eqLines(prev, next, event, add) {
+var x;
+
+        if (event.type === E.ASSUMPTIONS_READ && next && next.assumptions) {
+          x = next.assumptions;
+          if (x.changed.length > 0) add("info", "assumptions changed by the user: " + x.changed.map(function(k) {
+            return k + " = " + JSON.stringify(x.values[k]);
+          }).join(", "));
+          x.problems.forEach(function(p) {
+            add("warn", "assumptions.json: " + p);
+          });
+        }
+        if (!prev || !prev.eq || !next || !next.eq) return;
+        if (event.type === E.EQ_READ && prev.eq.status !== "ready") add("info", "EQ (format " + event.profile.version + "): " + JSON.stringify(event.profile.raw));
+        if (event.type === E.EQ_READ_FAILED && prev.eq.status !== next.eq.status) add("warn", "EQ not read: " + event.text);
+        if (event.type === E.EQ_WRITING) add("info", "EQ change " + JSON.stringify(event.values));
+        if (event.type === E.EQ_WRITTEN) add(event.ok ? "info" : "error", event.ok ? "  -> the speaker has it" : "EQ change failed: " + event.text);
+      }
       function senderLines(prev, next, add) {
 var has, b;
 
@@ -10749,6 +12563,7 @@ var out, a, b, pa, t, oa, ob, s;
         massLines(next, event, add);
         roonLines(next, event, add);
         senderLines(prev, next, add);
+        eqLines(prev, next, event, add);
         connectionLines(a, next, event, false, add);
         return out;
       }
@@ -10927,7 +12742,7 @@ var req;
         req = { method, url: "http://" + host + ":80" + path, timeoutMs: TIMEOUT_MS, maxBytes: MAX_REPLY };
         if (body !== void 0) {
           req.headers = { "Content-Type": "application/json" };
-          req.body = JSON.stringify(body);
+          req.body = typeof body === "string" ? body : JSON.stringify(body);
         }
         return Rx.defer(function() {
           return ports.http(req);
@@ -11276,7 +13091,7 @@ var raw, s;
           return Rx.merge(volume$, revert$, step$, mute$, power$, select$, cooldown$, osd$);
         });
       }
-      module.exports = { writesEffect, write, VOLUME_GAP_MS, SOURCE_COOLDOWN_MS };
+      module.exports = { writesEffect, write, coalesce, VOLUME_GAP_MS, SOURCE_COOLDOWN_MS };
     }
   });
 
@@ -12220,6 +14035,1029 @@ var Rx, E, COMMAND;
     }
   });
 
+  // core/effects/eq.js
+  require_eq2 = __commonJS({
+    "core/effects/eq.js"(exports, module) {
+var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_EVERY_MS;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      Model = require_Model();
+      E = require_events().E;
+      sel = require_selectors();
+      http = require_speaker_http();
+      profile = require_profile();
+      eqSlice = require_eq();
+      coalesce = require_writes().coalesce;
+      WRITE_GAP_MS = 100;
+      CONFIRM_EVERY_MS = 150;
+      function readEq(ports, state) {
+var a, last3, paths;
+
+        a = state.assumptions.values;
+        last3 = state.eq.profile;
+        paths = last3 && last3.version === 1 ? [a.eqPathV1, a.eqPathV2] : [a.eqPathV2, a.eqPathV1];
+        function ask(i) {
+          return http.getData(ports, state.settings.host, paths[i]).pipe(Rx.mergeMap(function(res) {
+var p;
+
+            p = res.ok ? profile.decode(Model.unwrap(res.json)) : null;
+            if (p) return Rx.of({ ok: true, profile: p, path: paths[i] });
+            if (!res.status) return Rx.of({ ok: false, status: 0, text: http.reason(res), missing: false });
+            if (i + 1 < paths.length) return ask(i + 1);
+            return Rx.of({
+              ok: false,
+              status: res.status,
+              missing: true,
+              text: res.ok ? "unknown EQ format: " + String(res.text || "").slice(0, 150) : http.reason(res)
+            });
+          }));
+        }
+        return ask(0);
+      }
+      function readRanges(ports, state) {
+var path;
+
+        path = state.assumptions.values.eqRangesPath;
+        return http.request(
+          ports,
+          state.settings.host,
+          "GET",
+          "/api/getRows?path=" + encodeURIComponent(path) + "&roles=%40all&from=0&to=100"
+        ).pipe(
+          Rx.map(function(res) {
+            return res.ok ? profile.parseRanges(res.json) : {};
+          })
+        );
+      }
+      function writeEq(ports, state, patch, scheduler) {
+var a, tries;
+
+        a = state.assumptions.values;
+        tries = Math.max(1, Math.ceil(a.eqConfirmMs / CONFIRM_EVERY_MS));
+        function confirm(left, seen) {
+          if (left === 0) return Rx.of({ ok: false, profile: seen, text: "the speaker did not take the change" });
+          return Rx.timer(CONFIRM_EVERY_MS, scheduler).pipe(
+            Rx.mergeMap(function() {
+              return readEq(ports, state);
+            }),
+            Rx.mergeMap(function(r) {
+              if (r.ok && profile.has(r.profile.values, patch)) return Rx.of({ ok: true, profile: r.profile, text: "" });
+              return confirm(left - 1, r.ok ? r.profile : seen);
+            })
+          );
+        }
+        return readEq(ports, state).pipe(Rx.mergeMap(function(r) {
+var body;
+
+          if (!r.ok) return Rx.of({ ok: false, profile: null, text: r.text });
+          if (profile.has(r.profile.values, patch)) return Rx.of({ ok: true, profile: r.profile, text: "" });
+          body = JSON.stringify({ path: r.path, roles: "value", value: profile.encode(r.profile, patch, a.eqNullFields) });
+          return http.request(ports, state.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
+            Rx.mergeMap(function(res) {
+              if (!res.ok) {
+                return Rx.of({
+                  ok: false,
+                  profile: r.profile,
+                  text: http.reason(res) + (res.text ? " " + String(res.text).slice(0, 150) : "")
+                });
+              }
+              return confirm(tries, r.profile);
+            })
+          );
+        }));
+      }
+      function calibrating(state) {
+        return !!(state.tune && state.tune.run);
+      }
+      function eqEffect(event$, state$, ports, scheduler) {
+        return Rx.defer(function() {
+var read$, write$, reset$;
+
+          function now(fn) {
+            return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
+          }
+          function poll() {
+            return now(function(s) {
+var writes;
+
+              if (s.eq.writing || calibrating(s)) return Rx.EMPTY;
+              writes = s.eq.writes;
+              return readEq(ports, s).pipe(Rx.map(function(r) {
+                return r.ok ? { type: E.EQ_READ, profile: r.profile, writes } : { type: E.EQ_READ_FAILED, missing: r.missing, status: r.status, text: r.text };
+              }));
+            });
+          }
+          read$ = state$.pipe(
+            Rx.map(function(s) {
+              return s.eq.open && sel.connected(s) ? s.speaker.generation + " " + s.speaker.source : "";
+            }),
+            Rx.distinctUntilChanged(),
+            Rx.switchMap(function(key) {
+              if (key === "") return Rx.EMPTY;
+              return Rx.concat(
+                Rx.of({ type: E.EQ_LOADING }),
+                poll(),
+                now(function(s) {
+                  return readRanges(ports, s);
+                }).pipe(
+                  Rx.map(function(r) {
+                    return { type: E.EQ_RANGES, ranges: r };
+                  })
+                ),
+                now(function(s) {
+                  return Rx.interval(Math.max(1, s.assumptions.values.eqPollSeconds) * 1e3, scheduler).pipe(Rx.exhaustMap(poll));
+                })
+              );
+            })
+          );
+          write$ = coalesce(
+            event$.pipe(Rx.filter(function(e) {
+              return e.type === E.UI_EQ_SET;
+            })),
+            function() {
+              return now(function(s) {
+var patch;
+
+                patch = s.eq.pending;
+                if (Object.keys(patch).length === 0 || calibrating(s)) return Rx.EMPTY;
+                return Rx.concat(
+                  Rx.of({ type: E.EQ_WRITING, values: patch }),
+                  writeEq(ports, s, patch, scheduler).pipe(Rx.map(function(r) {
+                    return { type: E.EQ_WRITTEN, ok: r.ok, values: patch, profile: r.profile, text: r.text };
+                  }))
+                );
+              });
+            },
+            WRITE_GAP_MS,
+            scheduler
+          );
+          reset$ = event$.pipe(
+            Rx.filter(function(e) {
+              return e.type === E.UI_EQ_RESET;
+            }),
+            Rx.withLatestFrom(state$),
+            Rx.map(function(pair) {
+              return { type: E.UI_EQ_SET, values: eqSlice.resetPatch(pair[1].eq) };
+            })
+          );
+          return Rx.merge(read$, write$, reset$);
+        });
+      }
+      module.exports = { eqEffect, readEq, writeEq, CONFIRM_EVERY_MS };
+    }
+  });
+
+  // core/tune/plan.js
+  require_plan = __commonJS({
+    "core/tune/plan.js"(exports, module) {
+var fit, CHANNELS;
+
+      init_timers_inject();
+      fit = require_fit();
+      CHANNELS = ["left", "right"];
+      function states(testLevels, original) {
+var mine, neutral, axis, out;
+
+        mine = fit.levelsOf(original);
+        neutral = {};
+        for (axis in mine) neutral[axis] = fit.NEUTRAL[axis];
+        out = [];
+        if (!fit.sameLevels(mine, neutral)) out.push({ kind: "before", levels: mine });
+        out.push({ kind: "neutral", levels: neutral });
+        for (axis in mine) {
+          (testLevels[axis] || []).forEach(function(level) {
+var on, one;
+
+            on = level === 0 && (axis === "desk" || axis === "wall");
+            if (level === fit.NEUTRAL[axis] && !on) return;
+            one = {};
+            one[axis] = level;
+            out.push({ kind: "axis", axis, level, on, levels: Object.assign({}, neutral, one) });
+          });
+        }
+        out.push({ kind: "again", levels: neutral });
+        return out;
+      }
+      function valuesFor(state, original) {
+var v;
+
+        if (state.kind === "before") return original;
+        v = fit.valuesOf(state.levels);
+        if (state.on) {
+          v[state.axis + "Mode"] = true;
+          v[state.axis + "ModeSetting"] = 0;
+        }
+        return v;
+      }
+      function nextLevel(level, heard, a) {
+var highest, more;
+
+        highest = a.sweepLevelsDb.highest;
+        if (heard.error === "clipped") return level - 10;
+        if (heard.error) return Math.min(level + 10, highest);
+        more = heard.snrDb === null ? 0 : a.sweepTargetSnrDb - heard.snrDb;
+        return Math.round(Math.min(level + Math.max(more, 0), level + a.micPeakMaxDb - heard.peakDb, highest));
+      }
+      module.exports = { CHANNELS, states, valuesFor, nextLevel };
+    }
+  });
+
+  // core/effects/tune-files.js
+  require_tune_files = __commonJS({
+    "core/effects/tune-files.js"(exports, module) {
+var Rx, E, tuneSlice, eqSlice, chartText, ANSWER_MS, SAVE_TIMEOUT_MS;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      tuneSlice = require_tune();
+      eqSlice = require_eq();
+      chartText = require_view().chartText;
+      ANSWER_MS = 2e4;
+      SAVE_TIMEOUT_MS = 5e3;
+      function helper(ports, scheduler, args, timeoutMs) {
+        return Rx.defer(function() {
+          return ports.run(["python3", "-I", ports.paths.measureHelper].concat(args), {});
+        }).pipe(
+          Rx.take(1),
+          Rx.defaultIfEmpty({ code: -1, stdout: "" }),
+          Rx.timeout({ first: timeoutMs || ANSWER_MS, scheduler, with: function() {
+            return Rx.of({ code: -2, stdout: "" });
+          } }),
+          Rx.map(function(r) {
+var a;
+
+            a = null;
+            try {
+              a = JSON.parse(String(r.stdout || "").trim().split("\n").pop());
+            } catch (e) {
+              a = null;
+            }
+            if (a && typeof a === "object") return a;
+            return { ok: false, error: r.code === -2 ? "timeout" : "helper", text: "kef-now-measure " + args[0] + " exited with " + r.code };
+          })
+        );
+      }
+      function devices(ports, scheduler) {
+        return helper(ports, scheduler, ["devices"]);
+      }
+      function tuneFilesEffect(event$, state$, ports, scheduler) {
+var opened$, devices$, cal$, target$, save$, copy$;
+
+        function on(type) {
+          return event$.pipe(Rx.filter(function(e) {
+            return e.type === type;
+          }), Rx.withLatestFrom(state$));
+        }
+        opened$ = on(E.UI_EQ_OPEN).pipe(Rx.mergeMap(function(pair) {
+var s, out;
+
+          s = pair[1];
+          if (s.tune.run) return Rx.EMPTY;
+          out = [{ type: E.UI_TUNE_DEVICES }];
+          if (s.settings.calibration.file !== "" && !s.tune.cal.info) out.push({ type: E.UI_TUNE_CAL_FILE, path: s.settings.calibration.file });
+          return Rx.from(out);
+        }));
+        devices$ = on(E.UI_TUNE_DEVICES).pipe(
+          Rx.switchMap(function() {
+            return devices(ports, scheduler);
+          }),
+          Rx.map(function(a) {
+            return { type: E.TUNE_DEVICES, answer: a };
+          })
+        );
+        cal$ = on(E.UI_TUNE_CAL_FILE).pipe(Rx.switchMap(function(pair) {
+var path;
+
+          path = String(pair[0].path || "").trim();
+          if (path === "") return Rx.of({ type: E.UI_SETTINGS_CHANGED, patch: { calibration: { file: "" } } });
+          return helper(ports, scheduler, ["cal", "--keep-in", ports.paths.config + "/mic", "--", path]).pipe(Rx.mergeMap(function(a) {
+var done;
+
+            done = { type: E.TUNE_CAL_FILE, answer: a };
+            if (!a.ok || a.path === pair[1].settings.calibration.file) return Rx.of(done);
+            return Rx.of(done, { type: E.UI_SETTINGS_CHANGED, patch: { calibration: { file: a.path } } });
+          }));
+        }));
+        target$ = on(E.UI_TUNE_TARGET_FILE).pipe(Rx.switchMap(function(pair) {
+          return helper(ports, scheduler, ["target", "--", String(pair[0].path || "").trim()]).pipe(Rx.mergeMap(function(a) {
+var done;
+
+            done = { type: E.TUNE_TARGET_FILE, answer: a };
+            return a.ok ? Rx.of(done, { type: E.UI_SETTINGS_CHANGED, patch: { calibration: { target: "file" } } }) : Rx.of(done);
+          }));
+        }));
+        save$ = state$.pipe(
+          Rx.filter(function(s) {
+            return s.tune.loaded;
+          }),
+          Rx.distinctUntilChanged(function(a, b) {
+            return a.tune.session === b.tune.session && a.tune.restore === b.tune.restore && a.tune.ownTarget === b.tune.ownTarget;
+          }),
+          Rx.skip(1),
+          Rx.concatMap(function(s) {
+            return ports.saveTune(tuneSlice.toFileText(s.tune)).pipe(
+              Rx.take(1),
+              Rx.timeout({ first: SAVE_TIMEOUT_MS, scheduler, with: function() {
+                return Rx.of(false);
+              } }),
+              Rx.mergeMap(function(ok) {
+                return ok ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "error", text: "the calibration could not be saved" });
+              })
+            );
+          })
+        );
+        copy$ = on(E.UI_TUNE_COPY).pipe(
+          Rx.mergeMap(function(pair) {
+            return ports.run(["wl-copy"], { stdin: chartText(pair[1], eqSlice.shown(pair[1].eq)) }).pipe(Rx.take(1));
+          }),
+          Rx.mergeMap(function(r) {
+            return r.code === 0 ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "warn", text: "wl-copy failed (exit " + r.code + ")" });
+          })
+        );
+        return Rx.merge(opened$, devices$, cal$, target$, save$, copy$);
+      }
+      module.exports = { tuneFilesEffect, helper, devices };
+    }
+  });
+
+  // core/effects/profiles.js
+  require_profiles2 = __commonJS({
+    "core/effects/profiles.js"(exports, module) {
+var Rx, E, eqSlice, profilesSlice, session, onlyTuned, SAVE_TIMEOUT_MS;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      eqSlice = require_eq();
+      profilesSlice = require_profiles();
+      session = require_session();
+      onlyTuned = require_controls().onlyTuned;
+      SAVE_TIMEOUT_MS = 5e3;
+      function make(state, name, values, now) {
+var m;
+
+        m = session.measured(state, values);
+        return {
+          id: "p" + now + "-" + state.profiles.list.length,
+          name,
+          at: now,
+          values,
+          target: m ? m.target : null,
+          rms: m ? { before: m.before.rms, after: m.after.rms } : null,
+          curves: m ? { before: m.before.db, after: m.after.db } : null
+        };
+      }
+      function profilesEffect(event$, state$, ports, scheduler) {
+var save$, add$, apply$, putBack$, keep$;
+
+        function on(type) {
+          return event$.pipe(Rx.filter(function(e) {
+            return e.type === type;
+          }), Rx.withLatestFrom(state$));
+        }
+        save$ = event$.pipe(
+          Rx.filter(function(e) {
+            return e.type === E.PROFILE_ADDED || e.type === E.UI_PROFILE_RENAME || e.type === E.UI_PROFILE_DELETE;
+          }),
+          Rx.withLatestFrom(state$),
+          Rx.concatMap(function(pair) {
+            return ports.saveProfiles(profilesSlice.toFileText(pair[1].profiles)).pipe(
+              Rx.take(1),
+              Rx.timeout({ first: SAVE_TIMEOUT_MS, scheduler, with: function() {
+                return Rx.of(false);
+              } }),
+              Rx.mergeMap(function(ok) {
+                return ok ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "error", text: "the EQ profiles could not be saved" });
+              })
+            );
+          })
+        );
+        add$ = on(E.UI_PROFILE_SAVE).pipe(Rx.mergeMap(function(pair) {
+var s, name;
+
+          s = pair[1];
+          name = profilesSlice.cleanName(pair[0].name);
+          if (name === "" || !s.eq.profile || s.tune.run) return Rx.EMPTY;
+          return Rx.of({ type: E.PROFILE_ADDED, profile: make(s, name, eqSlice.shown(s.eq), ports.now()) });
+        }));
+        apply$ = on(E.UI_PROFILE_APPLY).pipe(Rx.mergeMap(function(pair) {
+var p;
+
+          p = pair[1].profiles.list.filter(function(x) {
+            return x.id === pair[0].id;
+          })[0];
+          return p ? Rx.of({ type: E.UI_EQ_SET, values: p.values }) : Rx.EMPTY;
+        }));
+        putBack$ = on(E.UI_TUNE_PUT_BACK).pipe(Rx.mergeMap(function(pair) {
+var m;
+
+          m = pair[1].tune.session;
+          return m ? Rx.of({ type: E.UI_EQ_SET, values: onlyTuned(m.original) }) : Rx.EMPTY;
+        }));
+        keep$ = on(E.PROFILES_READ).pipe(
+          Rx.filter(function(pair) {
+            return pair[1].profiles.damaged;
+          }),
+          Rx.mergeMap(function() {
+var file;
+
+            file = ports.paths.config + "/eq-profiles";
+            return ports.run(["cp", "--", file + ".json", file + ".damaged.json"], {});
+          }),
+          Rx.map(function() {
+            return { type: E.LOG_LINE, level: "error", text: "eq-profiles.json is damaged; kept as eq-profiles.damaged.json" };
+          })
+        );
+        return Rx.merge(save$, add$, apply$, putBack$, keep$);
+      }
+      module.exports = { profilesEffect, make };
+    }
+  });
+
+  // core/effects/tune.js
+  require_tune2 = __commonJS({
+    "core/effects/tune.js"(exports, module) {
+var Rx, Model, E, sel, controls, eqProfile, curves, fit, plan, session, errorText, eq, files, write, makeProfile, INPUT_WAIT_MS, SWEEP_GRACE_MS, MAX_LEVEL_SWEEPS, RESTORE_AFTER_MS, RESTORE_WAITS_S, KEEP_AWAKE, FINAL;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      Model = require_Model();
+      E = require_events().E;
+      sel = require_selectors();
+      controls = require_controls();
+      eqProfile = require_profile();
+      curves = require_curves();
+      fit = require_fit();
+      plan = require_plan();
+      session = require_session();
+      errorText = require_view().errorText;
+      eq = require_eq2();
+      files = require_tune_files();
+      write = require_writes().write;
+      makeProfile = require_profiles2().make;
+      INPUT_WAIT_MS = 2e4;
+      SWEEP_GRACE_MS = 3e4;
+      MAX_LEVEL_SWEEPS = 6;
+      RESTORE_AFTER_MS = 500;
+      RESTORE_WAITS_S = [1, 3, 10];
+      KEEP_AWAKE = ["systemd-inhibit", "--what=idle:sleep", "--who=KEF Now", "--why=Measuring the room", "sleep", "3600"];
+      FINAL = ["noNumpy", "noTools", "file", "rate", "helper"];
+      function pad(n) {
+        return (n < 10 ? "0" : "") + n;
+      }
+      function stamp(ms) {
+var d;
+
+        d = new Date(ms);
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+      }
+      function t(key, args) {
+        return { key, args: args || [] };
+      }
+      function log(level, text) {
+        return Rx.of({ type: E.LOG_LINE, level, text: "calibration: " + text });
+      }
+      function progress(run) {
+        return Rx.of({ type: E.TUNE_PROGRESS, run });
+      }
+      function fail(error, text, more) {
+        return Rx.throwError(function() {
+          return { failure: Object.assign({ error, text: text || "" }, more) };
+        });
+      }
+      function levelsText(levels) {
+        return Object.keys(levels).map(function(k) {
+          return k + " " + levels[k];
+        }).join(", ");
+      }
+      function db1(v) {
+        return (Math.round(v * 10) / 10).toFixed(1);
+      }
+      function pick(list, chosen) {
+        return list.filter(function(d) {
+          return chosen !== "" ? d.name === chosen : d.match;
+        })[0] || null;
+      }
+      function tuneEffect(event$, state$, ports, scheduler) {
+        return Rx.defer(function() {
+var run, STARTS, commands$, recover$;
+
+          run = null;
+          function now(fn) {
+            return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
+          }
+          function wait(ms) {
+            return Rx.timer(ms, scheduler).pipe(Rx.ignoreElements());
+          }
+          function then(fn) {
+            return Rx.defer(function() {
+              return fn() || Rx.EMPTY;
+            });
+          }
+          function put(c, values) {
+            function attempt(i) {
+              return now(function(s) {
+                return eq.writeEq(ports, s, values, scheduler);
+              }).pipe(Rx.mergeMap(function(r) {
+var next;
+
+                if (r.ok) {
+                  c.profile = r.profile;
+                  return wait(c.a.eqSettleMs);
+                }
+                next = c.a.retryWaitsSeconds[i];
+                if (next === void 0) return fail("eq", r.text);
+                return Rx.concat(
+                  log("warn", "the EQ was not set (" + r.text + "); again in " + next + " s"),
+                  progress({ retry: i + 1 }),
+                  wait(next * 1e3),
+                  attempt(i + 1)
+                );
+              }));
+            }
+            return then(function() {
+              c.touched = true;
+              return Rx.concat(attempt(0), progress({ retry: 0 }));
+            });
+          }
+          function putBack(values, done) {
+            function attempt(i) {
+              return now(function(s) {
+                return eq.writeEq(ports, s, values, scheduler);
+              }).pipe(Rx.mergeMap(function(r) {
+                if (r.ok) {
+                  done(true);
+                  return Rx.of({ type: E.EQ_READ, profile: r.profile });
+                }
+                if (i >= RESTORE_WAITS_S.length) {
+                  done(false);
+                  return log("error", "your EQ could not be put back: " + r.text);
+                }
+                return Rx.concat(wait(RESTORE_WAITS_S[i] * 1e3), attempt(i + 1));
+              }));
+            }
+            return Rx.concat(wait(RESTORE_AFTER_MS), attempt(0));
+          }
+          function listen(c, channel, level2, label) {
+var args;
+
+            args = ["sweep", "--source", c.mic.name, "--sink", c.output.name, "--channel", channel, "--level=" + level2, "--label", label];
+            if (c.calFile !== "") args.push("--cal", c.calFile);
+            return files.helper(ports, scheduler, args, (c.a.sweepSeconds + c.a.sweepTailSeconds) * 1e3 + SWEEP_GRACE_MS);
+          }
+          function heardText(r) {
+            return r.ok ? r.snrDb + " dB over the background, peak " + r.peakDb + " dB" : r.error + (r.text ? " (" + r.text + ")" : "");
+          }
+          function record(c, channel, label, take2) {
+            function attempt(i) {
+              return listen(c, channel, c.level, label).pipe(Rx.mergeMap(function(r) {
+var noisy, line, next;
+
+                noisy = r.ok && r.snrDb !== null && r.snrDb < c.a.sweepMinSnrDb;
+                line = log(r.ok && !noisy ? "info" : "warn", label + " " + channel + ": " + heardText(r));
+                if (r.ok && !noisy) {
+                  return Rx.concat(line, now(function(s) {
+                    if (s.speaker.volume !== c.volume || s.speaker.muted) return fail("volume");
+                    take2(r);
+                    c.step++;
+                    return progress({ step: c.step, retry: 0 });
+                  }));
+                }
+                next = c.a.retryWaitsSeconds[i];
+                if (next === void 0 || FINAL.indexOf(r.error) >= 0) return Rx.concat(line, fail(noisy ? "noisy" : r.error, r.text, { snrDb: r.snrDb }));
+                return Rx.concat(line, progress({ retry: i + 1 }), wait(next * 1e3), attempt(i + 1));
+              }));
+            }
+            return Rx.concat(progress({ channel }), attempt(0));
+          }
+          function response(c, label, take2) {
+var heard;
+
+            heard = [];
+            return Rx.concat(
+              Rx.concat.apply(null, plan.CHANNELS.map(function(channel) {
+                return record(c, channel, label, function(r) {
+                  heard.push(r.db);
+                });
+              })),
+              then(function() {
+                take2(curves.average(heard));
+              })
+            );
+          }
+          function ready(c) {
+var find2, input, eqNow;
+
+            find2 = files.devices(ports, scheduler).pipe(Rx.mergeMap(function(answer) {
+var found;
+
+              found = Rx.of({ type: E.TUNE_DEVICES, answer });
+              if (!answer.ok) return Rx.concat(found, fail(answer.error, answer.text));
+              if (answer.numpy === false) return Rx.concat(found, fail("noNumpy"));
+              c.mic = pick(answer.sources || [], c.wanted.mic);
+              c.output = pick(answer.sinks || [], c.wanted.output);
+              if (!c.mic) return Rx.concat(found, fail("noMic"));
+              if (!c.output) return Rx.concat(found, fail("noOutput"));
+              return Rx.concat(found, log("info", "mic " + c.mic.label + ", output " + c.output.label + ", calibration file " + (c.calFile || "none")));
+            }));
+            input = now(function(s) {
+var kind, wanted;
+
+              if (!sel.connected(s)) return fail("offline");
+              kind = Model.sourceKind(s.speaker.source);
+              if (!sel.standby(s) && kind !== "network" && kind !== "bluetooth") return Rx.EMPTY;
+              wanted = c.a.sweepInput;
+              return Rx.concat(
+                log("info", "selecting the input " + wanted),
+                write(s, ports, Model.paths.physicalSource, "value", Model.sourceEnvelope(wanted), false),
+                state$.pipe(
+                  Rx.filter(function(x) {
+                    return x.speaker.source === wanted && !sel.standby(x);
+                  }),
+                  Rx.take(1),
+                  Rx.map(function() {
+                    return true;
+                  }),
+                  Rx.timeout({ first: INPUT_WAIT_MS, scheduler, with: function() {
+                    return Rx.of(false);
+                  } }),
+                  Rx.mergeMap(function(ok) {
+                    return ok ? wait(c.a.inputSettleMs) : fail("input", wanted);
+                  })
+                )
+              );
+            });
+            eqNow = now(function(s) {
+              if (s.speaker.muted) return fail("muted");
+              return eq.readEq(ports, s).pipe(Rx.mergeMap(function(r) {
+                if (!r.ok) return fail("eq", r.text);
+                c.original = r.profile.values;
+                c.profile = r.profile;
+                c.volume = s.speaker.volume;
+                c.input = s.speaker.source;
+                return Rx.of({ type: E.EQ_READ, profile: r.profile });
+              }));
+            });
+            return Rx.concat(find2, input, eqNow);
+          }
+          function level(c) {
+var right;
+
+            function attempt(n, at) {
+              return Rx.concat(progress({ phase: "level", step: n }), listen(c, "left", at, "level").pipe(Rx.mergeMap(function(r) {
+var line, next;
+
+                line = log("info", "level " + at + " dB: " + heardText(r));
+                if (FINAL.indexOf(r.error) >= 0) return Rx.concat(line, fail(r.error, r.text));
+                next = plan.nextLevel(at, r, c.a);
+                if (next !== at && n < MAX_LEVEL_SWEEPS) return Rx.concat(line, attempt(n + 1, next));
+                if (!r.ok) return Rx.concat(line, fail(r.error, r.text));
+                if (r.snrDb !== null && r.snrDb < c.a.sweepMinSnrDb + 5) return Rx.concat(line, fail("quiet", "", { snrDb: r.snrDb }));
+                c.level = at;
+                return line;
+              })));
+            }
+            right = then(function() {
+              return listen(c, "right", c.level, "level").pipe(Rx.mergeMap(function(r) {
+var line;
+
+                line = log("info", "level " + c.level + " dB, right: " + heardText(r));
+                return r.ok ? line : Rx.concat(line, fail(r.error === "notHeard" || r.error === "silent" ? "noRight" : r.error, r.text));
+              }));
+            });
+            return Rx.concat(attempt(1, c.a.sweepLevelsDb.first), right);
+          }
+          function countdown(c) {
+var ticks, left;
+
+            ticks = [];
+            for (left = Math.round(c.a.leaveSeconds); left > 0; left--) ticks.push(progress({ phase: "countdown", left }), wait(1e3));
+            return Rx.concat.apply(null, ticks).pipe(
+              Rx.takeUntil(event$.pipe(Rx.filter(function(e) {
+                return e.type === E.UI_TUNE_GO;
+              })))
+            );
+          }
+          function fixedOf(values) {
+var tuned, out, k;
+
+            tuned = controls.onlyTuned(values);
+            out = {};
+            for (k in values) if (!(k in tuned)) out[k] = values[k];
+            return out;
+          }
+          function newSession(c, state) {
+var target;
+
+            target = session.target(state);
+            return {
+              at: ports.now(),
+              name: state.speaker.deviceName,
+              input: c.input,
+              volume: c.volume,
+              level: c.level,
+              cal: state.tune.cal.info ? String(state.tune.cal.info.name || "") : "",
+              target: { id: target.id, name: target.name },
+              original: c.original,
+              fixed: fixedOf(c.original),
+              positions: [],
+              moved: 0,
+              results: [],
+              best: -1
+            };
+          }
+          function sweeps(c) {
+var list, position, again, restore;
+
+            list = plan.states(c.a.testLevels, c.original);
+            position = { name: "main", neutral: null, before: null, effects: {}, correction: null };
+            again = null;
+            c.step = 0;
+            function one(state) {
+var label;
+
+              label = state.kind === "axis" ? state.axis + " " + state.level : state.kind;
+              return Rx.concat(
+                progress({ phase: "sweep", what: { kind: state.kind, axis: state.axis || "", level: state.level === void 0 ? null : state.level } }),
+                put(c, state.kind === "before" ? controls.onlyTuned(c.original) : plan.valuesFor(state, c.original)),
+                response(c, label, function(db) {
+                  if (state.kind === "before") position.before = db;
+                  else if (state.kind === "neutral") position.neutral = db;
+                  else if (state.kind === "again") again = db;
+                  else (position.effects[state.axis] = position.effects[state.axis] || []).push({ level: state.level, db: curves.subtract(db, position.neutral) });
+                })
+              );
+            }
+            restore = {
+              values: controls.onlyTuned(c.original),
+              tests: list.filter(function(x) {
+                return x.kind !== "before";
+              }).map(function(x) {
+                return plan.valuesFor(x, c.original);
+              })
+            };
+            c.restore = restore;
+            return Rx.concat(
+              Rx.of({ type: E.TUNE_RESTORE, restore }),
+              progress({ step: 0, total: (list.length + 1) * plan.CHANNELS.length, left: 0 }),
+              Rx.concat.apply(null, list.map(one)),
+              now(function(s) {
+var x;
+
+                x = newSession(c, s);
+                x.positions = [position];
+                x.moved = Math.round(curves.distance(position.neutral, again, session.range(s)) * 100) / 100;
+                if (position.before) x.results.push(result(s, fit.levelsOf(c.original), position.before, null, "before"));
+                x.results.push(result(s, list.filter(function(y) {
+                  return y.kind === "neutral";
+                })[0].levels, position.neutral, null, "neutral"));
+                c.session = x;
+                return Rx.concat(
+                  log(x.moved > c.a.movedWarnDb ? "warn" : "info", "first and last neutral sweep differ by " + x.moved + " dB"),
+                  Rx.of({ type: E.TUNE_SESSION, session: x })
+                );
+              })
+            );
+          }
+          function result(state, levels, db, predicted, kind) {
+            return {
+              kind,
+              levels,
+              db,
+              predicted,
+              rms: Math.round(session.score(state, db, session.target(state).db).rms * 100) / 100
+            };
+          }
+          function bestOf(results) {
+            return results.reduce(function(best, r, i) {
+              return best < 0 || r.rms < results[best].rms ? i : best;
+            }, -1);
+          }
+          function verify(c) {
+            function round(n) {
+              return now(function(s) {
+var x, best, suggestion, line, tried, values, predicted;
+
+                x = c.session;
+                best = x.results[bestOf(x.results)];
+                suggestion = fit.suggest(x.positions, {
+                  target: session.target(s).db,
+                  range: c.a.fitRangeHz,
+                  cap: c.a.fitDipCapDb,
+                  within: c.a.fitSimplerWithinDb,
+                  ranges: Object.assign({}, c.a.eqRanges, s.eq.ranges)
+                });
+                line = log("info", "suggestion " + n + ": " + levelsText(suggestion.levels) + "; predicted error " + db1(suggestion.rms) + " dB, best measured " + db1(best.rms) + " dB");
+                tried = x.results.some(function(r) {
+                  return fit.sameLevels(r.levels, suggestion.levels);
+                });
+                if (tried || suggestion.rms > best.rms - c.a.fitSimplerWithinDb) return line;
+                values = fit.valuesOf(suggestion.levels);
+                predicted = fit.predict(x.positions[0], suggestion.levels);
+                c.restore = { values: c.restore.values, tests: c.restore.tests.concat([values]) };
+                return Rx.concat(
+                  line,
+                  Rx.of({ type: E.TUNE_RESTORE, restore: c.restore }),
+                  progress({
+                    phase: "verify",
+                    round: n,
+                    step: c.step,
+                    total: c.step + plan.CHANNELS.length,
+                    what: { kind: "suggestion", axis: "", level: null }
+                  }),
+                  put(c, values),
+                  response(c, "suggestion " + n, function(db) {
+var p;
+
+                    p = Object.assign({}, x.positions[0], { correction: null });
+                    p.correction = { db: curves.smooth(curves.subtract(db, fit.predict(p, suggestion.levels)), 6), levels: suggestion.levels };
+                    c.session = Object.assign({}, x, {
+                      positions: [p],
+                      results: x.results.concat([result(s, suggestion.levels, db, predicted, "suggestion")])
+                    });
+                  }),
+                  then(function() {
+var r;
+
+                    r = c.session.results[c.session.results.length - 1];
+                    return Rx.concat(log("info", "measured error " + db1(r.rms) + " dB"), n <= c.a.refineRounds ? round(n + 1) : Rx.EMPTY);
+                  })
+                );
+              });
+            }
+            return round(1);
+          }
+          function finish(c) {
+            return then(function() {
+var x, best, won, values;
+
+              x = c.session;
+              best = bestOf(x.results);
+              x = c.session = Object.assign({}, x, { best });
+              won = x.results[best];
+              values = Object.assign({}, controls.onlyTuned(c.original), won.kind === "before" ? {} : fit.valuesOf(won.levels));
+              return Rx.concat(
+                put(c, values),
+                then(function() {
+                  return Rx.of(
+                    { type: E.TUNE_SESSION, session: x },
+                    { type: E.TUNE_RESTORE, restore: null },
+                    { type: E.EQ_READ, profile: c.profile },
+                    { type: E.LOG_LINE, level: "info", text: "calibration: done, " + levelsText(won.levels) + "; error " + db1(x.results[0].rms) + " -> " + db1(won.rms) + " dB" }
+                  );
+                }),
+                now(function(s) {
+                  ports.notify({ title: t("tune.doneTitle"), body: won.kind === "before" ? t("tune.doneSame", [db1(won.rms)]) : t("tune.doneBody", [db1(x.results[0].rms), db1(won.rms)]) });
+                  if (won.kind === "before") return Rx.EMPTY;
+                  return Rx.of({
+                    type: E.PROFILE_ADDED,
+                    profile: makeProfile(s, "Calibrated " + stamp(ports.now()), c.profile.values, ports.now())
+                  });
+                })
+              );
+            });
+          }
+          function measureNow(c) {
+            return Rx.concat(
+              progress({ phase: "sweep", step: 0, total: plan.CHANNELS.length, what: { kind: "now", axis: "", level: null } }),
+              response(c, "now", function(db) {
+                c.db = db;
+              }),
+              now(function(s) {
+var old, x, levels, known, r;
+
+                old = s.tune.session;
+                x = old && session.sameFixed(old, c.original) && old.volume === c.volume ? old : null;
+                levels = fit.levelsOf(c.original);
+                if (!x) {
+                  x = newSession(c, s);
+                  x.positions = [{ name: "main", neutral: c.db, before: null, effects: {}, correction: null }];
+                }
+                known = Object.keys(x.positions[0].effects).length > 0;
+                r = result(s, levels, c.db, known ? fit.predict(x.positions[0], levels) : null, "now");
+                return Rx.of({ type: E.TUNE_SESSION, session: Object.assign({}, x, { results: x.results.concat([r]).slice(-30) }) });
+              })
+            );
+          }
+          function start(kind, s) {
+var c, parts, all;
+
+            c = run = {
+              kind,
+              a: s.assumptions.values,
+              wanted: s.settings.calibration,
+              calFile: s.settings.calibration.file,
+              touched: false,
+              stopping: false,
+              step: 0,
+              level: 0
+            };
+            parts = (kind === "calibrate" ? [ready, level, countdown, sweeps, verify, finish] : [ready, level, measureNow]).map(function(part) {
+              return then(function() {
+                return part(c);
+              });
+            });
+            all = Rx.concat(
+              Rx.of({ type: E.TUNE_STARTED, kind }),
+              log("info", kind + " started"),
+              Rx.concat.apply(null, parts),
+              then(function() {
+                run = null;
+                return Rx.of({ type: E.TUNE_ENDED, failure: null, restored: true });
+              })
+            ).pipe(Rx.catchError(function(err) {
+              if (!err || !err.failure) ports.warn("kef-now: calibration failed: " + err);
+              return end(c, err && err.failure ? err.failure : { error: "internal", text: String(err) });
+            }));
+            return new Rx.Observable(function(out) {
+var awake, sub;
+
+              awake = ports.run(KEEP_AWAKE, {}).subscribe({ error: function() {
+              } });
+              sub = all.subscribe(out);
+              return function() {
+                sub.unsubscribe();
+                awake.unsubscribe();
+              };
+            });
+          }
+          function end(c, failure) {
+var restored;
+
+            c.stopping = true;
+            restored = !c.touched;
+            return Rx.concat(
+              log(failure.error === "cancelled" ? "info" : "error", "stopped: " + failure.error + (failure.text ? " (" + failure.text + ")" : "")),
+              c.touched ? Rx.concat(progress({ phase: "restore" }), putBack(controls.onlyTuned(c.original), function(ok) {
+                restored = ok;
+              })) : Rx.EMPTY,
+              then(function() {
+                run = null;
+                if (c.kind === "calibrate" && failure.error !== "cancelled") ports.notify({ title: t("tune.failedTitle"), body: errorText(failure) });
+                return Rx.of({ type: E.TUNE_ENDED, failure, restored });
+              })
+            );
+          }
+          STARTS = {};
+          STARTS[E.UI_TUNE_CALIBRATE] = "calibrate";
+          STARTS[E.UI_TUNE_MEASURE] = "measure";
+          commands$ = event$.pipe(
+            Rx.filter(function(e) {
+              if (STARTS[e.type]) return run === null;
+              return (e.type === E.UI_TUNE_CANCEL || e.type === E.UI_EQ_CLOSE) && run !== null && !run.stopping;
+            }),
+            Rx.withLatestFrom(state$),
+            Rx.switchMap(function(pair) {
+var kind;
+
+              kind = STARTS[pair[0].type];
+              return kind ? start(kind, pair[1]) : end(run, { error: "cancelled", text: "" });
+            })
+          );
+          recover$ = state$.pipe(
+            Rx.map(function(s) {
+              return sel.connected(s) && s.tune.loaded && s.tune.restore !== null && s.tune.run === null && run === null;
+            }),
+            Rx.distinctUntilChanged(),
+            Rx.switchMap(function(due) {
+              if (!due) return Rx.EMPTY;
+              return now(function(s) {
+var restore;
+
+                restore = s.tune.restore;
+                return eq.readEq(ports, s).pipe(Rx.mergeMap(function(r) {
+var testing, forget, ok;
+
+                  if (!r.ok) return Rx.EMPTY;
+                  testing = restore.tests.some(function(x) {
+                    return eqProfile.has(r.profile.values, x);
+                  });
+                  forget = Rx.of({ type: E.TUNE_RESTORE, restore: null });
+                  if (!testing) return Rx.concat(log("info", "the EQ was changed since the run that stopped; left as it is"), forget);
+                  ok = false;
+                  return Rx.concat(
+                    putBack(restore.values, function(x) {
+                      ok = x;
+                    }),
+                    then(function() {
+                      if (!ok) return Rx.EMPTY;
+                      ports.notify({ title: t("tune.failedTitle"), body: t("tune.restored") });
+                      return Rx.concat(log("info", "your EQ from before the run that stopped is back"), forget);
+                    })
+                  );
+                }));
+              });
+            })
+          );
+          return Rx.merge(commands$, recover$);
+        });
+      }
+      module.exports = { tuneEffect };
+    }
+  });
+
   // core/store.js
   require_store = __commonJS({
     "core/store.js"(exports, module) {
@@ -12241,7 +15079,11 @@ var Rx, reducer, selectors, MAX_START_FAILURES, defaultEffects;
         require_transport().transportEffect,
         require_cover2().coverEffect,
         require_keys().keysEffect,
-        require_media_service().mediaServiceEffect
+        require_media_service().mediaServiceEffect,
+        require_eq2().eqEffect,
+        require_tune2().tuneEffect,
+        require_tune_files().tuneFilesEffect,
+        require_profiles2().profilesEffect
       ];
       function keepSameViews(views$) {
         return Rx.defer(function() {
@@ -12404,7 +15246,8 @@ var Rx, timers2, Model, E, reducer, createStore, selectors, validate;
         Model,
         Rx,
         selectors,
-        validate
+        validate,
+        FREQS: require_curves().FREQS
       };
     }
   });

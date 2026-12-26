@@ -26,6 +26,7 @@ var curves = require("../tune/curves.js")
 var fit = require("../tune/fit.js")
 var plan = require("../tune/plan.js")
 var session = require("../tune/session.js")
+var errorText = require("../tune/view.js").errorText
 var eq = require("./eq.js")
 var files = require("./tune-files.js")
 var write = require("./writes.js").write
@@ -399,7 +400,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
         c.touched ? Rx.concat(progress({ phase: "restore" }), putBack(controls.onlyTuned(c.original), function (ok) { restored = ok })) : Rx.EMPTY,
         then(function () {
           run = null
-          if (c.kind === "calibrate" && failure.error !== "cancelled") ports.notify({ title: t("tune.failedTitle"), body: t("tune.error." + failure.error, [failure.text]) })
+          if (c.kind === "calibrate" && failure.error !== "cancelled") ports.notify({ title: t("tune.failedTitle"), body: errorText(failure) })
           return Rx.of({ type: E.TUNE_ENDED, failure: failure, restored: restored })
         }))
     }

@@ -1,0 +1,686 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+
+// KEF Now's EQ, in a window of its own: calibration, the speaker's EQ
+// controls and profiles on the left, what the room does on the right. One for
+// the whole shell (Service.qml makes it); it floats by hypr/windows.lua.
+//
+// It shows kef.eqView and sends events; the rules are the core's (core/eq,
+// core/tune). Its own state is only what no other surface needs: the tab, text
+// drafts, flashes.
+FloatingWindow {
+  id: root
+
+  property var kef: null
+  readonly property var view: kef ? kef.eqView : null
+  readonly property bool isOpen: !!view && view.open
+  readonly property var tune: isOpen ? view.tune : null
+  readonly property var run: tune ? tune.run : null
+  readonly property var chart: isOpen ? view.chart : null
+  readonly property var core: kef ? kef.core : null
+  readonly property var ev: kef ? kef.ev : ({})
+  readonly property var freqs: core ? core.FREQS : []
+
+  // Matched by hypr/windows.lua: keep the two the same.
+  title: "KEF Now – EQ"
+  implicitWidth: 1000
+  implicitHeight: 700
+  minimumSize: Qt.size(760, 480)
+  color: Commons.Color.background
+  visible: isOpen
+
+  readonly property color foreground: Commons.Color.foreground
+  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color urgent: Commons.Color.urgent
+  readonly property string fontFamily: Style.font.family
+  readonly property color selectedFill: Style.selectedFillFor(foreground, Commons.Color.accent)
+
+  onVisibleChanged: {
+    if (!visible && isOpen) requestClose()
+    if (visible) Qt.callLater(focus.take)
+  }
+  WindowFocus { id: focus; target: root; item: keys }
+
+  function dispatch(event) { if (kef) kef.dispatch(event) }
+  function send(type, payload) { dispatch(Object.assign({ type: type }, payload || {})) }
+  function requestClose() { send(ev.UI_EQ_CLOSE) }
+  function setEq(field, value) {
+    var v = {}
+    v[field] = value
+    send(ev.UI_EQ_SET, { values: v })
+  }
+  function patch(p) { send(ev.UI_SETTINGS_CHANGED, { patch: { calibration: p } }) }
+
+  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
+  // A view text: { key, args } (args may be texts too), { text }, or null.
+  function tr(x) {
+    if (!x) return ""
+    if (x.text !== undefined) return String(x.text)
+    var s = strings.t(x.key)
+    var args = x.args || []
+    for (var i = 0; i < args.length; i++) s = s.arg(args[i] !== null && typeof args[i] === "object" ? tr(args[i]) : args[i])
+    return s
+  }
+  function options(list) { return (list || []).map(function(o) { return { value: o.value, label: root.tr(o.label) } }) }
+  function named(list) { return (list || []).map(function(s) { return Object.assign({ name: root.tr(s.label) }, s) }) }
+
+  readonly property var tabs: ["calibrate", "controls", "profiles"]
+  property string tab: "calibrate"
+  property bool showEffects: false
+  // The profile that asks "Delete?", or is being renamed.
+  property string deleting: ""
+  property string renaming: ""
+
+  // The desktop's file dialog, when Qt's dialogs are installed.
+  Loader { id: picker; source: "FilePicker.qml" }
+  readonly property bool canBrowse: picker.status === Loader.Ready
+  function browse(title, use) {
+    picker.item.title = title
+    picker.item.picked = use
+    picker.item.open()
+  }
+
+  FocusScope {
+    anchors.fill: parent
+    focus: true
+
+    PanelKeyCatcher {
+      id: keys
+      anchors.fill: parent
+      blocked: calField.typing || targetField.typing || nameField.activeFocus || root.renaming !== ""
+        || micDropdown.popupOpen || outputDropdown.popupOpen || targetDropdown.popupOpen
+      // Not while it measures: a stray key must not end a run.
+      onCloseRequested: if (!root.run) root.requestClose()
+
+      Item {
+        anchors.fill: parent
+        anchors.margins: Style.space(18)
+
+        // ---------------- header
+
+        Item {
+          id: header
+          width: parent.width
+          height: Math.max(names.implicitHeight, tabBar.implicitHeight)
+          Column {
+            id: names
+            spacing: Style.space(2)
+            PlainLabel { text: strings.t("eq.title"); font.pixelSize: Style.font.subtitle; font.bold: true }
+            Caption { text: root.isOpen ? root.view.name : "" }
+          }
+        }
+
+        // ---------------- left
+
+        ButtonGroup {
+          id: tabBar
+          anchors.top: header.bottom
+          anchors.topMargin: Style.space(12)
+          width: left.width
+          options: root.tabs.map(function(k) { return strings.t("eq.tab." + k) })
+          value: strings.t("eq.tab." + root.tab)
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          focusable: false
+          onChanged: function(v) { root.tab = root.tabs[Math.max(0, options.indexOf(v))] }
+        }
+
+        ScrollView {
+          id: left
+          anchors.top: tabBar.bottom
+          anchors.topMargin: Style.space(14)
+          anchors.bottom: parent.bottom
+          width: Style.space(340)
+          clip: true
+          ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+          Column {
+            id: page
+            width: left.availableWidth
+            spacing: Style.space(12)
+
+            Caption {
+              visible: text !== ""
+              width: parent.width
+              text: root.isOpen ? root.tr(root.view.statusText) : ""
+              color: root.isOpen && root.view.problem ? root.urgent : root.dim
+            }
+
+            // ---------------- calibrate: a run
+
+            Column {
+              visible: root.tab === "calibrate" && !!root.run
+              width: parent.width
+              spacing: Style.space(10)
+              PlainLabel {
+                width: parent.width
+                text: root.run ? root.tr(root.run.title) : ""
+                font.pixelSize: Style.font.subtitle
+                font.bold: true
+                wrapMode: Text.Wrap
+              }
+              PlainLabel { width: parent.width; text: root.run ? root.tr(root.run.detail) : ""; visible: text !== ""; wrapMode: Text.Wrap }
+              Rectangle {
+                visible: !!root.run && root.run.fraction > 0
+                width: parent.width
+                height: Style.space(6)
+                radius: height / 2
+                color: root.selectedFill
+                Rectangle {
+                  width: parent.width * (root.run ? root.run.fraction : 0)
+                  height: parent.height
+                  radius: height / 2
+                  color: root.foreground
+                }
+              }
+              Caption {
+                width: parent.width
+                visible: text !== ""
+                text: root.run ? [root.tr(root.run.channel), root.tr(root.run.left)].filter(function(x) { return x !== "" }).join(" · ") : ""
+              }
+              Row {
+                spacing: Style.space(8)
+                PlainButton { text: strings.t("tune.cancel"); onClicked: root.send(root.ev.UI_TUNE_CANCEL) }
+                PlainButton { visible: !!root.run && root.run.canSkip; text: strings.t("tune.skip"); onClicked: root.send(root.ev.UI_TUNE_GO) }
+              }
+            }
+
+            // ---------------- calibrate: the result, the start and what it needs
+
+            Column {
+              visible: root.tab === "calibrate" && !root.run
+              width: parent.width
+              spacing: Style.space(12)
+
+              Caption {
+                visible: text !== ""
+                width: parent.width
+                text: root.tune ? root.tr(root.tune.failure) : ""
+                color: root.tune && root.tune.cancelled ? root.dim : root.urgent
+              }
+              PlainLabel { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: root.tune ? root.tr(root.tune.result) : "" }
+              Caption { visible: text !== ""; width: parent.width; text: root.tune ? root.tr(root.tune.warning) : ""; color: root.urgent }
+              PlainButton {
+                visible: !!root.tune && root.tune.canPutBack
+                text: strings.t("tune.putBack")
+                onClicked: root.send(root.ev.UI_TUNE_PUT_BACK)
+              }
+
+              Row {
+                spacing: Style.space(8)
+                PlainButton {
+                  text: strings.t("tune.start")
+                  enabled: !!root.tune && root.tune.canStart
+                  onClicked: root.send(root.ev.UI_TUNE_CALIBRATE)
+                }
+                PlainButton {
+                  text: strings.t("tune.measure")
+                  enabled: !!root.tune && root.tune.canStart
+                  onClicked: root.send(root.ev.UI_TUNE_MEASURE)
+                }
+              }
+              Caption { width: parent.width; text: strings.t("tune.startHint") }
+              Caption { width: parent.width; text: strings.t("tune.measureHint") }
+
+              PanelSeparator { width: parent.width; foreground: root.foreground }
+
+              FileField {
+                id: calField
+                label: strings.t("tune.calFile")
+                current: root.tune ? root.tune.cal.name : ""
+                hint: root.tune ? root.tr(root.tune.cal.hint) : ""
+                error: root.tune ? root.tr(root.tune.cal.error) : ""
+                onPicked: function(path) { root.send(root.ev.UI_TUNE_CAL_FILE, { path: path }) }
+              }
+
+              Dropdown {
+                id: micDropdown
+                width: parent.width
+                label: strings.t("tune.mic")
+                options: root.tune ? root.options(root.tune.mic.options) : []
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onChanged: function(v) { root.patch({ mic: String(v || "") }) }
+                onPopupOpenChanged: if (!popupOpen) keys.forceActiveFocus()
+                // Picking assigns `value`; keep it following the saved choice.
+                Binding { target: micDropdown; property: "value"; value: root.tune ? root.tune.mic.value : "" }
+              }
+              Dropdown {
+                id: outputDropdown
+                width: parent.width
+                label: strings.t("tune.output")
+                options: root.tune ? root.options(root.tune.output.options) : []
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onChanged: function(v) { root.patch({ output: String(v || "") }) }
+                onPopupOpenChanged: if (!popupOpen) keys.forceActiveFocus()
+                Binding { target: outputDropdown; property: "value"; value: root.tune ? root.tune.output.value : "" }
+              }
+              Caption { visible: text !== ""; width: parent.width; text: root.tune ? root.tr(root.tune.devicesError) : ""; color: root.urgent }
+              PlainButton {
+                text: root.tune && root.tune.looking ? strings.t("discovery.searchingShort") : strings.t("tune.refresh")
+                enabled: !!root.tune && !root.tune.looking
+                onClicked: root.send(root.ev.UI_TUNE_DEVICES)
+              }
+
+              Dropdown {
+                id: targetDropdown
+                width: parent.width
+                label: strings.t("tune.target")
+                options: root.tune ? root.options(root.tune.target.options) : []
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onChanged: function(v) { root.patch({ target: String(v || "harman") }) }
+                onPopupOpenChanged: if (!popupOpen) keys.forceActiveFocus()
+                Binding { target: targetDropdown; property: "value"; value: root.tune ? root.tune.target.value : "" }
+              }
+              FileField {
+                id: targetField
+                hint: strings.t("tune.targetFile")
+                error: root.tune ? root.tr(root.tune.target.error) : ""
+                onPicked: function(path) { root.send(root.ev.UI_TUNE_TARGET_FILE, { path: path }) }
+              }
+
+            }
+
+            // ---------------- controls
+
+            PlainLabel {
+              visible: root.tab !== "calibrate" && !!root.run
+              width: parent.width
+              wrapMode: Text.Wrap
+              text: root.run ? root.tr(root.run.title) : ""
+            }
+
+            Repeater {
+              model: root.tab === "controls" && root.isOpen ? root.view.groups : []
+              Column {
+                id: group
+                required property var modelData
+                width: page.width
+                spacing: Style.space(12)
+                PanelSectionHeader { text: strings.t("eq.group." + group.modelData.group); foreground: root.foreground; fontFamily: root.fontFamily }
+                Repeater {
+                  model: group.modelData.rows
+                  EqRow { required property var modelData; row: modelData; width: group.width }
+                }
+              }
+            }
+            PlainButton {
+              visible: root.tab === "controls" && root.isOpen && root.view.canReset
+              text: strings.t("eq.reset")
+              onClicked: root.send(root.ev.UI_EQ_RESET)
+            }
+            Caption { visible: root.tab === "controls" && root.isOpen && root.view.canReset; width: parent.width; text: strings.t("eq.resetHint") }
+
+            // ---------------- profiles
+
+            Column {
+              visible: root.tab === "profiles"
+              width: parent.width
+              spacing: Style.space(12)
+
+              Row {
+                width: parent.width
+                spacing: Style.space(8)
+                TextField {
+                  id: nameField
+                  width: parent.width - saveButton.width - parent.spacing
+                  placeholderText: strings.t("profile.name")
+                  foreground: root.foreground
+                  onAccepted: saveButton.save()
+                  Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
+                }
+                PlainButton {
+                  id: saveButton
+                  function save() {
+                    if (!enabled) return
+                    root.send(root.ev.UI_PROFILE_SAVE, { name: nameField.text })
+                    nameField.text = ""
+                    keys.forceActiveFocus()
+                  }
+                  text: strings.t("profile.save")
+                  enabled: nameField.text.trim() !== "" && root.isOpen && root.view.ready && !root.run
+                  onClicked: save()
+                }
+              }
+              Caption { visible: root.isOpen && root.view.profilesDamaged; width: parent.width; text: strings.t("profile.damaged"); color: root.urgent }
+              Caption { visible: root.isOpen && root.view.profiles.length === 0; width: parent.width; text: strings.t("profile.empty") }
+
+              Repeater {
+                model: root.isOpen ? root.view.profiles : []
+                Column {
+                  id: item
+                  required property var modelData
+                  width: page.width
+                  spacing: Style.space(6)
+                  PlainLabel {
+                    visible: root.renaming !== item.modelData.id
+                    width: parent.width
+                    text: item.modelData.name
+                    font.bold: item.modelData.active
+                    wrapMode: Text.Wrap
+                  }
+                  TextField {
+                    id: newName
+                    visible: root.renaming === item.modelData.id
+                    width: parent.width
+                    foreground: root.foreground
+                    onVisibleChanged: if (visible) { text = item.modelData.name; forceActiveFocus() }
+                    function done() { root.renaming = ""; keys.forceActiveFocus() }
+                    onAccepted: { root.send(root.ev.UI_PROFILE_RENAME, { id: item.modelData.id, name: text }); done() }
+                    Keys.onEscapePressed: done()
+                  }
+                  Caption {
+                    width: parent.width
+                    text: (item.modelData.active ? strings.t("profile.active") + " · " : "") + root.tr(item.modelData.detail)
+                  }
+                  Row {
+                    spacing: Style.space(8)
+                    PlainButton {
+                      text: strings.t("profile.apply")
+                      enabled: !item.modelData.active && root.view.ready === true && !root.run
+                      onClicked: root.send(root.ev.UI_PROFILE_APPLY, { id: item.modelData.id })
+                    }
+                    PlainButton { text: strings.t("profile.rename"); onClicked: root.renaming = item.modelData.id }
+                    PlainButton {
+                      readonly property bool sure: root.deleting === item.modelData.id
+                      text: strings.t(sure ? "profile.deleteSure" : "profile.delete")
+                      onClicked: {
+                        if (sure) root.send(root.ev.UI_PROFILE_DELETE, { id: item.modelData.id })
+                        root.deleting = sure ? "" : item.modelData.id
+                        if (!sure) deletingTimer.restart()
+                      }
+                    }
+                  }
+                  PanelSeparator { width: parent.width; foreground: root.foreground }
+                }
+              }
+              Timer { id: deletingTimer; interval: 4000; onTriggered: root.deleting = "" }
+            }
+          }
+        }
+
+        // ---------------- right: the room
+
+        Item {
+          id: right
+          anchors.left: left.right
+          anchors.leftMargin: Style.space(28)
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          // During a run this is the last measurement, not what plays now.
+          opacity: root.run ? 0.35 : 1
+
+          Item {
+            id: bar
+            width: parent.width
+            height: Math.max(modeBar.implicitHeight, copyButton.implicitHeight)
+            ButtonGroup {
+              id: modeBar
+              width: Math.min(Style.space(340), parent.width - copyButton.width - Style.space(12))
+              options: [strings.t("chart.room"), strings.t("chart.effects")]
+              value: options[root.showEffects ? 1 : 0]
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              focusable: false
+              onChanged: function(v) { root.showEffects = v === options[1] }
+            }
+            PlainButton {
+              id: copyButton
+              property bool copied: false
+              anchors.right: parent.right
+              visible: !!root.chart
+              text: strings.t(copied ? "chart.copied" : "chart.copy")
+              onClicked: { root.send(root.ev.UI_TUNE_COPY); copied = true; copiedTimer.restart() }
+              Timer { id: copiedTimer; interval: 2000; onTriggered: copyButton.copied = false }
+            }
+          }
+
+          Caption {
+            visible: root.showEffects ? (root.isOpen && root.view.effects.length === 0) : !root.chart
+            anchors.centerIn: parent
+            width: Math.min(parent.width, Style.space(360))
+            horizontalAlignment: Text.AlignHCenter
+            text: strings.t(root.showEffects ? "chart.effectsEmpty" : "chart.empty")
+          }
+
+          // The distance to the target, before and now.
+          Column {
+            id: figures
+            visible: !!root.chart && !root.showEffects
+            anchors.top: bar.bottom
+            anchors.topMargin: Style.space(16)
+            width: parent.width
+            spacing: Style.space(2)
+            Caption { text: strings.t("chart.error") }
+            Row {
+              spacing: Style.space(24)
+              Repeater {
+                model: root.chart ? [{ name: strings.t("chart.before"), v: root.chart.before }].concat(root.chart.now
+                  ? [{ name: strings.t(root.chart.now.measured ? "chart.measured" : "chart.predicted"), v: root.chart.now.rms }] : []) : []
+                Row {
+                  id: figure
+                  required property var modelData
+                  spacing: Style.space(8)
+                  PlainLabel { id: number; text: figure.modelData.v.toFixed(1) + " dB"; font.pixelSize: Style.font.subtitle * 1.4; font.bold: true }
+                  Caption { anchors.baseline: number.baseline; text: figure.modelData.name; wrapMode: Text.NoWrap }
+                }
+              }
+            }
+            Caption { width: parent.width; text: strings.t("chart.errorHint") }
+          }
+
+          FreqChart {
+            visible: !!root.chart && !root.showEffects
+            anchors.top: figures.bottom
+            anchors.topMargin: Style.space(14)
+            anchors.bottom: notes.top
+            anchors.bottomMargin: Style.space(10)
+            width: parent.width
+            freqs: root.freqs
+            series: root.chart ? root.named(root.chart.series) : []
+            target: root.chart ? ({ name: root.tr(root.chart.target.label), db: root.chart.target.db }) : null
+            scaleY: root.chart ? root.chart.y : ({ from: -10, to: 10, step: 5 })
+            fit: root.chart ? root.chart.fit : ({ from: 0, to: 239 })
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+          }
+
+          Column {
+            id: notes
+            visible: !!root.chart && !root.showEffects
+            anchors.bottom: parent.bottom
+            width: parent.width
+            spacing: Style.space(4)
+            Caption {
+              visible: !!root.chart && root.chart.fixedChanged
+              width: parent.width
+              text: strings.t("chart.fixedChanged")
+              color: root.urgent
+            }
+            Caption {
+              visible: !!root.chart && root.chart.dips.length > 0
+              width: parent.width
+              text: root.chart ? strings.t("chart.dips").arg(root.chart.dips.map(function(d) {
+                return strings.t("chart.dip").arg(d.hz + " Hz").arg(d.db)
+              }).join(", ")) : ""
+            }
+            Caption {
+              visible: !!root.chart && root.chart.miss !== null
+              width: parent.width
+              text: root.chart && root.chart.miss !== null ? strings.t("chart.miss").arg(root.chart.miss.toFixed(1)) : ""
+            }
+          }
+
+          // What each setting does: one small chart each, on the same scale.
+          Grid {
+            id: small
+            visible: root.showEffects
+            anchors.top: bar.bottom
+            anchors.topMargin: Style.space(16)
+            anchors.bottom: parent.bottom
+            width: parent.width
+            columns: 2
+            columnSpacing: Style.space(20)
+            rowSpacing: Style.space(16)
+            Repeater {
+              model: root.isOpen && root.showEffects ? root.view.effects : []
+              Item {
+                id: cell
+                required property var modelData
+                width: (small.width - small.columnSpacing) / 2
+                height: (small.height - small.rowSpacing) / 2
+                PlainLabel { id: cellTitle; text: root.tr(cell.modelData.label); font.bold: true }
+                FreqChart {
+                  anchors.top: cellTitle.bottom
+                  anchors.topMargin: Style.space(4)
+                  anchors.bottom: parent.bottom
+                  width: parent.width
+                  compact: true
+                  freqs: root.freqs
+                  series: root.named(cell.modelData.series)
+                  scaleY: cell.modelData.y
+                  fit: cell.modelData.fit
+                  foreground: root.foreground
+                  fontFamily: root.fontFamily
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // One EQ control: its name and value, a switch when it has one, and its
+  // slider or choices.
+  component EqRow: Column {
+    id: eqRow
+    property var row: ({})
+    spacing: Style.space(6)
+    opacity: root.view && root.view.ready ? 1 : 0.5
+
+    Item {
+      width: parent.width
+      implicitHeight: Math.max(rowName.implicitHeight, rowSwitch.visible ? rowSwitch.implicitHeight : 0, rowValue.implicitHeight)
+      PlainLabel { id: rowName; anchors.verticalCenter: parent.verticalCenter; text: strings.t("eq." + eqRow.row.id) }
+      PlainLabel {
+        id: rowValue
+        visible: eqRow.row.kind === "level" && eqRow.row.on
+        anchors.right: rowSwitch.visible ? rowSwitch.left : parent.right
+        anchors.rightMargin: rowSwitch.visible ? Style.space(10) : 0
+        anchors.verticalCenter: parent.verticalCenter
+        text: eqRow.row.text || ""
+      }
+      ToggleSwitch {
+        id: rowSwitch
+        visible: eqRow.row.kind === "switch" || eqRow.row.onField !== ""
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        checked: eqRow.row.kind === "switch" ? eqRow.row.value === true : eqRow.row.on === true
+        foreground: root.foreground
+        onToggled: root.setEq(eqRow.row.kind === "switch" ? eqRow.row.field : eqRow.row.onField, !checked)
+      }
+    }
+    LimitSlider {
+      visible: eqRow.row.kind === "level" && eqRow.row.on
+      width: parent.width
+      minimum: eqRow.row.from !== undefined ? eqRow.row.from : 0
+      maximum: eqRow.row.to !== undefined ? eqRow.row.to : 1
+      step: eqRow.row.step || 1
+      value: eqRow.row.kind === "level" ? eqRow.row.value : 0
+      trackColor: root.selectedFill
+      function send(v) { root.setEq(eqRow.row.field, minimum + Math.round((v - minimum) / step) * step) }
+      onMoved: function(v) { send(v) }
+    }
+    ButtonGroup {
+      visible: eqRow.row.kind === "choice"
+      width: parent.width
+      readonly property var choices: eqRow.row.options || []
+      options: choices.map(function(o) { return root.tr(o.label) })
+      value: {
+        var hit = choices.filter(function(o) { return o.value === eqRow.row.value })[0]
+        return hit ? root.tr(hit.label) : ""
+      }
+      foreground: root.foreground
+      fontFamily: root.fontFamily
+      focusable: false
+      onChanged: function(v) {
+        var i = options.indexOf(v)
+        if (i >= 0) root.setEq(eqRow.row.field, choices[i].value)
+      }
+    }
+  }
+
+  // A file: the one in use, a dialog, and a field for a typed or pasted path.
+  component FileField: Column {
+    id: fileField
+    property string label: ""
+    property string current: ""
+    property string hint: ""
+    property string error: ""
+    readonly property alias typing: pathField.activeFocus
+    signal picked(string path)
+    function use() {
+      var p = pathField.text.trim().replace(/^file:\/\//, "").replace(/^~(?=\/)/, Quickshell.env("HOME"))
+      if (p === "") return
+      picked(p)
+      pathField.text = ""
+      keys.forceActiveFocus()
+    }
+    width: parent ? parent.width : 0
+    spacing: Style.space(6)
+
+    PlainLabel { visible: fileField.label !== ""; width: parent.width; text: fileField.label }
+    PlainLabel { visible: fileField.current !== ""; width: parent.width; text: fileField.current; font.bold: true; elide: Text.ElideMiddle }
+    Caption { visible: text !== ""; width: parent.width; text: fileField.hint }
+    Row {
+      width: parent.width
+      spacing: Style.space(8)
+      TextField {
+        id: pathField
+        width: parent.width - (browseButton.visible ? browseButton.width + parent.spacing : 0) - useButton.width - parent.spacing
+        placeholderText: strings.t("tune.calPlaceholder")
+        foreground: root.foreground
+        onAccepted: fileField.use()
+        Keys.onEscapePressed: { text = ""; keys.forceActiveFocus() }
+      }
+      PlainButton {
+        id: useButton
+        text: strings.t("tune.use")
+        enabled: pathField.text.trim() !== ""
+        onClicked: fileField.use()
+      }
+      PlainButton {
+        id: browseButton
+        visible: root.canBrowse
+        text: strings.t("tune.browse")
+        onClicked: root.browse(fileField.label !== "" ? fileField.label : strings.t("tune.target"), function(path) { fileField.picked(path) })
+      }
+    }
+    Caption { visible: text !== ""; width: parent.width; text: fileField.error; color: root.urgent }
+  }
+
+  component PlainButton: Button {
+    foreground: root.foreground
+    bordered: true
+  }
+  component PlainLabel: Text {
+    textFormat: Text.PlainText
+    color: root.foreground
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.body
+  }
+  component Caption: PlainLabel {
+    color: root.dim
+    font.pixelSize: Style.font.caption
+    wrapMode: Text.Wrap
+  }
+}
