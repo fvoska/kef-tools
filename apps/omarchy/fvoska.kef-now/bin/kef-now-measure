@@ -157,8 +157,9 @@ def read_calibration(path):
         "count": len(points),
         "from": points[0][0],
         "to": points[-1][0],
-        # miniDSP's file for a mic that points at the ceiling.
-        "up": bool(re.search(r"90\s*_?deg", name, re.I)),
+        # miniDSP's file for a mic that points at the ceiling says so in its
+        # name and, since the name can change, in its second line.
+        "up": bool(re.search(r"90[\s_-]*deg", name + " " + head, re.I)),
         "points": points,
     }
 

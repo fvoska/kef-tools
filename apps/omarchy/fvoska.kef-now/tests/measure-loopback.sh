@@ -55,6 +55,7 @@ left=$(m sweep "${io[@]}" --channel left --level -30 --label left)
 expect "the left channel comes back flat" 'r["ok"] and max(abs(x) for x in r["db"][10:235]) < 0.2' "$left"
 expect "at the level asked for" 'abs(r["peakDb"] + 30) < 0.5' "$left"
 expect "the kept recording gives the same" 'r["ok"] and max(abs(x) for x in r["db"][10:235]) < 0.2' "$(m analyze "$tmp"/state/kef-now/sweeps/*left.wav)"
+expect "the owner's 90 degree file is taken off (it says -5.4 dB at 19.7 kHz)" 'r["ok"] and abs(r["db"][238] - 5.35) < 0.4 and abs(r["db"][136]) < 0.3' "$(m sweep "${io[@]}" --level -30 --cal "$plugin/tests/fixtures/umik-1/7154737_90deg.txt")"
 expect "the right channel is not wired: nothing heard" 'r.get("error") in ("silent", "notHeard")' "$(m sweep "${io[@]}" --channel right --level -30)"
 expect "never louder than the limit" 'abs(r["peakDb"] + 12) < 0.5' "$(m sweep "${io[@]}" --level 0 --label loud)"
 expect "an output that is gone is not replaced by another" 'r.get("error") == "noDevice"' "$(m sweep --source alsa_input.usb-miniDSP_Umik-1 --sink nope)"

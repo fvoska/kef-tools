@@ -35,6 +35,17 @@ test("the score ignores the level and does not let a deep dip count for more tha
   near(curves.score(dip(30), flat, at, 6).rms, curves.score(dip(8), flat, at, 6).rms, 0.02)
 })
 
+test("the score does not depend on the level, also with a dip in it", () => {
+  const at = curves.span([35, 16000])
+  const c = curves.FREQS.map((f, k) => 3 * Math.sin(k / 9) - (f > 60 && f < 75 ? 25 : 0))
+  const near0 = curves.score(c, flat, at, 6)
+  for (const by of [-90, -58, 40]) {
+    const far = curves.score(c.map((v) => v + by), flat, at, 6)
+    near(far.rms, near0.rms, 0.002)
+    near(far.offset + by, near0.offset, 0.02)
+  }
+})
+
 test("dips deeper than the cap are listed, the deepest first", () => {
   const c = curves.FREQS.map((f) => (Math.abs(Math.log2(f / 70)) < 0.15 ? -20 : Math.abs(Math.log2(f / 300)) < 0.15 ? -11 : 0))
   const d = curves.dips(c, flat, curves.span([35, 16000]), 6, 3)

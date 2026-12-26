@@ -22,6 +22,7 @@ _spec = importlib.util.spec_from_loader("kef_now_measure", _loader)
 measure = importlib.util.module_from_spec(_spec)
 _loader.exec_module(measure)
 
+UMIK = os.path.join(HERE, "fixtures", "umik-1")
 A = measure.load_assumptions(os.devnull)[0]
 RATE = A["sampleRate"]
 
@@ -141,6 +142,36 @@ class Files(unittest.TestCase):
         self.assertTrue(os.path.exists(r["path"]))
         # Again, from the copy itself.
         self.assertTrue(self.run_command("cal", r["path"], "--keep-in", keep)["ok"])
+
+    def test_the_owners_umik_1_files(self):
+        """miniDSP's real files for one UMIK-1: straight ahead, and pointing up."""
+        ahead = self.run_command("cal", UMIK + "/7154737.txt", "--keep-in", self.dir.name)
+        up = self.run_command("cal", UMIK + "/7154737_90deg.txt", "--keep-in", self.dir.name)
+        for r, name, is_up in ((ahead, "7154737.txt", False), (up, "7154737_90deg.txt", True)):
+            self.assertEqual((r["ok"], r["name"], r["serial"], r["sensitivity"], r["count"], r["up"]),
+                             (True, name, "7154737", -0.544, 615, is_up))
+            self.assertEqual((r["from"], r["to"]), (10.054, 20016.816))
+            with open(os.path.join(UMIK, name), "rb") as a, open(r["path"], "rb") as b:
+                self.assertEqual(a.read(), b.read())
+        # Renamed, the 90 degree file still says what it is.
+        path = self.write("umik.txt", open(UMIK + "/7154737_90deg.txt", newline="").read())
+        self.assertTrue(self.run_command("cal", path)["up"])
+
+    def test_the_owners_files_correct_the_treble_the_right_way(self):
+        """The mic turned to the ceiling hears less treble; its file gives it back."""
+        sweep = measure.make_sweep(A, -20)
+        ahead = measure.read_calibration(UMIK + "/7154737.txt")
+        up = measure.read_calibration(UMIK + "/7154737_90deg.txt")
+        for cal in (ahead, up):
+            # What a mic with this very response records of the room.
+            size = 1 << 20
+            y = room(sweep)
+            grid = np.interp(np.log(np.maximum(np.fft.rfftfreq(size, 1 / RATE), 1)), [math.log(p[0]) for p in cal["points"]], [p[1] for p in cal["points"]])
+            heard = np.fft.irfft(np.fft.rfft(y, size) * 10 ** (grid / 20), size)[: len(y)]
+            self.assertLess(error(measure.analyze(heard, sweep, A, cal)), 0.15, cal["name"])
+        # With the wrong file of the two, the top is off by what they differ in.
+        self.assertGreater(error(measure.analyze(heard, sweep, A, ahead)), 3)
+        self.assertGreater(measure.on_grid(ahead["points"])[-1] - measure.on_grid(up["points"])[-1], 5)
 
     def test_other_layouts(self):
         path = self.write("rew.txt", "* Measurement\r\n* Freq(Hz) SPL(dB) Phase\r\n20.0 70.5 12.1\r\n40.0, 71.0, 3\r\n")

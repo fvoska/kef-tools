@@ -1,11 +1,12 @@
 // Saves eq-profiles.json after each change, makes a profile of the EQ as it
-// is, and applies one. A damaged file is never overwritten by a change made
-// before the user saw it: it is kept as a copy (Service.qml's saveProfiles).
+// is, and applies one, or the user's own EQ from before a calibration. A
+// damaged file is copied when it is read, before anything overwrites it.
 var Rx = require("rxjs")
 var E = require("../events.js").E
 var eqSlice = require("../slices/eq.js")
 var profilesSlice = require("../slices/profiles.js")
 var session = require("../tune/session.js")
+var onlyTuned = require("../eq/controls.js").onlyTuned
 
 var SAVE_TIMEOUT_MS = 5000
 
@@ -45,7 +46,18 @@ function profilesEffect(event$, state$, ports, scheduler) {
     var p = pair[1].profiles.list.filter(function (x) { return x.id === pair[0].id })[0]
     return p ? Rx.of({ type: E.UI_EQ_SET, values: p.values }) : Rx.EMPTY
   }))
-  return Rx.merge(save$, add$, apply$)
+  var putBack$ = on(E.UI_TUNE_PUT_BACK).pipe(Rx.mergeMap(function (pair) {
+    var m = pair[1].tune.session
+    return m ? Rx.of({ type: E.UI_EQ_SET, values: onlyTuned(m.original) }) : Rx.EMPTY
+  }))
+  var keep$ = on(E.PROFILES_READ).pipe(
+    Rx.filter(function (pair) { return pair[1].profiles.damaged }),
+    Rx.mergeMap(function () {
+      var file = ports.paths.config + "/eq-profiles"
+      return ports.run(["cp", "--", file + ".json", file + ".damaged.json"], {})
+    }),
+    Rx.map(function () { return { type: E.LOG_LINE, level: "error", text: "eq-profiles.json is damaged; kept as eq-profiles.damaged.json" } }))
+  return Rx.merge(save$, add$, apply$, putBack$, keep$)
 }
 
 module.exports = { profilesEffect: profilesEffect, make: make }

@@ -2,6 +2,9 @@
 // speaker's settings are shelves and bells of plausible size, not KEF's.
 const curves = require("../../core/tune/curves.js")
 
+// A real recording is far below full scale.
+const LEVEL = -58
+
 const octaves = (f, c) => Math.log2(f / c)
 const bell = (f, c, width, db) => db * Math.exp(-Math.pow(octaves(f, c) / width, 2))
 const above = (f, c) => 1 / (1 + Math.pow(c / f, 2))
@@ -18,7 +21,7 @@ function room(options) {
   const modes = [0, 1, 2, 3, 4].map(() => ({ hz: 40 * Math.pow(2, random() * 3), db: random() * 14 - 6, width: 0.1 + random() * 0.2 }))
   const boundary = { low: 3 + random() * 4, desk: 2 + random() * 4, top: random() * 4 - 3 }
   const plain = (f, channel) => modes.reduce((s, m) => s + bell(f, m.hz * (channel === "right" ? 1.03 : 1), m.width, m.db), 0)
-    + boundary.low * below(f, 200) + bell(f, 170, 0.8, boundary.desk) + boundary.top * above(f, 5000) - 24 * below(f, 30)
+    + boundary.low * below(f, 200) + bell(f, 170, 0.8, boundary.desk) + boundary.top * above(f, 5000) - 24 * below(f, 30) + LEVEL
   const real = (level) => level * (1 + o.uneven * Math.sin(Math.PI * level / -5))
   // The response in dB for EQ values as the speaker has them.
   return (eq, channel) => curves.FREQS.map((f) => {

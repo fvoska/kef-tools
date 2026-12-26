@@ -98,6 +98,8 @@ var E = {
   UI_TUNE_MEASURE: "ui/tuneMeasure",          // sweep the EQ as it is now
   UI_TUNE_GO: "ui/tuneGo",                    // skip the countdown
   UI_TUNE_CANCEL: "ui/tuneCancel",
+  UI_TUNE_PUT_BACK: "ui/tunePutBack",         // the calibrated settings go back to the user's own from before
+  UI_TUNE_COPY: "ui/tuneCopy",                // the chart as text, to the clipboard
   TUNE_STARTED: "tune/started",               // { kind } — calibrate | measure
   TUNE_RESTORE: "tune/restore",               // { restore } — the user's EQ to put back, { values, tests }; null: nothing to put back
   TUNE_PROGRESS: "tune/progress",             // { run } — fields to change in tune.run

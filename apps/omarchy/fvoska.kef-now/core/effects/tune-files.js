@@ -4,6 +4,8 @@
 var Rx = require("rxjs")
 var E = require("../events.js").E
 var tuneSlice = require("../slices/tune.js")
+var eqSlice = require("../slices/eq.js")
+var chartText = require("../tune/view.js").chartText
 
 var ANSWER_MS = 20000
 var SAVE_TIMEOUT_MS = 5000
@@ -69,7 +71,12 @@ function tuneFilesEffect(event$, state$, ports, scheduler) {
           return ok ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "error", text: "the calibration could not be saved" })
         }))
     }))
-  return Rx.merge(opened$, devices$, cal$, target$, save$)
+  var copy$ = on(E.UI_TUNE_COPY).pipe(
+    Rx.mergeMap(function (pair) { return ports.run(["wl-copy"], { stdin: chartText(pair[1], eqSlice.shown(pair[1].eq)) }).pipe(Rx.take(1)) }),
+    Rx.mergeMap(function (r) {
+      return r.code === 0 ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "warn", text: "wl-copy failed (exit " + r.code + ")" })
+    }))
+  return Rx.merge(opened$, devices$, cal$, target$, save$, copy$)
 }
 
 module.exports = { tuneFilesEffect: tuneFilesEffect, helper: helper, devices: devices }

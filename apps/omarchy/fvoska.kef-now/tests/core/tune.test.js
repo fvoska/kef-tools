@@ -7,6 +7,7 @@ const { E } = require("../../core/events.js")
 const { createStore, defaultEffects } = require("../../core/store.js")
 const { logEffect } = require("../../core/effects/log.js")
 const curves = require("../../core/tune/curves.js")
+const sel = require("../../core/selectors.js")
 const { fakePorts } = require("../helpers/ports.js")
 const { fakeSpeaker } = require("../helpers/fake-speaker.js")
 const { clock } = require("../helpers/virtual-time.js")
@@ -384,4 +385,28 @@ test("profiles: save, apply, rename, delete", () => {
   t.send(E.UI_PROFILE_DELETE, { id: p.id })
   t.wait(50)
   assert.deepEqual(JSON.parse(t.saved.profiles).profiles, [])
+})
+
+test("the owner's UMIK-1 files, through the real helper: picked, kept, and used", () => {
+  const os = require("node:os")
+  const fs = require("node:fs")
+  const path = require("node:path")
+  const { execFileSync } = require("node:child_process")
+  const keep = fs.mkdtempSync(path.join(os.tmpdir(), "kef-now-"))
+  const helper = path.resolve(__dirname, "../../bin/kef-now-measure")
+  const fixture = (name) => path.resolve(__dirname, "../fixtures/umik-1", name)
+  const t = setup({ file: (argv) => {
+    assert.equal(argv[5], "/cfg/kef-now/mic")
+    const args = argv.slice(3).map((a) => (a === "/cfg/kef-now/mic" ? keep : a))
+    return JSON.parse(execFileSync("python3", ["-I", helper, ...args], { encoding: "utf8" }))
+  } })
+  for (const [name, hint] of [["7154737.txt", "tune.pointAt"], ["7154737_90deg.txt", "tune.pointUp"]]) {
+    t.send(E.UI_TUNE_CAL_FILE, { path: fixture(name) })
+    t.wait(100)
+    const v = sel.views(t.state(), {}).eq.tune.cal
+    assert.deepEqual([v.name, v.hint.key, v.error], [name, hint, null])
+    assert.equal(t.state().settings.calibration.file, path.join(fs.realpathSync(keep), name))
+    assert.deepEqual(fs.readFileSync(path.join(keep, name)), fs.readFileSync(fixture(name)))
+  }
+  fs.rmSync(keep, { recursive: true })
 })

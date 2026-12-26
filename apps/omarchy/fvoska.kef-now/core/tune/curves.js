@@ -66,13 +66,17 @@ function span(range) {
 // target by more than cap counts as cap.
 function score(c, target, at, cap) {
   var n = at.to - at.from + 1
-  var offset = 0
-  var sum
+  var sum = 0
   var k
-  for (var pass = 0; pass < 4; pass++) {
+  // The plain mean first: a recording lies tens of dB below the target, and
+  // with the cap each pass moves by no more than that.
+  for (k = at.from; k <= at.to; k++) sum += c[k] - target[k]
+  var offset = -sum / n
+  for (var pass = 0; pass < 50; pass++) {
     sum = 0
     for (k = at.from; k <= at.to; k++) sum += Math.max(c[k] + offset - target[k], -cap)
     offset -= sum / n
+    if (Math.abs(sum / n) < 0.002) break
   }
   sum = 0
   for (k = at.from; k <= at.to; k++) {

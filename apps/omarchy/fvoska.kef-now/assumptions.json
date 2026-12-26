@@ -82,7 +82,7 @@
   "calibrationSign": {
     "value": -1,
     "what": "-1 subtracts the calibration file from the recording, 1 adds it.",
-    "unsure": "miniDSP's files list what the mic hears too loud or too quiet, as REW reads them.",
+    "unsure": "Nearly sure. miniDSP's 90° file for UMIK-1 7154737 says -5.5 dB at 20 kHz and its 0° file +0.7 dB; a mic turned away does hear less treble, so the file is what the mic hears.",
     "tell": "Compare one sweep with REW using the same file: above 5 kHz the curves should match."
   },
   "sweepInput": {
