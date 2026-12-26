@@ -9,6 +9,7 @@ Everything the EQ window does:
                                        speakers-above 95 · sub-polarity inverted
                                        sub-preset kc62 · balance 0
   kef-now eq undo                    back to the EQ from before the changes
+  kef-now eq-all [on | off | now]    the same EQ on all inputs; now: copy it at once
   kef-now eq window | close          the EQ window
   kef-now calibrate [--no-wait]      calibrate the room; Ctrl+C stops it
   kef-now calibrate stop | now       stop it · skip the countdown
@@ -19,8 +20,10 @@ Everything the EQ window does:
   kef-now sweeps [NUMBER]            every swept EQ, the nearest first
   kef-now curves                     all curves as text, for a spreadsheet
   kef-now old-eq                     put back the EQ from before calibration
-  kef-now profile                    the profiles
+  kef-now profile                    the profiles: KEF Connect's on the speaker, * is on,
+                                     and those saved in KEF Now
   kef-now profile save | apply | delete NAME
+  kef-now profile copy NAME          keep one of the speaker's in KEF Now
   kef-now profile rename NAME NEW
 
 What calibration uses:

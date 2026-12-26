@@ -21,6 +21,9 @@ function initial() {
     // sub: the subwoofer is calibrated too, when there is one; volume: the
     // speaker's while it is measured (-1: as it is, turned up when too quiet).
     calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
+    // What is set here goes to all of the speaker's inputs, which each have an
+    // EQ of their own.
+    sameEq: true,
     savedText: ""
   }
 }
@@ -44,7 +47,8 @@ var rules = {
   host: host, volumeStep: step, limitMin: limit, limitMax: limit, cliamp: onUnlessFalse, barCover: onUnlessFalse,
   mass: { url: massUrl, player: id200 },
   roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 },
-  calibration: { mic: name300, output: name300, file: path, target: target, sub: onUnlessFalse, volume: limit }
+  calibration: { mic: name300, output: name300, file: path, target: target, sub: onUnlessFalse, volume: limit },
+  sameEq: onUnlessFalse
 }
 
 function isObject(v) { return !!v && typeof v === "object" && !Array.isArray(v) }
@@ -75,7 +79,7 @@ function parse(text) {
   if (!isObject(s)) s = {}
   var fields = {
     host: s.host, volumeStep: s.volumeStep, limitMin: s.limitMin, limitMax: s.limitMax,
-    cliamp: s.cliamp, barCover: s.barCover, mass: s.musicAssistant, roon: s.roon, calibration: s.calibration
+    cliamp: s.cliamp, barCover: s.barCover, mass: s.musicAssistant, roon: s.roon, calibration: s.calibration, sameEq: s.sameEq
   }
   // Every key is present, so a missing field gets its rule's value for
   // undefined (-1 for a limit, the default step), else the default.
@@ -93,7 +97,8 @@ function toFileText(st) {
     musicAssistant: { url: st.mass.url, player: st.mass.player },
     roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone },
     calibration: { mic: st.calibration.mic, output: st.calibration.output, file: st.calibration.file, target: st.calibration.target,
-      sub: st.calibration.sub, volume: st.calibration.volume }
+      sub: st.calibration.sub, volume: st.calibration.volume },
+    sameEq: st.sameEq
   }
   return JSON.stringify(file, null, 2) + "\n"
 }

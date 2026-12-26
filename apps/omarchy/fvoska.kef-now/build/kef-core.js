@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_tune, require_profiles, require_ui, require_reducer, require_typical, require_fit, require_plan, require_session, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_sub, require_tune_files, require_profiles2, require_tune2, require_store, require_cli, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_tune, require_profiles, require_ui, require_reducer, require_typical, require_fit, require_plan, require_session, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_profiles2, require_eq_inputs, require_sub, require_tune_files, require_tune2, require_store, require_cli, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -49,9 +49,9 @@ var name;
   ));
   __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // apps/omarchy/fvoska.kef-now/core/timers.js
+  // core/timers.js
   require_timers = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/timers.js"(exports, module) {
+    "core/timers.js"(exports, module) {
 var host;
 
       init_timers_inject();
@@ -86,10 +86,10 @@ var args;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/tools/timers-inject.mjs
+  // tools/timers-inject.mjs
   ;
   init_timers_inject = __esm({
-    "apps/omarchy/fvoska.kef-now/tools/timers-inject.mjs"() {
+    "tools/timers-inject.mjs"() {
       import_timers = __toESM(require_timers(), 1);
       setTimeout = import_timers.default.setTimeout;
       setInterval = import_timers.default.setInterval;
@@ -98,7 +98,7 @@ var args;
     }
   });
 
-  // apps/omarchy/node_modules/tslib/tslib.es6.mjs
+  // ../node_modules/tslib/tslib.es6.mjs
   function __extends(d, b) {
     if (typeof b !== "function" && b !== null)
       throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
@@ -318,7 +318,7 @@ var m, i;
   }
   ;
   init_tslib_es6 = __esm({
-    "apps/omarchy/node_modules/tslib/tslib.es6.mjs"() {
+    "../node_modules/tslib/tslib.es6.mjs"() {
       init_timers_inject();
       extendStatics = function(d, b) {
         extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
@@ -333,17 +333,17 @@ var p;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isFunction.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isFunction.js
   function isFunction(value) {
     return typeof value === "function";
   }
   init_isFunction = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isFunction.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isFunction.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/createErrorClass.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/createErrorClass.js
   function createErrorClass(createImpl) {
 var _super, ctorFunc;
 
@@ -357,15 +357,15 @@ var _super, ctorFunc;
     return ctorFunc;
   }
   init_createErrorClass = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/createErrorClass.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/createErrorClass.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/UnsubscriptionError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/UnsubscriptionError.js
   ;
   init_UnsubscriptionError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/UnsubscriptionError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/UnsubscriptionError.js"() {
       init_timers_inject();
       init_createErrorClass();
       UnsubscriptionError = createErrorClass(function(_super) {
@@ -381,7 +381,7 @@ var _super, ctorFunc;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/arrRemove.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/arrRemove.js
   function arrRemove(arr, item) {
 var index;
 
@@ -391,12 +391,12 @@ var index;
     }
   }
   init_arrRemove = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/arrRemove.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/arrRemove.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/Subscription.js
+  // ../node_modules/rxjs/dist/esm5/internal/Subscription.js
   function isSubscription(value) {
     return value instanceof Subscription || value && "closed" in value && isFunction(value.remove) && isFunction(value.add) && isFunction(value.unsubscribe);
   }
@@ -409,7 +409,7 @@ var index;
   }
   ;
   init_Subscription = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/Subscription.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/Subscription.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_isFunction();
@@ -553,10 +553,10 @@ var empty2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/config.js
+  // ../node_modules/rxjs/dist/esm5/internal/config.js
   ;
   init_config = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/config.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/config.js"() {
       init_timers_inject();
       config = {
         onUnhandledError: null,
@@ -568,10 +568,10 @@ var empty2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/timeoutProvider.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/timeoutProvider.js
   ;
   init_timeoutProvider = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/timeoutProvider.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/timeoutProvider.js"() {
       init_timers_inject();
       init_tslib_es6();
       timeoutProvider = {
@@ -599,7 +599,7 @@ var delegate;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/reportUnhandledError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/reportUnhandledError.js
   function reportUnhandledError(err) {
     timeoutProvider.setTimeout(function() {
 var onUnhandledError;
@@ -613,23 +613,23 @@ var onUnhandledError;
     });
   }
   init_reportUnhandledError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/reportUnhandledError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/reportUnhandledError.js"() {
       init_timers_inject();
       init_config();
       init_timeoutProvider();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/noop.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/noop.js
   function noop() {
   }
   init_noop = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/noop.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/noop.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/NotificationFactories.js
+  // ../node_modules/rxjs/dist/esm5/internal/NotificationFactories.js
   function errorNotification(error) {
     return createNotification("E", void 0, error);
   }
@@ -645,7 +645,7 @@ var onUnhandledError;
   }
   ;
   init_NotificationFactories = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/NotificationFactories.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/NotificationFactories.js"() {
       init_timers_inject();
       COMPLETE_NOTIFICATION = (function() {
         return createNotification("C", void 0, void 0);
@@ -653,7 +653,7 @@ var onUnhandledError;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/errorContext.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/errorContext.js
   function errorContext(cb) {
 var isRoot, _a, errorThrown, error;
 
@@ -682,14 +682,14 @@ var isRoot, _a, errorThrown, error;
   }
   ;
   init_errorContext = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/errorContext.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/errorContext.js"() {
       init_timers_inject();
       init_config();
       context = null;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/Subscriber.js
+  // ../node_modules/rxjs/dist/esm5/internal/Subscriber.js
   function bind(fn, thisArg) {
     return _bind.call(fn, thisArg);
   }
@@ -713,7 +713,7 @@ var onStoppedNotification;
   }
   ;
   init_Subscriber = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/Subscriber.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/Subscriber.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_isFunction();
@@ -881,10 +881,10 @@ var _this, partialObserver, context_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/symbol/observable.js
+  // ../node_modules/rxjs/dist/esm5/internal/symbol/observable.js
   ;
   init_observable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/symbol/observable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/symbol/observable.js"() {
       init_timers_inject();
       observable = (function() {
         return typeof Symbol === "function" && Symbol.observable || "@@observable";
@@ -892,17 +892,17 @@ var _this, partialObserver, context_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/identity.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/identity.js
   function identity(x) {
     return x;
   }
   init_identity = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/identity.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/identity.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/pipe.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/pipe.js
   function pipe() {
 var fns, _i;
 
@@ -926,13 +926,13 @@ var fns, _i;
     };
   }
   init_pipe = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/pipe.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/pipe.js"() {
       init_timers_inject();
       init_identity();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/Observable.js
+  // ../node_modules/rxjs/dist/esm5/internal/Observable.js
   function getPromiseCtor(promiseCtor) {
 var _a;
 
@@ -947,7 +947,7 @@ var _a;
   }
   ;
   init_Observable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/Observable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/Observable.js"() {
       init_timers_inject();
       init_Subscriber();
       init_Subscription();
@@ -1057,7 +1057,7 @@ var value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/lift.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/lift.js
   function hasLift(source) {
     return isFunction(source === null || source === void 0 ? void 0 : source.lift);
   }
@@ -1076,19 +1076,19 @@ var value;
     };
   }
   init_lift = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/lift.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/lift.js"() {
       init_timers_inject();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/OperatorSubscriber.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/OperatorSubscriber.js
   function createOperatorSubscriber(destination, onNext, onComplete, onError, onFinalize) {
     return new OperatorSubscriber(destination, onNext, onComplete, onError, onFinalize);
   }
   ;
   init_OperatorSubscriber = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/OperatorSubscriber.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/OperatorSubscriber.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subscriber();
@@ -1142,7 +1142,7 @@ var _a, closed_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/refCount.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/refCount.js
   function refCount() {
     return operate(function(source, subscriber) {
 var connection, refCounter;
@@ -1171,17 +1171,17 @@ var sharedConnection, conn;
     });
   }
   init_refCount = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/refCount.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/refCount.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/ConnectableObservable.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/ConnectableObservable.js
   ;
   init_ConnectableObservable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/ConnectableObservable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/ConnectableObservable.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Observable();
@@ -1257,10 +1257,10 @@ var _this, connection, subject_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/performanceTimestampProvider.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/performanceTimestampProvider.js
   ;
   init_performanceTimestampProvider = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/performanceTimestampProvider.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/performanceTimestampProvider.js"() {
       init_timers_inject();
       performanceTimestampProvider = {
         now: function() {
@@ -1271,10 +1271,10 @@ var _this, connection, subject_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/animationFrameProvider.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/animationFrameProvider.js
   ;
   init_animationFrameProvider = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/animationFrameProvider.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/animationFrameProvider.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subscription();
@@ -1322,7 +1322,7 @@ var args, _i, delegate;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/dom/animationFrames.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/dom/animationFrames.js
   function animationFrames(timestampProvider) {
     return timestampProvider ? animationFramesFactory(timestampProvider) : DEFAULT_ANIMATION_FRAMES;
   }
@@ -1358,7 +1358,7 @@ var now;
   }
   ;
   init_animationFrames = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/dom/animationFrames.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/dom/animationFrames.js"() {
       init_timers_inject();
       init_Observable();
       init_performanceTimestampProvider();
@@ -1367,10 +1367,10 @@ var now;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/ObjectUnsubscribedError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/ObjectUnsubscribedError.js
   ;
   init_ObjectUnsubscribedError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/ObjectUnsubscribedError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/ObjectUnsubscribedError.js"() {
       init_timers_inject();
       init_createErrorClass();
       ObjectUnsubscribedError = createErrorClass(function(_super) {
@@ -1383,10 +1383,10 @@ var now;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/Subject.js
+  // ../node_modules/rxjs/dist/esm5/internal/Subject.js
   ;
   init_Subject = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/Subject.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/Subject.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Observable();
@@ -1584,10 +1584,10 @@ var _a, _b;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/BehaviorSubject.js
+  // ../node_modules/rxjs/dist/esm5/internal/BehaviorSubject.js
   ;
   init_BehaviorSubject = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/BehaviorSubject.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/BehaviorSubject.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subject();
@@ -1632,10 +1632,10 @@ var _a, hasError, thrownError, _value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/dateTimestampProvider.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/dateTimestampProvider.js
   ;
   init_dateTimestampProvider = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/dateTimestampProvider.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/dateTimestampProvider.js"() {
       init_timers_inject();
       dateTimestampProvider = {
         now: function() {
@@ -1646,10 +1646,10 @@ var _a, hasError, thrownError, _value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/ReplaySubject.js
+  // ../node_modules/rxjs/dist/esm5/internal/ReplaySubject.js
   ;
   init_ReplaySubject = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/ReplaySubject.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/ReplaySubject.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subject();
@@ -1724,10 +1724,10 @@ var _a, _bufferSize, _timestampProvider, _buffer, _infiniteTimeWindow, adjustedB
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/AsyncSubject.js
+  // ../node_modules/rxjs/dist/esm5/internal/AsyncSubject.js
   ;
   init_AsyncSubject = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/AsyncSubject.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/AsyncSubject.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subject();
@@ -1774,10 +1774,10 @@ var _a, _hasValue, _value, _isComplete;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/Action.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/Action.js
   ;
   init_Action = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/Action.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/Action.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subscription();
@@ -1797,10 +1797,10 @@ var _a, _hasValue, _value, _isComplete;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/intervalProvider.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/intervalProvider.js
   ;
   init_intervalProvider = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/intervalProvider.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/intervalProvider.js"() {
       init_timers_inject();
       init_tslib_es6();
       intervalProvider = {
@@ -1828,10 +1828,10 @@ var delegate;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsyncAction.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/AsyncAction.js
   ;
   init_AsyncAction = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsyncAction.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/AsyncAction.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Action();
@@ -1938,7 +1938,7 @@ var _a, id, scheduler, actions;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/Immediate.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/Immediate.js
   function findAndClearHandle(handle) {
     if (handle in activeHandles) {
       delete activeHandles[handle];
@@ -1948,7 +1948,7 @@ var _a, id, scheduler, actions;
   }
   ;
   init_Immediate = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/Immediate.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/Immediate.js"() {
       init_timers_inject();
       nextHandle = 1;
       activeHandles = {};
@@ -1973,10 +1973,10 @@ var handle;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/immediateProvider.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/immediateProvider.js
   ;
   init_immediateProvider = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/immediateProvider.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/immediateProvider.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Immediate();
@@ -2004,10 +2004,10 @@ var delegate;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsapAction.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/AsapAction.js
   ;
   init_AsapAction = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsapAction.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/AsapAction.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_AsyncAction();
@@ -2056,10 +2056,10 @@ var _a, actions;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/Scheduler.js
+  // ../node_modules/rxjs/dist/esm5/internal/Scheduler.js
   ;
   init_Scheduler = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/Scheduler.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/Scheduler.js"() {
       init_timers_inject();
       init_dateTimestampProvider();
       Scheduler = (function() {
@@ -2082,10 +2082,10 @@ var _a, actions;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsyncScheduler.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/AsyncScheduler.js
   ;
   init_AsyncScheduler = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsyncScheduler.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/AsyncScheduler.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Scheduler();
@@ -2130,10 +2130,10 @@ var actions, error;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsapScheduler.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/AsapScheduler.js
   ;
   init_AsapScheduler = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AsapScheduler.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/AsapScheduler.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_AsyncScheduler();
@@ -2169,10 +2169,10 @@ var flushId, actions, error;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/asap.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/asap.js
   ;
   init_asap = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/asap.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/asap.js"() {
       init_timers_inject();
       init_AsapAction();
       init_AsapScheduler();
@@ -2181,10 +2181,10 @@ var flushId, actions, error;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/async.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/async.js
   ;
   init_async = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/async.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/async.js"() {
       init_timers_inject();
       init_AsyncAction();
       init_AsyncScheduler();
@@ -2193,10 +2193,10 @@ var flushId, actions, error;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/QueueAction.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/QueueAction.js
   ;
   init_QueueAction = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/QueueAction.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/QueueAction.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_AsyncAction();
@@ -2240,10 +2240,10 @@ var _this;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/QueueScheduler.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/QueueScheduler.js
   ;
   init_QueueScheduler = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/QueueScheduler.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/QueueScheduler.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_AsyncScheduler();
@@ -2257,10 +2257,10 @@ var _this;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/queue.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/queue.js
   ;
   init_queue = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/queue.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/queue.js"() {
       init_timers_inject();
       init_QueueAction();
       init_QueueScheduler();
@@ -2269,10 +2269,10 @@ var _this;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameAction.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameAction.js
   ;
   init_AnimationFrameAction = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameAction.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameAction.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_AsyncAction();
@@ -2321,10 +2321,10 @@ var _a, actions;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameScheduler.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameScheduler.js
   ;
   init_AnimationFrameScheduler = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameScheduler.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/AnimationFrameScheduler.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_AsyncScheduler();
@@ -2365,10 +2365,10 @@ var flushId, actions, error;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/animationFrame.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/animationFrame.js
   ;
   init_animationFrame = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/animationFrame.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/animationFrame.js"() {
       init_timers_inject();
       init_AnimationFrameAction();
       init_AnimationFrameScheduler();
@@ -2377,10 +2377,10 @@ var flushId, actions, error;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/VirtualTimeScheduler.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduler/VirtualTimeScheduler.js
   ;
   init_VirtualTimeScheduler = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduler/VirtualTimeScheduler.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduler/VirtualTimeScheduler.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_AsyncAction();
@@ -2505,7 +2505,7 @@ var actions;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/empty.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/empty.js
   function empty(scheduler) {
     return scheduler ? emptyScheduled(scheduler) : EMPTY;
   }
@@ -2518,7 +2518,7 @@ var actions;
   }
   ;
   init_empty = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/empty.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/empty.js"() {
       init_timers_inject();
       init_Observable();
       EMPTY = new Observable(function(subscriber) {
@@ -2527,18 +2527,18 @@ var actions;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isScheduler.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isScheduler.js
   function isScheduler(value) {
     return value && isFunction(value.schedule);
   }
   init_isScheduler = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isScheduler.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isScheduler.js"() {
       init_timers_inject();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/args.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/args.js
   function last(arr) {
     return arr[arr.length - 1];
   }
@@ -2552,17 +2552,17 @@ var actions;
     return typeof last(args) === "number" ? args.pop() : defaultValue;
   }
   init_args = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/args.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/args.js"() {
       init_timers_inject();
       init_isFunction();
       init_isScheduler();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isArrayLike.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isArrayLike.js
   ;
   init_isArrayLike = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isArrayLike.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isArrayLike.js"() {
       init_timers_inject();
       isArrayLike = (function(x) {
         return x && typeof x.length === "number" && typeof x !== "function";
@@ -2570,51 +2570,51 @@ var actions;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isPromise.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isPromise.js
   function isPromise(value) {
     return isFunction(value === null || value === void 0 ? void 0 : value.then);
   }
   init_isPromise = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isPromise.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isPromise.js"() {
       init_timers_inject();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isInteropObservable.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isInteropObservable.js
   function isInteropObservable(input) {
     return isFunction(input[observable]);
   }
   init_isInteropObservable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isInteropObservable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isInteropObservable.js"() {
       init_timers_inject();
       init_observable();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isAsyncIterable.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isAsyncIterable.js
   function isAsyncIterable(obj) {
     return Symbol.asyncIterator && isFunction(obj === null || obj === void 0 ? void 0 : obj[Symbol.asyncIterator]);
   }
   init_isAsyncIterable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isAsyncIterable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isAsyncIterable.js"() {
       init_timers_inject();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/throwUnobservableError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/throwUnobservableError.js
   function createInvalidObservableTypeError(input) {
     return new TypeError("You provided " + (input !== null && typeof input === "object" ? "an invalid object" : "'" + input + "'") + " where a stream was expected. You can provide an Observable, Promise, ReadableStream, Array, AsyncIterable, or Iterable.");
   }
   init_throwUnobservableError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/throwUnobservableError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/throwUnobservableError.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/symbol/iterator.js
+  // ../node_modules/rxjs/dist/esm5/internal/symbol/iterator.js
   function getSymbolIterator() {
     if (typeof Symbol !== "function" || !Symbol.iterator) {
       return "@@iterator";
@@ -2623,25 +2623,25 @@ var actions;
   }
   ;
   init_iterator = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/symbol/iterator.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/symbol/iterator.js"() {
       init_timers_inject();
       iterator = getSymbolIterator();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isIterable.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isIterable.js
   function isIterable(input) {
     return isFunction(input === null || input === void 0 ? void 0 : input[iterator]);
   }
   init_isIterable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isIterable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isIterable.js"() {
       init_timers_inject();
       init_iterator();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isReadableStreamLike.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isReadableStreamLike.js
   function readableStreamLikeToAsyncGenerator(readableStream) {
     return __asyncGenerator(this, arguments, function readableStreamLikeToAsyncGenerator_1() {
 var reader, _a, value, done;
@@ -2686,14 +2686,14 @@ var reader, _a, value, done;
     return isFunction(obj === null || obj === void 0 ? void 0 : obj.getReader);
   }
   init_isReadableStreamLike = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isReadableStreamLike.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isReadableStreamLike.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/innerFrom.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/innerFrom.js
   function innerFrom(input) {
     if (input instanceof Observable) {
       return input;
@@ -2843,7 +2843,7 @@ var value, e_2_1;
     });
   }
   init_innerFrom = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/innerFrom.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/innerFrom.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_isArrayLike();
@@ -2860,7 +2860,7 @@ var value, e_2_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/executeSchedule.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/executeSchedule.js
   function executeSchedule(parentSubscription, scheduler, work, delay2, repeat2) {
 var scheduleSubscription;
 
@@ -2884,12 +2884,12 @@ var scheduleSubscription;
     }
   }
   init_executeSchedule = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/executeSchedule.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/executeSchedule.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/observeOn.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/observeOn.js
   function observeOn(scheduler, delay2) {
     if (delay2 === void 0) {
       delay2 = 0;
@@ -2911,7 +2911,7 @@ var scheduleSubscription;
     });
   }
   init_observeOn = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/observeOn.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/observeOn.js"() {
       init_timers_inject();
       init_executeSchedule();
       init_lift();
@@ -2919,7 +2919,7 @@ var scheduleSubscription;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/subscribeOn.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/subscribeOn.js
   function subscribeOn(scheduler, delay2) {
     if (delay2 === void 0) {
       delay2 = 0;
@@ -2931,18 +2931,18 @@ var scheduleSubscription;
     });
   }
   init_subscribeOn = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/subscribeOn.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/subscribeOn.js"() {
       init_timers_inject();
       init_lift();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleObservable.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleObservable.js
   function scheduleObservable(input, scheduler) {
     return innerFrom(input).pipe(subscribeOn(scheduler), observeOn(scheduler));
   }
   init_scheduleObservable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleObservable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleObservable.js"() {
       init_timers_inject();
       init_innerFrom();
       init_observeOn();
@@ -2950,12 +2950,12 @@ var scheduleSubscription;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/schedulePromise.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduled/schedulePromise.js
   function schedulePromise(input, scheduler) {
     return innerFrom(input).pipe(subscribeOn(scheduler), observeOn(scheduler));
   }
   init_schedulePromise = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/schedulePromise.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduled/schedulePromise.js"() {
       init_timers_inject();
       init_innerFrom();
       init_observeOn();
@@ -2963,7 +2963,7 @@ var scheduleSubscription;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleArray.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleArray.js
   function scheduleArray(input, scheduler) {
     return new Observable(function(subscriber) {
 var i;
@@ -2982,13 +2982,13 @@ var i;
     });
   }
   init_scheduleArray = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleArray.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleArray.js"() {
       init_timers_inject();
       init_Observable();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleIterable.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleIterable.js
   function scheduleIterable(input, scheduler) {
     return new Observable(function(subscriber) {
 var iterator2;
@@ -3021,7 +3021,7 @@ var _a, value, done;
     });
   }
   init_scheduleIterable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleIterable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleIterable.js"() {
       init_timers_inject();
       init_Observable();
       init_iterator();
@@ -3030,7 +3030,7 @@ var _a, value, done;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleAsyncIterable.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleAsyncIterable.js
   function scheduleAsyncIterable(input, scheduler) {
     if (!input) {
       throw new Error("Iterable cannot be null");
@@ -3053,26 +3053,26 @@ var iterator2;
     });
   }
   init_scheduleAsyncIterable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleAsyncIterable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleAsyncIterable.js"() {
       init_timers_inject();
       init_Observable();
       init_executeSchedule();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleReadableStreamLike.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleReadableStreamLike.js
   function scheduleReadableStreamLike(input, scheduler) {
     return scheduleAsyncIterable(readableStreamLikeToAsyncGenerator(input), scheduler);
   }
   init_scheduleReadableStreamLike = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduleReadableStreamLike.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduled/scheduleReadableStreamLike.js"() {
       init_timers_inject();
       init_scheduleAsyncIterable();
       init_isReadableStreamLike();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduled.js
+  // ../node_modules/rxjs/dist/esm5/internal/scheduled/scheduled.js
   function scheduled(input, scheduler) {
     if (input != null) {
       if (isInteropObservable(input)) {
@@ -3097,7 +3097,7 @@ var iterator2;
     throw createInvalidObservableTypeError(input);
   }
   init_scheduled = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/scheduled/scheduled.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/scheduled/scheduled.js"() {
       init_timers_inject();
       init_scheduleObservable();
       init_schedulePromise();
@@ -3115,19 +3115,19 @@ var iterator2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/from.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/from.js
   function from(input, scheduler) {
     return scheduler ? scheduled(input, scheduler) : innerFrom(input);
   }
   init_from = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/from.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/from.js"() {
       init_timers_inject();
       init_scheduled();
       init_innerFrom();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/of.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/of.js
   function of() {
 var args, _i, scheduler;
 
@@ -3139,14 +3139,14 @@ var args, _i, scheduler;
     return from(args, scheduler);
   }
   init_of = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/of.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/of.js"() {
       init_timers_inject();
       init_args();
       init_from();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/throwError.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/throwError.js
   function throwError(errorOrErrorFactory, scheduler) {
 var errorFactory, init;
 
@@ -3161,14 +3161,14 @@ var errorFactory, init;
     } : init);
   }
   init_throwError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/throwError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/throwError.js"() {
       init_timers_inject();
       init_Observable();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/Notification.js
+  // ../node_modules/rxjs/dist/esm5/internal/Notification.js
   function observeNotification(notification, observer) {
 var _a, _b, _c, _d, kind, value, error;
 
@@ -3181,7 +3181,7 @@ var _a, _b, _c, _d, kind, value, error;
   }
   ;
   init_Notification = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/Notification.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/Notification.js"() {
       init_timers_inject();
       init_empty();
       init_of();
@@ -3241,22 +3241,22 @@ var _a, kind, value, error, result;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isObservable.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isObservable.js
   function isObservable(obj) {
     return !!obj && (obj instanceof Observable || isFunction(obj.lift) && isFunction(obj.subscribe));
   }
   init_isObservable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isObservable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isObservable.js"() {
       init_timers_inject();
       init_Observable();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/EmptyError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/EmptyError.js
   ;
   init_EmptyError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/EmptyError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/EmptyError.js"() {
       init_timers_inject();
       init_createErrorClass();
       EmptyError = createErrorClass(function(_super) {
@@ -3269,7 +3269,7 @@ var _a, kind, value, error, result;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/lastValueFrom.js
+  // ../node_modules/rxjs/dist/esm5/internal/lastValueFrom.js
   function lastValueFrom(source, config2) {
 var hasConfig;
 
@@ -3298,13 +3298,13 @@ var _hasValue, _value;
     });
   }
   init_lastValueFrom = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/lastValueFrom.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/lastValueFrom.js"() {
       init_timers_inject();
       init_EmptyError();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/firstValueFrom.js
+  // ../node_modules/rxjs/dist/esm5/internal/firstValueFrom.js
   function firstValueFrom(source, config2) {
 var hasConfig;
 
@@ -3330,17 +3330,17 @@ var subscriber;
     });
   }
   init_firstValueFrom = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/firstValueFrom.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/firstValueFrom.js"() {
       init_timers_inject();
       init_EmptyError();
       init_Subscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/ArgumentOutOfRangeError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/ArgumentOutOfRangeError.js
   ;
   init_ArgumentOutOfRangeError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/ArgumentOutOfRangeError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/ArgumentOutOfRangeError.js"() {
       init_timers_inject();
       init_createErrorClass();
       ArgumentOutOfRangeError = createErrorClass(function(_super) {
@@ -3353,10 +3353,10 @@ var subscriber;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/NotFoundError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/NotFoundError.js
   ;
   init_NotFoundError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/NotFoundError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/NotFoundError.js"() {
       init_timers_inject();
       init_createErrorClass();
       NotFoundError = createErrorClass(function(_super) {
@@ -3369,10 +3369,10 @@ var subscriber;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/SequenceError.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/SequenceError.js
   ;
   init_SequenceError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/SequenceError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/SequenceError.js"() {
       init_timers_inject();
       init_createErrorClass();
       SequenceError = createErrorClass(function(_super) {
@@ -3385,17 +3385,17 @@ var subscriber;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isDate.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/isDate.js
   function isValidDate(value) {
     return value instanceof Date && !isNaN(value);
   }
   init_isDate = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/isDate.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/isDate.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timeout.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/timeout.js
   function timeout(config2, schedulerArg) {
 var _a, first2, each, _b, _with, _c, scheduler, _d, meta;
 
@@ -3443,7 +3443,7 @@ var originalSourceSubscription, timerSubscription, lastValue, seen, startTimer;
   }
   ;
   init_timeout = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timeout.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/timeout.js"() {
       init_timers_inject();
       init_async();
       init_isDate();
@@ -3466,7 +3466,7 @@ var originalSourceSubscription, timerSubscription, lastValue, seen, startTimer;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/map.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/map.js
   function map(project, thisArg) {
     return operate(function(source, subscriber) {
 var index;
@@ -3478,14 +3478,14 @@ var index;
     });
   }
   init_map = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/map.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/map.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/mapOneOrManyArgs.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/mapOneOrManyArgs.js
   function callOrApply(fn, args) {
     return isArray(args) ? fn.apply(void 0, __spreadArray([], __read(args))) : fn(args);
   }
@@ -3496,7 +3496,7 @@ var index;
   }
   ;
   init_mapOneOrManyArgs = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/mapOneOrManyArgs.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/mapOneOrManyArgs.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_map();
@@ -3504,7 +3504,7 @@ var index;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/bindCallbackInternals.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/bindCallbackInternals.js
   function bindCallbackInternals(isNodeStyle, callbackFunc, resultSelector, scheduler) {
     if (resultSelector) {
       if (isScheduler(resultSelector)) {
@@ -3582,7 +3582,7 @@ var results, _i2, err;
     };
   }
   init_bindCallbackInternals = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/bindCallbackInternals.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/bindCallbackInternals.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_isScheduler();
@@ -3594,29 +3594,29 @@ var results, _i2, err;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/bindCallback.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/bindCallback.js
   function bindCallback(callbackFunc, resultSelector, scheduler) {
     return bindCallbackInternals(false, callbackFunc, resultSelector, scheduler);
   }
   init_bindCallback = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/bindCallback.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/bindCallback.js"() {
       init_timers_inject();
       init_bindCallbackInternals();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/bindNodeCallback.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/bindNodeCallback.js
   function bindNodeCallback(callbackFunc, resultSelector, scheduler) {
     return bindCallbackInternals(true, callbackFunc, resultSelector, scheduler);
   }
   init_bindNodeCallback = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/bindNodeCallback.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/bindNodeCallback.js"() {
       init_timers_inject();
       init_bindCallbackInternals();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/argsArgArrayOrObject.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/argsArgArrayOrObject.js
   function argsArgArrayOrObject(args) {
 var first_1, keys;
 
@@ -3642,7 +3642,7 @@ var first_1, keys;
   }
   ;
   init_argsArgArrayOrObject = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/argsArgArrayOrObject.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/argsArgArrayOrObject.js"() {
       init_timers_inject();
       isArray2 = Array.isArray;
       getPrototypeOf = Object.getPrototypeOf;
@@ -3651,19 +3651,19 @@ var first_1, keys;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/createObject.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/createObject.js
   function createObject(keys, values) {
     return keys.reduce(function(result, key, i) {
       return result[key] = values[i], result;
     }, {});
   }
   init_createObject = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/createObject.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/createObject.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/combineLatest.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/combineLatest.js
   function combineLatest() {
 var args, _i, scheduler, resultSelector, _a, observables, keys, result;
 
@@ -3730,7 +3730,7 @@ var source, hasFirstValue;
     }
   }
   init_combineLatest = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/combineLatest.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/combineLatest.js"() {
       init_timers_inject();
       init_Observable();
       init_argsArgArrayOrObject();
@@ -3744,7 +3744,7 @@ var source, hasFirstValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeInternals.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/mergeInternals.js
   function mergeInternals(source, subscriber, project, concurrent, onBeforeNext, expand2, innerSubScheduler, additionalFinalizer) {
 var buffer2, active, index, isComplete, checkComplete, outerNext, doInnerSub;
 
@@ -3812,7 +3812,7 @@ var bufferedValue;
     };
   }
   init_mergeInternals = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeInternals.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/mergeInternals.js"() {
       init_timers_inject();
       init_innerFrom();
       init_executeSchedule();
@@ -3820,7 +3820,7 @@ var bufferedValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeMap.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/mergeMap.js
   function mergeMap(project, resultSelector, concurrent) {
     if (concurrent === void 0) {
       concurrent = Infinity;
@@ -3839,7 +3839,7 @@ var bufferedValue;
     });
   }
   init_mergeMap = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeMap.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/mergeMap.js"() {
       init_timers_inject();
       init_map();
       init_innerFrom();
@@ -3849,7 +3849,7 @@ var bufferedValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeAll.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/mergeAll.js
   function mergeAll(concurrent) {
     if (concurrent === void 0) {
       concurrent = Infinity;
@@ -3857,25 +3857,25 @@ var bufferedValue;
     return mergeMap(identity, concurrent);
   }
   init_mergeAll = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeAll.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/mergeAll.js"() {
       init_timers_inject();
       init_mergeMap();
       init_identity();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatAll.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/concatAll.js
   function concatAll() {
     return mergeAll(1);
   }
   init_concatAll = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatAll.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/concatAll.js"() {
       init_timers_inject();
       init_mergeAll();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/concat.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/concat.js
   function concat() {
 var args, _i;
 
@@ -3886,7 +3886,7 @@ var args, _i;
     return concatAll()(from(args, popScheduler(args)));
   }
   init_concat = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/concat.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/concat.js"() {
       init_timers_inject();
       init_concatAll();
       init_args();
@@ -3894,21 +3894,21 @@ var args, _i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/defer.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/defer.js
   function defer(observableFactory) {
     return new Observable(function(subscriber) {
       innerFrom(observableFactory()).subscribe(subscriber);
     });
   }
   init_defer = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/defer.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/defer.js"() {
       init_timers_inject();
       init_Observable();
       init_innerFrom();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/connectable.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/connectable.js
   function connectable(source, config2) {
 var connection, connector, _a, resetOnDisconnect, subject, result;
 
@@ -3938,7 +3938,7 @@ var connection, connector, _a, resetOnDisconnect, subject, result;
   }
   ;
   init_connectable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/connectable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/connectable.js"() {
       init_timers_inject();
       init_Subject();
       init_Observable();
@@ -3952,7 +3952,7 @@ var connection, connector, _a, resetOnDisconnect, subject, result;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/forkJoin.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/forkJoin.js
   function forkJoin() {
 var args, _i, resultSelector, _a, sources, keys, result;
 
@@ -4001,7 +4001,7 @@ var hasValue;
     return resultSelector ? result.pipe(mapOneOrManyArgs(resultSelector)) : result;
   }
   init_forkJoin = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/forkJoin.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/forkJoin.js"() {
       init_timers_inject();
       init_Observable();
       init_argsArgArrayOrObject();
@@ -4013,7 +4013,7 @@ var hasValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/fromEvent.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/fromEvent.js
   function fromEvent(target, eventName, options, resultSelector) {
 var _a, add, remove;
 
@@ -4075,7 +4075,7 @@ var args, _i;
   }
   ;
   init_fromEvent = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/fromEvent.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/fromEvent.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_innerFrom();
@@ -4090,7 +4090,7 @@ var args, _i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/fromEventPattern.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/fromEventPattern.js
   function fromEventPattern(addHandler, removeHandler, resultSelector) {
     if (resultSelector) {
       return fromEventPattern(addHandler, removeHandler).pipe(mapOneOrManyArgs(resultSelector));
@@ -4114,7 +4114,7 @@ var e, _i;
     });
   }
   init_fromEventPattern = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/fromEventPattern.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/fromEventPattern.js"() {
       init_timers_inject();
       init_Observable();
       init_isFunction();
@@ -4122,7 +4122,7 @@ var e, _i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/generate.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/generate.js
   function generate(initialStateOrOptions, condition, iterate, resultSelectorOrScheduler, scheduler) {
 var _a, _b, resultSelector, initialState;
 
@@ -4168,7 +4168,7 @@ var state;
     } : gen);
   }
   init_generate = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/generate.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/generate.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_identity();
@@ -4178,20 +4178,20 @@ var state;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/iif.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/iif.js
   function iif(condition, trueResult, falseResult) {
     return defer(function() {
       return condition() ? trueResult : falseResult;
     });
   }
   init_iif = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/iif.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/iif.js"() {
       init_timers_inject();
       init_defer();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/timer.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/timer.js
   function timer(dueTime, intervalOrScheduler, scheduler) {
 var intervalDuration;
 
@@ -4230,7 +4230,7 @@ var due, n;
     });
   }
   init_timer = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/timer.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/timer.js"() {
       init_timers_inject();
       init_Observable();
       init_async();
@@ -4239,7 +4239,7 @@ var due, n;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/interval.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/interval.js
   function interval(period, scheduler) {
     if (period === void 0) {
       period = 0;
@@ -4253,14 +4253,14 @@ var due, n;
     return timer(period, period, scheduler);
   }
   init_interval = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/interval.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/interval.js"() {
       init_timers_inject();
       init_async();
       init_timer();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/merge.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/merge.js
   function merge() {
 var args, _i, scheduler, concurrent, sources;
 
@@ -4274,7 +4274,7 @@ var args, _i, scheduler, concurrent, sources;
     return !sources.length ? EMPTY : sources.length === 1 ? innerFrom(sources[0]) : mergeAll(concurrent)(from(sources, scheduler));
   }
   init_merge = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/merge.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/merge.js"() {
       init_timers_inject();
       init_mergeAll();
       init_innerFrom();
@@ -4284,13 +4284,13 @@ var args, _i, scheduler, concurrent, sources;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/never.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/never.js
   function never() {
     return NEVER;
   }
   ;
   init_never = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/never.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/never.js"() {
       init_timers_inject();
       init_Observable();
       init_noop();
@@ -4298,19 +4298,19 @@ var args, _i, scheduler, concurrent, sources;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/argsOrArgArray.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/argsOrArgArray.js
   function argsOrArgArray(args) {
     return args.length === 1 && isArray3(args[0]) ? args[0] : args;
   }
   ;
   init_argsOrArgArray = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/argsOrArgArray.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/argsOrArgArray.js"() {
       init_timers_inject();
       isArray3 = Array.isArray;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/onErrorResumeNext.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/onErrorResumeNext.js
   function onErrorResumeNext() {
 var sources, _i, nextSources;
 
@@ -4345,7 +4345,7 @@ var nextSource, innerSubscriber;
     });
   }
   init_onErrorResumeNext = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/onErrorResumeNext.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/onErrorResumeNext.js"() {
       init_timers_inject();
       init_Observable();
       init_argsOrArgArray();
@@ -4355,30 +4355,30 @@ var nextSource, innerSubscriber;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/pairs.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/pairs.js
   function pairs(obj, scheduler) {
     return from(Object.entries(obj), scheduler);
   }
   init_pairs = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/pairs.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/pairs.js"() {
       init_timers_inject();
       init_from();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/not.js
+  // ../node_modules/rxjs/dist/esm5/internal/util/not.js
   function not(pred, thisArg) {
     return function(value, index) {
       return !pred.call(thisArg, value, index);
     };
   }
   init_not = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/util/not.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/util/not.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/filter.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/filter.js
   function filter(predicate, thisArg) {
     return operate(function(source, subscriber) {
 var index;
@@ -4390,19 +4390,19 @@ var index;
     });
   }
   init_filter = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/filter.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/filter.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/partition.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/partition.js
   function partition(source, predicate, thisArg) {
     return [filter(predicate, thisArg)(innerFrom(source)), filter(not(predicate, thisArg))(innerFrom(source))];
   }
   init_partition = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/partition.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/partition.js"() {
       init_timers_inject();
       init_not();
       init_filter();
@@ -4410,7 +4410,7 @@ var index;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/race.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/race.js
   function race() {
 var sources, _i;
 
@@ -4445,7 +4445,7 @@ var s;
     };
   }
   init_race = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/race.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/race.js"() {
       init_timers_inject();
       init_Observable();
       init_innerFrom();
@@ -4454,7 +4454,7 @@ var s;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/range.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/range.js
   function range(start, count2, scheduler) {
 var end;
 
@@ -4489,14 +4489,14 @@ var n;
     });
   }
   init_range = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/range.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/range.js"() {
       init_timers_inject();
       init_Observable();
       init_empty();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/using.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/using.js
   function using(resourceFactory, observableFactory) {
     return new Observable(function(subscriber) {
 var resource, result, source;
@@ -4513,7 +4513,7 @@ var resource, result, source;
     });
   }
   init_using = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/using.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/using.js"() {
       init_timers_inject();
       init_Observable();
       init_innerFrom();
@@ -4521,7 +4521,7 @@ var resource, result, source;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/zip.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/zip.js
   function zip() {
 var args, _i, resultSelector, sources;
 
@@ -4575,7 +4575,7 @@ var result;
     }) : EMPTY;
   }
   init_zip = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/zip.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/zip.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Observable();
@@ -4587,14 +4587,14 @@ var result;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/types.js
+  // ../node_modules/rxjs/dist/esm5/internal/types.js
   init_types = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/types.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/types.js"() {
       init_timers_inject();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/audit.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/audit.js
   function audit(durationSelector) {
     return operate(function(source, subscriber) {
 var hasValue, lastValue, durationSubscriber, isComplete, endDuration, cleanupDuration;
@@ -4633,7 +4633,7 @@ var value;
     });
   }
   init_audit = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/audit.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/audit.js"() {
       init_timers_inject();
       init_lift();
       init_innerFrom();
@@ -4641,7 +4641,7 @@ var value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/auditTime.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/auditTime.js
   function auditTime(duration, scheduler) {
     if (scheduler === void 0) {
       scheduler = asyncScheduler;
@@ -4651,7 +4651,7 @@ var value;
     });
   }
   init_auditTime = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/auditTime.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/auditTime.js"() {
       init_timers_inject();
       init_async();
       init_audit();
@@ -4659,7 +4659,7 @@ var value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/buffer.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/buffer.js
   function buffer(closingNotifier) {
     return operate(function(source, subscriber) {
 var currentBuffer;
@@ -4684,7 +4684,7 @@ var b;
     });
   }
   init_buffer = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/buffer.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/buffer.js"() {
       init_timers_inject();
       init_lift();
       init_noop();
@@ -4693,7 +4693,7 @@ var b;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferCount.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/bufferCount.js
   function bufferCount(bufferSize, startBufferEvery) {
     if (startBufferEvery === void 0) {
       startBufferEvery = null;
@@ -4772,7 +4772,7 @@ var e_3, _a, buffers_2, buffers_2_1, buffer2;
     });
   }
   init_bufferCount = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferCount.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/bufferCount.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_lift();
@@ -4781,7 +4781,7 @@ var e_3, _a, buffers_2, buffers_2_1, buffer2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferTime.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/bufferTime.js
   function bufferTime(bufferTimeSpan) {
 var _a, _b, otherArgs, _i, scheduler, bufferCreationInterval, maxBufferSize;
 
@@ -4865,7 +4865,7 @@ var e_1, _a2, recordsCopy, recordsCopy_1, recordsCopy_1_1, record, buffer2;
     });
   }
   init_bufferTime = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferTime.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/bufferTime.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subscription();
@@ -4878,7 +4878,7 @@ var e_1, _a2, recordsCopy, recordsCopy_1, recordsCopy_1_1, record, buffer2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferToggle.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/bufferToggle.js
   function bufferToggle(openings, closingSelector) {
     return operate(function(source, subscriber) {
 var buffers;
@@ -4924,7 +4924,7 @@ var e_1, _a, buffers_1, buffers_1_1, buffer2;
     });
   }
   init_bufferToggle = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferToggle.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/bufferToggle.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subscription();
@@ -4936,7 +4936,7 @@ var e_1, _a, buffers_1, buffers_1_1, buffer2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferWhen.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/bufferWhen.js
   function bufferWhen(closingSelector) {
     return operate(function(source, subscriber) {
 var buffer2, closingSubscriber, openBuffer;
@@ -4964,7 +4964,7 @@ var b;
     });
   }
   init_bufferWhen = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/bufferWhen.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/bufferWhen.js"() {
       init_timers_inject();
       init_lift();
       init_noop();
@@ -4973,7 +4973,7 @@ var b;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/catchError.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/catchError.js
   function catchError(selector) {
     return operate(function(source, subscriber) {
 var innerSub, syncUnsub, handledResult;
@@ -4999,7 +4999,7 @@ var innerSub, syncUnsub, handledResult;
     });
   }
   init_catchError = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/catchError.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/catchError.js"() {
       init_timers_inject();
       init_innerFrom();
       init_OperatorSubscriber();
@@ -5007,7 +5007,7 @@ var innerSub, syncUnsub, handledResult;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/scanInternals.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/scanInternals.js
   function scanInternals(accumulator, seed, hasSeed, emitOnNext, emitBeforeComplete) {
     return function(source, subscriber) {
 var hasState, state, index;
@@ -5028,25 +5028,25 @@ var i;
     };
   }
   init_scanInternals = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/scanInternals.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/scanInternals.js"() {
       init_timers_inject();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/reduce.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/reduce.js
   function reduce(accumulator, seed) {
     return operate(scanInternals(accumulator, seed, arguments.length >= 2, false, true));
   }
   init_reduce = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/reduce.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/reduce.js"() {
       init_timers_inject();
       init_scanInternals();
       init_lift();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/toArray.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/toArray.js
   function toArray() {
     return operate(function(source, subscriber) {
       reduce(arrReducer, [])(source).subscribe(subscriber);
@@ -5054,7 +5054,7 @@ var i;
   }
   ;
   init_toArray = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/toArray.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/toArray.js"() {
       init_timers_inject();
       init_reduce();
       init_lift();
@@ -5064,14 +5064,14 @@ var i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/joinAllInternals.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/joinAllInternals.js
   function joinAllInternals(joinFn, project) {
     return pipe(toArray(), mergeMap(function(sources) {
       return joinFn(sources);
     }), project ? mapOneOrManyArgs(project) : identity);
   }
   init_joinAllInternals = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/joinAllInternals.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/joinAllInternals.js"() {
       init_timers_inject();
       init_identity();
       init_mapOneOrManyArgs();
@@ -5081,29 +5081,29 @@ var i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineLatestAll.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/combineLatestAll.js
   function combineLatestAll(project) {
     return joinAllInternals(combineLatest, project);
   }
   init_combineLatestAll = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineLatestAll.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/combineLatestAll.js"() {
       init_timers_inject();
       init_combineLatest();
       init_joinAllInternals();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineAll.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/combineAll.js
   ;
   init_combineAll = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineAll.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/combineAll.js"() {
       init_timers_inject();
       init_combineLatestAll();
       combineAll = combineLatestAll;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineLatest.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/combineLatest.js
   function combineLatest2() {
 var args, _i, resultSelector;
 
@@ -5117,7 +5117,7 @@ var args, _i, resultSelector;
     });
   }
   init_combineLatest2 = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineLatest.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/combineLatest.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_combineLatest();
@@ -5129,7 +5129,7 @@ var args, _i, resultSelector;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineLatestWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/combineLatestWith.js
   function combineLatestWith() {
 var otherSources, _i;
 
@@ -5140,26 +5140,26 @@ var otherSources, _i;
     return combineLatest2.apply(void 0, __spreadArray([], __read(otherSources)));
   }
   init_combineLatestWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/combineLatestWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/combineLatestWith.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_combineLatest2();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatMap.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/concatMap.js
   function concatMap(project, resultSelector) {
     return isFunction(resultSelector) ? mergeMap(project, resultSelector, 1) : mergeMap(project, 1);
   }
   init_concatMap = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatMap.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/concatMap.js"() {
       init_timers_inject();
       init_mergeMap();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatMapTo.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/concatMapTo.js
   function concatMapTo(innerObservable, resultSelector) {
     return isFunction(resultSelector) ? concatMap(function() {
       return innerObservable;
@@ -5168,14 +5168,14 @@ var otherSources, _i;
     });
   }
   init_concatMapTo = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatMapTo.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/concatMapTo.js"() {
       init_timers_inject();
       init_concatMap();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concat.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/concat.js
   function concat2() {
 var args, _i, scheduler;
 
@@ -5189,7 +5189,7 @@ var args, _i, scheduler;
     });
   }
   init_concat2 = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concat.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/concat.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_lift();
@@ -5199,7 +5199,7 @@ var args, _i, scheduler;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/concatWith.js
   function concatWith() {
 var otherSources, _i;
 
@@ -5210,27 +5210,27 @@ var otherSources, _i;
     return concat2.apply(void 0, __spreadArray([], __read(otherSources)));
   }
   init_concatWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/concatWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/concatWith.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_concat2();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/fromSubscribable.js
+  // ../node_modules/rxjs/dist/esm5/internal/observable/fromSubscribable.js
   function fromSubscribable(subscribable) {
     return new Observable(function(subscriber) {
       return subscribable.subscribe(subscriber);
     });
   }
   init_fromSubscribable = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/observable/fromSubscribable.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/observable/fromSubscribable.js"() {
       init_timers_inject();
       init_Observable();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/connect.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/connect.js
   function connect(selector, config2) {
 var connector;
 
@@ -5248,7 +5248,7 @@ var subject;
   }
   ;
   init_connect = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/connect.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/connect.js"() {
       init_timers_inject();
       init_Subject();
       init_innerFrom();
@@ -5262,20 +5262,20 @@ var subject;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/count.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/count.js
   function count(predicate) {
     return reduce(function(total, value, i) {
       return !predicate || predicate(value, i) ? total + 1 : total;
     }, 0);
   }
   init_count = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/count.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/count.js"() {
       init_timers_inject();
       init_reduce();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/debounce.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/debounce.js
   function debounce(durationSelector) {
     return operate(function(source, subscriber) {
 var hasValue, lastValue, durationSubscriber, emit;
@@ -5310,7 +5310,7 @@ var value;
     });
   }
   init_debounce = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/debounce.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/debounce.js"() {
       init_timers_inject();
       init_lift();
       init_noop();
@@ -5319,7 +5319,7 @@ var value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/debounceTime.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/debounceTime.js
   function debounceTime(dueTime, scheduler) {
     if (scheduler === void 0) {
       scheduler = asyncScheduler;
@@ -5369,7 +5369,7 @@ var targetTime, now;
     });
   }
   init_debounceTime = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/debounceTime.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/debounceTime.js"() {
       init_timers_inject();
       init_async();
       init_lift();
@@ -5377,7 +5377,7 @@ var targetTime, now;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/defaultIfEmpty.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/defaultIfEmpty.js
   function defaultIfEmpty(defaultValue) {
     return operate(function(source, subscriber) {
 var hasValue;
@@ -5395,14 +5395,14 @@ var hasValue;
     });
   }
   init_defaultIfEmpty = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/defaultIfEmpty.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/defaultIfEmpty.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/take.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/take.js
   function take(count2) {
     return count2 <= 0 ? function() {
       return EMPTY;
@@ -5421,7 +5421,7 @@ var seen;
     });
   }
   init_take = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/take.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/take.js"() {
       init_timers_inject();
       init_empty();
       init_lift();
@@ -5429,14 +5429,14 @@ var seen;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/ignoreElements.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/ignoreElements.js
   function ignoreElements() {
     return operate(function(source, subscriber) {
       source.subscribe(createOperatorSubscriber(subscriber, noop));
     });
   }
   init_ignoreElements = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/ignoreElements.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/ignoreElements.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
@@ -5444,20 +5444,20 @@ var seen;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mapTo.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/mapTo.js
   function mapTo(value) {
     return map(function() {
       return value;
     });
   }
   init_mapTo = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mapTo.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/mapTo.js"() {
       init_timers_inject();
       init_map();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/delayWhen.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/delayWhen.js
   function delayWhen(delayDurationSelector, subscriptionDelay) {
     if (subscriptionDelay) {
       return function(source) {
@@ -5469,7 +5469,7 @@ var seen;
     });
   }
   init_delayWhen = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/delayWhen.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/delayWhen.js"() {
       init_timers_inject();
       init_concat();
       init_take();
@@ -5480,7 +5480,7 @@ var seen;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/delay.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/delay.js
   function delay(due, scheduler) {
 var duration;
 
@@ -5493,7 +5493,7 @@ var duration;
     });
   }
   init_delay = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/delay.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/delay.js"() {
       init_timers_inject();
       init_async();
       init_delayWhen();
@@ -5501,7 +5501,7 @@ var duration;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/dematerialize.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/dematerialize.js
   function dematerialize() {
     return operate(function(source, subscriber) {
       source.subscribe(createOperatorSubscriber(subscriber, function(notification) {
@@ -5510,7 +5510,7 @@ var duration;
     });
   }
   init_dematerialize = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/dematerialize.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/dematerialize.js"() {
       init_timers_inject();
       init_Notification();
       init_lift();
@@ -5518,7 +5518,7 @@ var duration;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/distinct.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/distinct.js
   function distinct(keySelector, flushes) {
     return operate(function(source, subscriber) {
 var distinctKeys;
@@ -5539,7 +5539,7 @@ var key;
     });
   }
   init_distinct = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/distinct.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/distinct.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
@@ -5548,7 +5548,7 @@ var key;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/distinctUntilChanged.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/distinctUntilChanged.js
   function distinctUntilChanged(comparator, keySelector) {
     if (keySelector === void 0) {
       keySelector = identity;
@@ -5575,7 +5575,7 @@ var currentKey;
     return a === b;
   }
   init_distinctUntilChanged = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/distinctUntilChanged.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/distinctUntilChanged.js"() {
       init_timers_inject();
       init_identity();
       init_lift();
@@ -5583,20 +5583,20 @@ var currentKey;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/distinctUntilKeyChanged.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/distinctUntilKeyChanged.js
   function distinctUntilKeyChanged(key, compare) {
     return distinctUntilChanged(function(x, y) {
       return compare ? compare(x[key], y[key]) : x[key] === y[key];
     });
   }
   init_distinctUntilKeyChanged = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/distinctUntilKeyChanged.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/distinctUntilKeyChanged.js"() {
       init_timers_inject();
       init_distinctUntilChanged();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/throwIfEmpty.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/throwIfEmpty.js
   function throwIfEmpty(errorFactory) {
     if (errorFactory === void 0) {
       errorFactory = defaultErrorFactory;
@@ -5617,7 +5617,7 @@ var hasValue;
     return new EmptyError();
   }
   init_throwIfEmpty = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/throwIfEmpty.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/throwIfEmpty.js"() {
       init_timers_inject();
       init_EmptyError();
       init_lift();
@@ -5625,7 +5625,7 @@ var hasValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/elementAt.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/elementAt.js
   function elementAt(index, defaultValue) {
 var hasDefaultValue;
 
@@ -5642,7 +5642,7 @@ var hasDefaultValue;
     };
   }
   init_elementAt = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/elementAt.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/elementAt.js"() {
       init_timers_inject();
       init_ArgumentOutOfRangeError();
       init_filter();
@@ -5652,7 +5652,7 @@ var hasDefaultValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/endWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/endWith.js
   function endWith() {
 var values, _i;
 
@@ -5665,7 +5665,7 @@ var values, _i;
     };
   }
   init_endWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/endWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/endWith.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_concat();
@@ -5673,7 +5673,7 @@ var values, _i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/every.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/every.js
   function every(predicate, thisArg) {
     return operate(function(source, subscriber) {
 var index;
@@ -5691,14 +5691,14 @@ var index;
     });
   }
   init_every = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/every.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/every.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/exhaustMap.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/exhaustMap.js
   function exhaustMap(project, resultSelector) {
     if (resultSelector) {
       return function(source) {
@@ -5730,7 +5730,7 @@ var index, innerSub, isComplete;
     });
   }
   init_exhaustMap = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/exhaustMap.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/exhaustMap.js"() {
       init_timers_inject();
       init_map();
       init_innerFrom();
@@ -5739,29 +5739,29 @@ var index, innerSub, isComplete;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/exhaustAll.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/exhaustAll.js
   function exhaustAll() {
     return exhaustMap(identity);
   }
   init_exhaustAll = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/exhaustAll.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/exhaustAll.js"() {
       init_timers_inject();
       init_exhaustMap();
       init_identity();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/exhaust.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/exhaust.js
   ;
   init_exhaust = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/exhaust.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/exhaust.js"() {
       init_timers_inject();
       init_exhaustAll();
       exhaust = exhaustAll;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/expand.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/expand.js
   function expand(project, concurrent, scheduler) {
     if (concurrent === void 0) {
       concurrent = Infinity;
@@ -5772,14 +5772,14 @@ var index, innerSub, isComplete;
     });
   }
   init_expand = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/expand.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/expand.js"() {
       init_timers_inject();
       init_lift();
       init_mergeInternals();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/finalize.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/finalize.js
   function finalize(callback) {
     return operate(function(source, subscriber) {
       try {
@@ -5790,13 +5790,13 @@ var index, innerSub, isComplete;
     });
   }
   init_finalize = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/finalize.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/finalize.js"() {
       init_timers_inject();
       init_lift();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/find.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/find.js
   function find(predicate, thisArg) {
     return operate(createFind(predicate, thisArg, "value"));
   }
@@ -5823,26 +5823,26 @@ var i;
     };
   }
   init_find = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/find.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/find.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/findIndex.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/findIndex.js
   function findIndex(predicate, thisArg) {
     return operate(createFind(predicate, thisArg, "index"));
   }
   init_findIndex = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/findIndex.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/findIndex.js"() {
       init_timers_inject();
       init_lift();
       init_find();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/first.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/first.js
   function first(predicate, defaultValue) {
 var hasDefaultValue;
 
@@ -5856,7 +5856,7 @@ var hasDefaultValue;
     };
   }
   init_first = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/first.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/first.js"() {
       init_timers_inject();
       init_EmptyError();
       init_filter();
@@ -5867,7 +5867,7 @@ var hasDefaultValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/groupBy.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/groupBy.js
   function groupBy(keySelector, elementOrOptions, duration, connector) {
     return operate(function(source, subscriber) {
 var element, groups, notify, handleError, activeGroups, teardownAttempted, groupBySourceSubscriber;
@@ -5944,7 +5944,7 @@ var innerSub;
     });
   }
   init_groupBy = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/groupBy.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/groupBy.js"() {
       init_timers_inject();
       init_Observable();
       init_innerFrom();
@@ -5954,7 +5954,7 @@ var innerSub;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/isEmpty.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/isEmpty.js
   function isEmpty() {
     return operate(function(source, subscriber) {
       source.subscribe(createOperatorSubscriber(subscriber, function() {
@@ -5967,14 +5967,14 @@ var innerSub;
     });
   }
   init_isEmpty = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/isEmpty.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/isEmpty.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/takeLast.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/takeLast.js
   function takeLast(count2) {
     return count2 <= 0 ? function() {
       return EMPTY;
@@ -6010,7 +6010,7 @@ var e_1, _a, buffer_1, buffer_1_1, value;
     });
   }
   init_takeLast = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/takeLast.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/takeLast.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_empty();
@@ -6019,7 +6019,7 @@ var e_1, _a, buffer_1, buffer_1_1, value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/last.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/last.js
   function last2(predicate, defaultValue) {
 var hasDefaultValue;
 
@@ -6033,7 +6033,7 @@ var hasDefaultValue;
     };
   }
   init_last = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/last.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/last.js"() {
       init_timers_inject();
       init_EmptyError();
       init_filter();
@@ -6044,7 +6044,7 @@ var hasDefaultValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/materialize.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/materialize.js
   function materialize() {
     return operate(function(source, subscriber) {
       source.subscribe(createOperatorSubscriber(subscriber, function(value) {
@@ -6059,7 +6059,7 @@ var hasDefaultValue;
     });
   }
   init_materialize = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/materialize.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/materialize.js"() {
       init_timers_inject();
       init_Notification();
       init_lift();
@@ -6067,7 +6067,7 @@ var hasDefaultValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/max.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/max.js
   function max(comparer) {
     return reduce(isFunction(comparer) ? function(x, y) {
       return comparer(x, y) > 0 ? x : y;
@@ -6076,24 +6076,24 @@ var hasDefaultValue;
     });
   }
   init_max = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/max.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/max.js"() {
       init_timers_inject();
       init_reduce();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/flatMap.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/flatMap.js
   ;
   init_flatMap = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/flatMap.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/flatMap.js"() {
       init_timers_inject();
       init_mergeMap();
       flatMap = mergeMap;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeMapTo.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/mergeMapTo.js
   function mergeMapTo(innerObservable, resultSelector, concurrent) {
     if (concurrent === void 0) {
       concurrent = Infinity;
@@ -6111,14 +6111,14 @@ var hasDefaultValue;
     }, concurrent);
   }
   init_mergeMapTo = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeMapTo.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/mergeMapTo.js"() {
       init_timers_inject();
       init_mergeMap();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeScan.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/mergeScan.js
   function mergeScan(accumulator, seed, concurrent) {
     if (concurrent === void 0) {
       concurrent = Infinity;
@@ -6137,14 +6137,14 @@ var state;
     });
   }
   init_mergeScan = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeScan.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/mergeScan.js"() {
       init_timers_inject();
       init_lift();
       init_mergeInternals();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/merge.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/merge.js
   function merge2() {
 var args, _i, scheduler, concurrent;
 
@@ -6159,7 +6159,7 @@ var args, _i, scheduler, concurrent;
     });
   }
   init_merge2 = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/merge.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/merge.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_lift();
@@ -6169,7 +6169,7 @@ var args, _i, scheduler, concurrent;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/mergeWith.js
   function mergeWith() {
 var otherSources, _i;
 
@@ -6180,14 +6180,14 @@ var otherSources, _i;
     return merge2.apply(void 0, __spreadArray([], __read(otherSources)));
   }
   init_mergeWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/mergeWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/mergeWith.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_merge2();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/min.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/min.js
   function min(comparer) {
     return reduce(isFunction(comparer) ? function(x, y) {
       return comparer(x, y) < 0 ? x : y;
@@ -6196,14 +6196,14 @@ var otherSources, _i;
     });
   }
   init_min = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/min.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/min.js"() {
       init_timers_inject();
       init_reduce();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/multicast.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/multicast.js
   function multicast(subjectOrSubjectFactory, selector) {
 var subjectFactory;
 
@@ -6220,7 +6220,7 @@ var subjectFactory;
     };
   }
   init_multicast = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/multicast.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/multicast.js"() {
       init_timers_inject();
       init_ConnectableObservable();
       init_isFunction();
@@ -6228,7 +6228,7 @@ var subjectFactory;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/onErrorResumeNextWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/onErrorResumeNextWith.js
   function onErrorResumeNextWith() {
 var sources, _i, nextSources;
 
@@ -6242,7 +6242,7 @@ var sources, _i, nextSources;
     };
   }
   init_onErrorResumeNextWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/onErrorResumeNextWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/onErrorResumeNextWith.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_argsOrArgArray();
@@ -6250,7 +6250,7 @@ var sources, _i, nextSources;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/pairwise.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/pairwise.js
   function pairwise() {
     return operate(function(source, subscriber) {
 var prev, hasPrev;
@@ -6268,14 +6268,14 @@ var p;
     });
   }
   init_pairwise = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/pairwise.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/pairwise.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/pluck.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/pluck.js
   function pluck() {
 var properties, _i, length;
 
@@ -6303,13 +6303,13 @@ var currentProp, i, p;
     });
   }
   init_pluck = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/pluck.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/pluck.js"() {
       init_timers_inject();
       init_map();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publish.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/publish.js
   function publish(selector) {
     return selector ? function(source) {
       return connect(selector)(source);
@@ -6318,7 +6318,7 @@ var currentProp, i, p;
     };
   }
   init_publish = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publish.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/publish.js"() {
       init_timers_inject();
       init_Subject();
       init_multicast();
@@ -6326,7 +6326,7 @@ var currentProp, i, p;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publishBehavior.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/publishBehavior.js
   function publishBehavior(initialValue) {
     return function(source) {
 var subject;
@@ -6338,14 +6338,14 @@ var subject;
     };
   }
   init_publishBehavior = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publishBehavior.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/publishBehavior.js"() {
       init_timers_inject();
       init_BehaviorSubject();
       init_ConnectableObservable();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publishLast.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/publishLast.js
   function publishLast() {
     return function(source) {
 var subject;
@@ -6357,14 +6357,14 @@ var subject;
     };
   }
   init_publishLast = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publishLast.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/publishLast.js"() {
       init_timers_inject();
       init_AsyncSubject();
       init_ConnectableObservable();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publishReplay.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/publishReplay.js
   function publishReplay(bufferSize, windowTime2, selectorOrScheduler, timestampProvider) {
 var selector;
 
@@ -6377,7 +6377,7 @@ var selector;
     };
   }
   init_publishReplay = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/publishReplay.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/publishReplay.js"() {
       init_timers_inject();
       init_ReplaySubject();
       init_multicast();
@@ -6385,7 +6385,7 @@ var selector;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/raceWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/raceWith.js
   function raceWith() {
 var otherSources, _i;
 
@@ -6398,7 +6398,7 @@ var otherSources, _i;
     });
   }
   init_raceWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/raceWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/raceWith.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_race();
@@ -6407,7 +6407,7 @@ var otherSources, _i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/repeat.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/repeat.js
   function repeat(countOrConfig) {
 var _a, count2, delay2;
 
@@ -6467,7 +6467,7 @@ var syncUnsub;
     });
   }
   init_repeat = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/repeat.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/repeat.js"() {
       init_timers_inject();
       init_empty();
       init_lift();
@@ -6477,7 +6477,7 @@ var syncUnsub;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/repeatWhen.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/repeatWhen.js
   function repeatWhen(notifier) {
     return operate(function(source, subscriber) {
 var innerSub, syncResub, completions$, isNotifierComplete, isMainComplete, checkComplete, getCompletionSubject, subscribeForRepeatWhen;
@@ -6523,7 +6523,7 @@ var innerSub, syncResub, completions$, isNotifierComplete, isMainComplete, check
     });
   }
   init_repeatWhen = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/repeatWhen.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/repeatWhen.js"() {
       init_timers_inject();
       init_innerFrom();
       init_Subject();
@@ -6532,7 +6532,7 @@ var innerSub, syncResub, completions$, isNotifierComplete, isMainComplete, check
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/retry.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/retry.js
   function retry(configOrCount) {
 var config2, _a, count2, delay2, _b, resetOnSuccess;
 
@@ -6601,7 +6601,7 @@ var resub_1, notifier, notifierSubscriber_1;
     });
   }
   init_retry = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/retry.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/retry.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
@@ -6611,7 +6611,7 @@ var resub_1, notifier, notifierSubscriber_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/retryWhen.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/retryWhen.js
   function retryWhen(notifier) {
     return operate(function(source, subscriber) {
 var innerSub, syncResub, errors$, subscribeForRetryWhen;
@@ -6642,7 +6642,7 @@ var innerSub, syncResub, errors$, subscribeForRetryWhen;
     });
   }
   init_retryWhen = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/retryWhen.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/retryWhen.js"() {
       init_timers_inject();
       init_innerFrom();
       init_Subject();
@@ -6651,7 +6651,7 @@ var innerSub, syncResub, errors$, subscribeForRetryWhen;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/sample.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/sample.js
   function sample(notifier) {
     return operate(function(source, subscriber) {
 var hasValue, lastValue;
@@ -6675,7 +6675,7 @@ var value;
     });
   }
   init_sample = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/sample.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/sample.js"() {
       init_timers_inject();
       init_innerFrom();
       init_lift();
@@ -6684,7 +6684,7 @@ var value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/sampleTime.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/sampleTime.js
   function sampleTime(period, scheduler) {
     if (scheduler === void 0) {
       scheduler = asyncScheduler;
@@ -6692,7 +6692,7 @@ var value;
     return sample(interval(period, scheduler));
   }
   init_sampleTime = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/sampleTime.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/sampleTime.js"() {
       init_timers_inject();
       init_async();
       init_sample();
@@ -6700,19 +6700,19 @@ var value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/scan.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/scan.js
   function scan(accumulator, seed) {
     return operate(scanInternals(accumulator, seed, arguments.length >= 2, true));
   }
   init_scan = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/scan.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/scan.js"() {
       init_timers_inject();
       init_lift();
       init_scanInternals();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/sequenceEqual.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/sequenceEqual.js
   function sequenceEqual(compareTo, comparator) {
     if (comparator === void 0) {
       comparator = function(a, b) {
@@ -6761,7 +6761,7 @@ var complete, buffer2;
     };
   }
   init_sequenceEqual = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/sequenceEqual.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/sequenceEqual.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
@@ -6769,7 +6769,7 @@ var complete, buffer2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/share.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/share.js
   function share(options) {
 var _a, connector, _b, resetOnError, _c, resetOnComplete, _d, resetOnRefCountZero;
 
@@ -6865,7 +6865,7 @@ var args, _i, onSubscriber;
     return innerFrom(on.apply(void 0, __spreadArray([], __read(args)))).subscribe(onSubscriber);
   }
   init_share = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/share.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/share.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_innerFrom();
@@ -6875,7 +6875,7 @@ var args, _i, onSubscriber;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/shareReplay.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/shareReplay.js
   function shareReplay(configOrBufferSize, windowTime2, scheduler) {
 var _a, _b, _c, bufferSize, refCount2;
 
@@ -6897,14 +6897,14 @@ var _a, _b, _c, bufferSize, refCount2;
     });
   }
   init_shareReplay = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/shareReplay.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/shareReplay.js"() {
       init_timers_inject();
       init_ReplaySubject();
       init_share();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/single.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/single.js
   function single(predicate) {
     return operate(function(source, subscriber) {
 var hasValue, singleValue, seenValue, index;
@@ -6931,7 +6931,7 @@ var hasValue, singleValue, seenValue, index;
     });
   }
   init_single = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/single.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/single.js"() {
       init_timers_inject();
       init_EmptyError();
       init_SequenceError();
@@ -6941,20 +6941,20 @@ var hasValue, singleValue, seenValue, index;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skip.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/skip.js
   function skip(count2) {
     return filter(function(_, index) {
       return count2 <= index;
     });
   }
   init_skip = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skip.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/skip.js"() {
       init_timers_inject();
       init_filter();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skipLast.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/skipLast.js
   function skipLast(skipCount) {
     return skipCount <= 0 ? identity : operate(function(source, subscriber) {
 var ring, seen;
@@ -6980,7 +6980,7 @@ var valueIndex, index, oldValue;
     });
   }
   init_skipLast = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skipLast.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/skipLast.js"() {
       init_timers_inject();
       init_identity();
       init_lift();
@@ -6988,7 +6988,7 @@ var valueIndex, index, oldValue;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skipUntil.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/skipUntil.js
   function skipUntil(notifier) {
     return operate(function(source, subscriber) {
 var taking, skipSubscriber;
@@ -7005,7 +7005,7 @@ var taking, skipSubscriber;
     });
   }
   init_skipUntil = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skipUntil.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/skipUntil.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
@@ -7014,7 +7014,7 @@ var taking, skipSubscriber;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skipWhile.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/skipWhile.js
   function skipWhile(predicate) {
     return operate(function(source, subscriber) {
 var taking, index;
@@ -7027,14 +7027,14 @@ var taking, index;
     });
   }
   init_skipWhile = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/skipWhile.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/skipWhile.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/startWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/startWith.js
   function startWith() {
 var values, _i, scheduler;
 
@@ -7048,7 +7048,7 @@ var values, _i, scheduler;
     });
   }
   init_startWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/startWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/startWith.js"() {
       init_timers_inject();
       init_concat();
       init_args();
@@ -7056,7 +7056,7 @@ var values, _i, scheduler;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchMap.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/switchMap.js
   function switchMap(project, resultSelector) {
     return operate(function(source, subscriber) {
 var innerSubscriber, index, isComplete, checkComplete;
@@ -7086,7 +7086,7 @@ var innerIndex, outerIndex;
     });
   }
   init_switchMap = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchMap.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/switchMap.js"() {
       init_timers_inject();
       init_innerFrom();
       init_lift();
@@ -7094,19 +7094,19 @@ var innerIndex, outerIndex;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchAll.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/switchAll.js
   function switchAll() {
     return switchMap(identity);
   }
   init_switchAll = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchAll.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/switchAll.js"() {
       init_timers_inject();
       init_switchMap();
       init_identity();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchMapTo.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/switchMapTo.js
   function switchMapTo(innerObservable, resultSelector) {
     return isFunction(resultSelector) ? switchMap(function() {
       return innerObservable;
@@ -7115,14 +7115,14 @@ var innerIndex, outerIndex;
     });
   }
   init_switchMapTo = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchMapTo.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/switchMapTo.js"() {
       init_timers_inject();
       init_switchMap();
       init_isFunction();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchScan.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/switchScan.js
   function switchScan(accumulator, seed) {
     return operate(function(source, subscriber) {
 var state;
@@ -7139,14 +7139,14 @@ var state;
     });
   }
   init_switchScan = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/switchScan.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/switchScan.js"() {
       init_timers_inject();
       init_switchMap();
       init_lift();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/takeUntil.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/takeUntil.js
   function takeUntil(notifier) {
     return operate(function(source, subscriber) {
       innerFrom(notifier).subscribe(createOperatorSubscriber(subscriber, function() {
@@ -7156,7 +7156,7 @@ var state;
     });
   }
   init_takeUntil = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/takeUntil.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/takeUntil.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
@@ -7165,7 +7165,7 @@ var state;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/takeWhile.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/takeWhile.js
   function takeWhile(predicate, inclusive) {
     if (inclusive === void 0) {
       inclusive = false;
@@ -7184,14 +7184,14 @@ var result;
     });
   }
   init_takeWhile = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/takeWhile.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/takeWhile.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/tap.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/tap.js
   function tap(observerOrNext, error, complete) {
 var tapObserver;
 
@@ -7234,7 +7234,7 @@ var _a2, _b;
     }) : identity;
   }
   init_tap = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/tap.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/tap.js"() {
       init_timers_inject();
       init_isFunction();
       init_lift();
@@ -7243,7 +7243,7 @@ var _a2, _b;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/throttle.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/throttle.js
   function throttle(durationSelector, config2) {
     return operate(function(source, subscriber) {
 var _a, _b, leading, _c, trailing, hasValue, sendValue, throttled, isComplete, endThrottling, cleanupThrottling, startThrottle, send;
@@ -7290,7 +7290,7 @@ var value;
     });
   }
   init_throttle = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/throttle.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/throttle.js"() {
       init_timers_inject();
       init_lift();
       init_OperatorSubscriber();
@@ -7298,7 +7298,7 @@ var value;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/throttleTime.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/throttleTime.js
   function throttleTime(duration, scheduler, config2) {
 var duration$;
 
@@ -7311,7 +7311,7 @@ var duration$;
     }, config2);
   }
   init_throttleTime = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/throttleTime.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/throttleTime.js"() {
       init_timers_inject();
       init_async();
       init_throttle();
@@ -7319,7 +7319,7 @@ var duration$;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timeInterval.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/timeInterval.js
   function timeInterval(scheduler) {
     if (scheduler === void 0) {
       scheduler = asyncScheduler;
@@ -7340,7 +7340,7 @@ var now, interval2;
   }
   ;
   init_timeInterval = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timeInterval.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/timeInterval.js"() {
       init_timers_inject();
       init_async();
       init_lift();
@@ -7355,7 +7355,7 @@ var now, interval2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timeoutWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/timeoutWith.js
   function timeoutWith(due, withObservable, scheduler) {
 var first2, each, _with;
 
@@ -7386,7 +7386,7 @@ var first2, each, _with;
     });
   }
   init_timeoutWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timeoutWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/timeoutWith.js"() {
       init_timers_inject();
       init_async();
       init_isDate();
@@ -7394,7 +7394,7 @@ var first2, each, _with;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timestamp.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/timestamp.js
   function timestamp(timestampProvider) {
     if (timestampProvider === void 0) {
       timestampProvider = dateTimestampProvider;
@@ -7404,14 +7404,14 @@ var first2, each, _with;
     });
   }
   init_timestamp = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/timestamp.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/timestamp.js"() {
       init_timers_inject();
       init_dateTimestampProvider();
       init_map();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/window.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/window.js
   function window(windowBoundaries) {
     return operate(function(source, subscriber) {
 var windowSubject, errorHandler;
@@ -7439,7 +7439,7 @@ var windowSubject, errorHandler;
     });
   }
   init_window = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/window.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/window.js"() {
       init_timers_inject();
       init_Subject();
       init_lift();
@@ -7449,7 +7449,7 @@ var windowSubject, errorHandler;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowCount.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/windowCount.js
   function windowCount(windowSize, startWindowEvery) {
 var startEvery;
 
@@ -7508,7 +7508,7 @@ var e_1, _a, windows_1, windows_1_1, window_1, c, window_2;
     });
   }
   init_windowCount = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowCount.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/windowCount.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subject();
@@ -7517,7 +7517,7 @@ var e_1, _a, windows_1, windows_1_1, window_1, c, window_2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowTime.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/windowTime.js
   function windowTime(windowTimeSpan) {
 var _a, _b, otherArgs, _i, scheduler, windowCreationInterval, maxWindowSize;
 
@@ -7601,7 +7601,7 @@ var window2;
     });
   }
   init_windowTime = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowTime.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/windowTime.js"() {
       init_timers_inject();
       init_Subject();
       init_async();
@@ -7614,7 +7614,7 @@ var window2;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowToggle.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/windowToggle.js
   function windowToggle(openings, closingSelector) {
     return operate(function(source, subscriber) {
 var windows, handleError;
@@ -7679,7 +7679,7 @@ var e_1, _a, windowsCopy, windowsCopy_1, windowsCopy_1_1, window_1;
     });
   }
   init_windowToggle = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowToggle.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/windowToggle.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_Subject();
@@ -7692,7 +7692,7 @@ var e_1, _a, windowsCopy, windowsCopy_1, windowsCopy_1_1, window_1;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowWhen.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/windowWhen.js
   function windowWhen(closingSelector) {
     return operate(function(source, subscriber) {
 var window2, closingSubscriber, handleError, openWindow;
@@ -7732,7 +7732,7 @@ var closingNotifier;
     });
   }
   init_windowWhen = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/windowWhen.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/windowWhen.js"() {
       init_timers_inject();
       init_Subject();
       init_lift();
@@ -7741,7 +7741,7 @@ var closingNotifier;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/withLatestFrom.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/withLatestFrom.js
   function withLatestFrom() {
 var inputs, _i, project;
 
@@ -7782,7 +7782,7 @@ var values;
     });
   }
   init_withLatestFrom = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/withLatestFrom.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/withLatestFrom.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_lift();
@@ -7794,19 +7794,19 @@ var values;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/zipAll.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/zipAll.js
   function zipAll(project) {
     return joinAllInternals(zip, project);
   }
   init_zipAll = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/zipAll.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/zipAll.js"() {
       init_timers_inject();
       init_zip();
       init_joinAllInternals();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/zip.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/zip.js
   function zip2() {
 var sources, _i;
 
@@ -7819,7 +7819,7 @@ var sources, _i;
     });
   }
   init_zip2 = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/zip.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/zip.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_zip();
@@ -7827,7 +7827,7 @@ var sources, _i;
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/zipWith.js
+  // ../node_modules/rxjs/dist/esm5/internal/operators/zipWith.js
   function zipWith() {
 var otherInputs, _i;
 
@@ -7838,14 +7838,14 @@ var otherInputs, _i;
     return zip2.apply(void 0, __spreadArray([], __read(otherInputs)));
   }
   init_zipWith = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/internal/operators/zipWith.js"() {
+    "../node_modules/rxjs/dist/esm5/internal/operators/zipWith.js"() {
       init_timers_inject();
       init_tslib_es6();
       init_zip2();
     }
   });
 
-  // apps/omarchy/node_modules/rxjs/dist/esm5/index.js
+  // ../node_modules/rxjs/dist/esm5/index.js
   esm5_exports = {};
   __export(esm5_exports, {
     ArgumentOutOfRangeError: () => ArgumentOutOfRangeError,
@@ -8023,7 +8023,7 @@ var otherInputs, _i;
     zipWith: () => zipWith
   });
   init_esm5 = __esm({
-    "apps/omarchy/node_modules/rxjs/dist/esm5/index.js"() {
+    "../node_modules/rxjs/dist/esm5/index.js"() {
       init_timers_inject();
       init_Observable();
       init_ConnectableObservable();
@@ -8196,9 +8196,9 @@ var otherInputs, _i;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/Model.js
+  // Model.js
   require_Model = __commonJS({
-    "apps/omarchy/fvoska.kef-now/Model.js"(exports, module) {
+    "Model.js"(exports, module) {
 var paths, subscribedPaths, selectableSources, stepRange, defaultStep, ledColors, cliampBusName;
 
       init_timers_inject();
@@ -8973,9 +8973,9 @@ var h;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/events.js
+  // core/events.js
   require_events = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/events.js"(exports, module) {
+    "core/events.js"(exports, module) {
 var E;
 
       init_timers_inject();
@@ -9114,6 +9114,14 @@ var E;
         EQ_ASK_ENDED: "eq/askEnded",
         UI_EQ_SET: "ui/eqSet",
         // { values, byHand } — shown at once, written coalesced; ignored while calibrating; byHand: one control, which can bring others with it (a sub preset)
+        UI_EQ_LOAD: "ui/eqLoad",
+        // { raw } — a whole KEF Connect profile for this input, with its name
+        UI_EQ_SAME: "ui/eqSame",
+        // copies the EQ that is on to the other inputs, now
+        EQ_COPYING: "eq/copying",
+        // { inputs } — that has begun
+        EQ_COPIED: "eq/copied",
+        // { ok, inputs, text }
         UI_EQ_RESET: "ui/eqReset",
         // back to the EQ from when the window opened
         EQ_LOADING: "eq/loading",
@@ -9122,6 +9130,8 @@ var E;
         // { profile, writes } — writes: eq.writes when it was asked for
         EQ_READ_FAILED: "eq/readFailed",
         // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
+        EQ_INPUTS: "eq/inputs",
+        // { list: [{ input, raw, values }] or null } — the profile of each input
         EQ_RANGES: "eq/ranges",
         // { ranges, model } — what the speaker says each control accepts, and its model
         EQ_WRITING: "eq/writing",
@@ -9180,6 +9190,8 @@ var E;
         // { name } — the EQ as it is now
         UI_PROFILE_APPLY: "ui/profileApply",
         // { id }
+        UI_PROFILE_COPY: "ui/profileCopy",
+        // { name, values } — keeps a KEF Connect profile in KEF Now
         UI_PROFILE_RENAME: "ui/profileRename",
         // { id, name }
         UI_PROFILE_DELETE: "ui/profileDelete"
@@ -9189,9 +9201,9 @@ var E;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/validate.js
+  // core/validate.js
   require_validate = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/validate.js"(exports, module) {
+    "core/validate.js"(exports, module) {
 var Model;
 
       init_timers_inject();
@@ -9221,9 +9233,9 @@ var a;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/settings.js
+  // core/slices/settings.js
   require_settings = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/settings.js"(exports, module) {
+    "core/slices/settings.js"(exports, module) {
 var Model, E, validate, rules;
 
       init_timers_inject();
@@ -9246,6 +9258,9 @@ var Model, E, validate, rules;
           // sub: the subwoofer is calibrated too, when there is one; volume: the
           // speaker's while it is measured (-1: as it is, turned up when too quiet).
           calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
+          // What is set here goes to all of the speaker's inputs, which each have an
+          // EQ of their own.
+          sameEq: true,
           savedText: ""
         };
       }
@@ -9294,7 +9309,8 @@ var Model, E, validate, rules;
         barCover: onUnlessFalse,
         mass: { url: massUrl, player: id200 },
         roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 },
-        calibration: { mic: name300, output: name300, file: path, target, sub: onUnlessFalse, volume: limit }
+        calibration: { mic: name300, output: name300, file: path, target, sub: onUnlessFalse, volume: limit },
+        sameEq: onUnlessFalse
       };
       function isObject(v) {
         return !!v && typeof v === "object" && !Array.isArray(v);
@@ -9336,7 +9352,8 @@ var s, fields, out;
           barCover: s.barCover,
           mass: s.musicAssistant,
           roon: s.roon,
-          calibration: s.calibration
+          calibration: s.calibration,
+          sameEq: s.sameEq
         };
         out = merge3(initial(), fields, rules);
         out.loaded = true;
@@ -9361,7 +9378,8 @@ var file;
             target: st.calibration.target,
             sub: st.calibration.sub,
             volume: st.calibration.volume
-          }
+          },
+          sameEq: st.sameEq
         };
         return JSON.stringify(file, null, 2) + "\n";
       }
@@ -9398,9 +9416,9 @@ var next;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/speaker.js
+  // core/slices/speaker.js
   require_speaker = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/speaker.js"(exports, module) {
+    "core/slices/speaker.js"(exports, module) {
 var Model, E, ECHO_TTL_MS, MAX_BACKOFF_S;
 
       init_timers_inject();
@@ -9637,9 +9655,9 @@ var volume, v;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/cliamp.js
+  // core/slices/cliamp.js
   require_cliamp = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/cliamp.js"(exports, module) {
+    "core/slices/cliamp.js"(exports, module) {
 var E;
 
       init_timers_inject();
@@ -9714,9 +9732,9 @@ var snap, next, name;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/mass.js
+  // core/slices/mass.js
   require_mass = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/mass.js"(exports, module) {
+    "core/slices/mass.js"(exports, module) {
 var Model, E, MAX_TOKEN;
 
       init_timers_inject();
@@ -9779,9 +9797,9 @@ var settings, p, q;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/roon.js
+  // core/slices/roon.js
   require_roon = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/roon.js"(exports, module) {
+    "core/slices/roon.js"(exports, module) {
 var Model, E, MAX_ZONES;
 
       init_timers_inject();
@@ -9874,9 +9892,9 @@ var after;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/sender.js
+  // core/slices/sender.js
   require_sender = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/sender.js"(exports, module) {
+    "core/slices/sender.js"(exports, module) {
 var E;
 
       init_timers_inject();
@@ -9895,9 +9913,9 @@ var held;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/cover.js
+  // core/slices/cover.js
   require_cover = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/cover.js"(exports, module) {
+    "core/slices/cover.js"(exports, module) {
 var E, LAST_ATTEMPT;
 
       init_timers_inject();
@@ -9925,9 +9943,9 @@ var last3;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/assumptions.json
+  // assumptions.json
   require_assumptions = __commonJS({
-    "apps/omarchy/fvoska.kef-now/assumptions.json"(exports, module) {
+    "assumptions.json"(exports, module) {
       module.exports = {
         eqPathV2: {
           value: "kef:eqProfile/v2",
@@ -9960,6 +9978,12 @@ var last3;
           what: "Lowest, highest and step of each EQ control, when the speaker does not say.",
           unsure: "As an LSX II LT lists them, firmware 2.2.91, 2026-12-26. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
           tell: "Compare with KEF Connect's Expert mode. A value the speaker refuses shows an error and jumps back."
+        },
+        eqInputsPath: {
+          value: "settings:/kef/dedicatedEqProfiles",
+          what: "Where the speaker keeps the KEF Connect profile of each of its inputs.",
+          unsure: "From go-kef-w2, whose author tried it on an LS60. Not tried on the LSX II LT.",
+          tell: "check lists the inputs with their profiles, or says that there are none."
         },
         eqDecimalFields: {
           value: ["deskModeSetting", "wallModeSetting", "trebleAmount", "subwooferGain"],
@@ -10219,9 +10243,9 @@ var last3;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/assumptions.js
+  // core/assumptions.js
   require_assumptions2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/assumptions.js"(exports, module) {
+    "core/assumptions.js"(exports, module) {
 var list, MAX_TEXT;
 
       init_timers_inject();
@@ -10288,9 +10312,9 @@ var out, user;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/assumptions.js
+  // core/slices/assumptions.js
   require_assumptions3 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/assumptions.js"(exports, module) {
+    "core/slices/assumptions.js"(exports, module) {
 var E, assumptions;
 
       init_timers_inject();
@@ -10310,9 +10334,9 @@ var next;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/eq/sub-presets.js
+  // core/eq/sub-presets.js
   require_sub_presets = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/eq/sub-presets.js"(exports, module) {
+    "core/eq/sub-presets.js"(exports, module) {
 var PRESETS, MODELS, FREQS, GAINS, TWO;
 
       init_timers_inject();
@@ -10375,9 +10399,9 @@ var family, kw1, freqs, count2, gain, gains, odd;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/eq/profile.js
+  // core/eq/profile.js
   require_profile = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/eq/profile.js"(exports, module) {
+    "core/eq/profile.js"(exports, module) {
 var PRESETS, BOOLS, NUMBERS, CHOICES, V1_LISTS;
 
       init_timers_inject();
@@ -10482,6 +10506,43 @@ var names;
           return typeof patch[k] === "number" ? sameNumber(values[k], patch[k]) : values[k] === patch[k];
         });
       }
+      function who(raw) {
+        function text(v) {
+          return typeof v === "string" ? v.slice(0, 100) : "";
+        }
+        return { id: text(raw && raw.profileId), name: text(raw && raw.profileName) };
+      }
+      function isWhole(raw) {
+        return isObject(raw) && !isObject(raw.dspInfo);
+      }
+      function sameProfile(a, b) {
+var x, y;
+
+        x = who(a);
+        y = who(b);
+        return x.id !== "" || y.id !== "" ? x.id === y.id : x.name === y.name;
+      }
+      function replace(profile, raw) {
+var out;
+
+        out = { type: profile.type };
+        out[profile.type] = Object.assign({}, profile.raw, raw);
+        return out;
+      }
+      function parseInputs(json, path) {
+var rows;
+
+        rows = json && Array.isArray(json.rows) ? json.rows.slice(0, 40) : [];
+        return rows.map(function(row) {
+var at, p;
+
+          at = row && typeof row.path === "string" && row.path.indexOf(path + "/") === 0 ? row.path.slice(path.length + 1) : "";
+          p = /^\w{1,40}$/.test(at) ? decode(row.value) : null;
+          return p && p.version === 2 ? { input: at, raw: p.raw, values: p.values } : null;
+        }).filter(function(x) {
+          return x !== null;
+        });
+      }
       function diff(have, want) {
 var out, k, one;
 
@@ -10511,6 +10572,11 @@ var r;
         return out;
       }
       module.exports = {
+        who,
+        isWhole,
+        sameProfile,
+        replace,
+        parseInputs,
         decode,
         encode,
         withDecimals,
@@ -10525,9 +10591,9 @@ var r;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/eq/controls.js
+  // core/eq/controls.js
   require_controls = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/eq/controls.js"(exports, module) {
+    "core/eq/controls.js"(exports, module) {
 var profile, presets, CONTROLS, GROUPS, TUNED, CROSSOVER, TUNED_FIELDS;
 
       init_timers_inject();
@@ -10728,9 +10794,9 @@ var v, row, r, list;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/eq.js
+  // core/slices/eq.js
   require_eq = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/eq.js"(exports, module) {
+    "core/slices/eq.js"(exports, module) {
 var E, profile, controls;
 
       init_timers_inject();
@@ -10751,6 +10817,17 @@ var E, profile, controls;
           ranges: {},
           base: null,
           // base: the values from when the window opened (or the first command)
+          baseRaw: null,
+          // base's whole block: which KEF Connect profile it was
+          inputs: null,
+          // the profile of each input: [{ input, raw, values }]; null: not read
+          noInputs: false,
+          // the speaker does not keep them
+          copying: false,
+          copyError: "",
+          // the EQ on its way to the other inputs (effects/eq-inputs.js)
+          load: null,
+          // { raw, values }: a whole profile on its way to the speaker
           baseKey: "",
           // the speaker and input base is of
           pending: {},
@@ -10766,7 +10843,7 @@ var E, profile, controls;
         return Object.assign({}, state.assumptions.values.eqRanges, state.eq.ranges);
       }
       function shown(slice) {
-        return slice.profile ? Object.assign({}, slice.profile.values, slice.pending) : {};
+        return slice.profile ? Object.assign({}, slice.profile.values, slice.load ? slice.load.values : null, slice.pending) : {};
       }
       function without(pending, written) {
 var out, k;
@@ -10776,7 +10853,7 @@ var out, k;
         return out;
       }
       function reduce2(slice, event, state) {
-var wanted, patch;
+var wanted, patch, whole;
 
         switch (event.type) {
           case E.UI_EQ_OPEN:
@@ -10788,15 +10865,30 @@ var wanted, patch;
           case E.EQ_ASK_ENDED:
             return slice.asked ? set(slice, { asked: false }) : slice;
           case E.EQ_LOADING:
-            return set(slice, { status: "loading", detail: "", base: event.key === slice.baseKey ? slice.base : null, baseKey: event.key, pending: {}, error: "" });
+            return set(slice, {
+              status: "loading",
+              detail: "",
+              base: event.key === slice.baseKey ? slice.base : null,
+              baseKey: event.key,
+              pending: {},
+              error: "",
+              load: null,
+              inputs: null,
+              noInputs: false,
+              copyError: ""
+            });
           case E.EQ_READ:
             if (event.writes !== void 0 && event.writes !== slice.writes) return slice;
             return set(slice, {
               status: "ready",
               detail: "",
               profile: event.profile,
-              base: slice.base || event.profile.values
+              base: slice.base || event.profile.values,
+              baseRaw: slice.base ? slice.baseRaw : event.profile.raw
             });
+          case E.EQ_INPUTS:
+            if (event.list === null && slice.inputs !== null) return slice;
+            return set(slice, { inputs: event.list, noInputs: event.list === null });
           case E.EQ_READ_FAILED:
             if (slice.status === "ready") return slice;
             return set(slice, { status: event.missing ? "missing" : "failed", detail: String(event.text || "").slice(0, 200) });
@@ -10807,6 +10899,18 @@ var wanted, patch;
             wanted = event.byHand ? controls.follow(event.values, shown(slice), slice.model) : event.values;
             patch = controls.clean(wanted, slice.profile.values, ranges(state));
             return Object.keys(patch).length === 0 ? slice : set(slice, { pending: set(slice.pending, patch), error: "" });
+          case E.UI_SETTINGS_CHANGED:
+            if (!event.patch || event.patch.sameEq !== true) return slice;
+            return slice.profile && slice.profile.version === 2 ? set(slice, { copying: true, copyError: "" }) : slice;
+          case E.UI_EQ_SAME:
+            return slice.profile && slice.profile.version === 2 ? set(slice, { copying: true, copyError: "" }) : slice;
+          case E.EQ_COPYING:
+            return set(slice, { copying: true, copyError: "" });
+          case E.EQ_COPIED:
+            return set(slice, { copying: false, copyError: event.ok ? "" : String(event.text || "failed").slice(0, 200) });
+          case E.UI_EQ_LOAD:
+            whole = slice.profile && slice.profile.version === 2 && !(state.tune && state.tune.run) ? profile.decode(profile.replace(slice.profile, event.raw)) : null;
+            return whole ? set(slice, { load: { raw: whole.raw, values: whole.values }, pending: {}, error: "" }) : slice;
           case E.EQ_WRITING:
             return set(slice, { writing: true });
           case E.EQ_WRITTEN:
@@ -10814,6 +10918,7 @@ var wanted, patch;
               writing: false,
               writes: slice.writes + 1,
               pending: without(slice.pending, event.values),
+              load: event.load && event.load === slice.load ? null : slice.load,
               profile: event.profile || slice.profile,
               error: event.ok ? "" : String(event.text || "failed").slice(0, 200)
             });
@@ -10821,15 +10926,59 @@ var wanted, patch;
         return slice;
       }
       function resetPatch(slice) {
-        return slice.base && slice.profile ? profile.diff(shown(slice), slice.base) : {};
+        if (!slice.base || !slice.profile) return {};
+        if (!profile.sameProfile(slice.load ? slice.load.raw : slice.profile.raw, slice.baseRaw)) return null;
+        return profile.diff(shown(slice), slice.base);
       }
-      module.exports = { key: "eq", initial, reduce: reduce2, ranges, shown, resetPatch };
+      function canReset(slice) {
+var patch;
+
+        patch = resetPatch(slice);
+        return patch === null || Object.keys(patch).length > 0;
+      }
+      function speakerProfiles(slice, source) {
+var live, out;
+
+        if (!slice.profile || slice.inputs === null) return [];
+        live = slice.profile;
+        out = [{ raw: live.raw, values: live.values, inputs: [], active: true }];
+        slice.inputs.forEach(function(x) {
+var mine;
+
+          mine = x.input === source ? out[0] : out.filter(function(p) {
+            return profile.sameProfile(p.raw, x.raw);
+          })[0];
+          if (mine) mine.inputs.push(x.input);
+          else out.push({ raw: x.raw, values: x.values, inputs: [x.input], active: false });
+        });
+        return out.map(function(p) {
+          return Object.assign(profile.who(p.raw), p);
+        });
+      }
+      function others(slice, source) {
+        return speakerProfiles(slice, source).filter(function(p) {
+          return !p.active && Object.keys(profile.diff(slice.profile.values, p.values)).length > 0;
+        }).reduce(function(all, p) {
+          return all.concat(p.inputs);
+        }, []);
+      }
+      module.exports = {
+        key: "eq",
+        initial,
+        reduce: reduce2,
+        ranges,
+        shown,
+        resetPatch,
+        canReset,
+        speakerProfiles,
+        others
+      };
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/tune/curves.js
+  // core/tune/curves.js
   require_curves = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/tune/curves.js"(exports, module) {
+    "core/tune/curves.js"(exports, module) {
 var POINTS, PER_OCTAVE, FREQS, i;
 
       init_timers_inject();
@@ -10992,9 +11141,9 @@ var s, offset, out, worst, inside, k, under;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/tune.js
+  // core/slices/tune.js
   require_tune = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/tune.js"(exports, module) {
+    "core/slices/tune.js"(exports, module) {
 var E, curves, MAX_POSITIONS, MAX_RESULTS;
 
       init_timers_inject();
@@ -11169,9 +11318,9 @@ var a;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/profiles.js
+  // core/slices/profiles.js
   require_profiles = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/profiles.js"(exports, module) {
+    "core/slices/profiles.js"(exports, module) {
 var E, curves, eqProfile, MAX_PROFILES, MAX_NAME;
 
       init_timers_inject();
@@ -11250,9 +11399,9 @@ var list, next, p, name;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/slices/ui.js
+  // core/slices/ui.js
   require_ui = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/slices/ui.js"(exports, module) {
+    "core/slices/ui.js"(exports, module) {
 var E;
 
       init_timers_inject();
@@ -11274,9 +11423,9 @@ var open, service;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/reducer.js
+  // core/reducer.js
   require_reducer = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/reducer.js"(exports, module) {
+    "core/reducer.js"(exports, module) {
 var slices;
 
       init_timers_inject();
@@ -11322,9 +11471,9 @@ var value;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/tune/typical.js
+  // core/tune/typical.js
   require_typical = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/tune/typical.js"(exports, module) {
+    "core/tune/typical.js"(exports, module) {
 var curves;
 
       init_timers_inject();
@@ -11357,9 +11506,9 @@ var n;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/tune/fit.js
+  // core/tune/fit.js
   require_fit = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/tune/fit.js"(exports, module) {
+    "core/tune/fit.js"(exports, module) {
 var curves, controls, typical, NEUTRAL, AXES;
 
       init_timers_inject();
@@ -11652,9 +11801,9 @@ var out, axis;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/tune/plan.js
+  // core/tune/plan.js
   require_plan = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/tune/plan.js"(exports, module) {
+    "core/tune/plan.js"(exports, module) {
 var fit, controls, WHOLE;
 
       init_timers_inject();
@@ -11782,9 +11931,9 @@ var v, top;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/tune/session.js
+  // core/tune/session.js
   require_session = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/tune/session.js"(exports, module) {
+    "core/tune/session.js"(exports, module) {
 var controls, curves, fit;
 
       init_timers_inject();
@@ -11858,9 +12007,9 @@ var s, i, t;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/tune/view.js
+  // core/tune/view.js
   require_view = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/tune/view.js"(exports, module) {
+    "core/tune/view.js"(exports, module) {
 var curves, Model, fit, plan, session, typical, controls, PRESETS, SMOOTH, SWEEP_OVERHEAD_S, EXAMPLES, kept, ERRORS;
 
       init_timers_inject();
@@ -12382,13 +12531,14 @@ var u, c, s, info, d, best, moved, hasSub;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/eq/view.js
+  // core/eq/view.js
   require_view2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/eq/view.js"(exports, module) {
-var controls, profile, eqSlice, tuneView, last3, NOTHING;
+    "core/eq/view.js"(exports, module) {
+var controls, Model, profile, eqSlice, tuneView, last3, NOTHING;
 
       init_timers_inject();
       controls = require_controls();
+      Model = require_Model();
       profile = require_profile();
       eqSlice = require_eq();
       tuneView = require_view();
@@ -12415,6 +12565,51 @@ var controls, profile, eqSlice, tuneView, last3, NOTHING;
           at: p.at,
           detail: p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? tuneView.targetText(p.target.id, p.target.name) : t("target.flat")]) : t("profile.byHand"),
           active: Object.keys(profile.diff(values, p.values)).length === 0
+        };
+      }
+      function inputsText(inputs) {
+var out;
+
+        out = [];
+        inputs.forEach(function(x, i) {
+var kind;
+
+          if (i > 0) out.push(", ");
+          kind = Model.sourceKind(x);
+          out.push(kind === "unknown" ? x : t("source." + kind));
+        });
+        return out;
+      }
+      function nameText(name) {
+        return name === "" ? t("profile.unnamed") : { text: name };
+      }
+      function speakerRows(state) {
+        return eqSlice.speakerProfiles(state.eq, state.speaker.source).map(function(p) {
+          return {
+            name: nameText(p.name),
+            detail: t("profile.usedBy", [inputsText(p.inputs)]),
+            active: p.active,
+            raw: p.raw,
+            values: p.values,
+            inputs: p.inputs,
+            plainName: p.name
+          };
+        });
+      }
+      function allInputsView(state) {
+var on, others, mine;
+
+        if (state.eq.inputs === null) return null;
+        on = state.settings.sameEq;
+        others = eqSlice.others(state.eq, state.speaker.source);
+        mine = eqSlice.speakerProfiles(state.eq, state.speaker.source)[0].inputs;
+        return {
+          on,
+          copying: state.eq.copying,
+          others,
+          canCopy: others.length > 0 && !state.eq.copying,
+          error: state.eq.copyError !== "" ? t("eq.copyFailed", [state.eq.copyError]) : null,
+          text: state.eq.copying ? t("eq.copying") : on ? others.length > 0 ? t("eq.sameOthers", [inputsText(others)]) : t("eq.sameOn") : t("eq.sameOff", [inputsText(mine)])
         };
       }
       last3 = { deps: [], curves: null };
@@ -12457,7 +12652,7 @@ var ready, values, running, c;
           problem: state.eq.error !== "" || state.eq.status === "missing" || state.eq.status === "failed",
           // During a run the controls would show test settings.
           groups: ready && !running ? explained(state, values, controls.rows(values, eqSlice.ranges(state), null)) : [],
-          canReset: ready && !running && Object.keys(eqSlice.resetPatch(state.eq)).length > 0,
+          canReset: ready && !running && eqSlice.canReset(state.eq),
           tune: tuneView.tuneView(state, values, ready),
           chart: c.chart,
           effects: c.effects,
@@ -12465,16 +12660,18 @@ var ready, values, running, c;
           profiles: state.profiles.list.map(function(p) {
             return profileRow(p, values);
           }),
+          allInputs: ready && !running ? allInputsView(state) : null,
+          speakerProfiles: ready ? speakerRows(state) : [],
           profilesDamaged: state.profiles.damaged
         };
       }
-      module.exports = { eqView, liveView: tuneView.liveView };
+      module.exports = { eqView, allInputsView, speakerRows, liveView: tuneView.liveView };
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/selectors.js
+  // core/selectors.js
   require_selectors = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/selectors.js"(exports, module) {
+    "core/selectors.js"(exports, module) {
 var Model, eqViews;
 
       init_timers_inject();
@@ -13144,9 +13341,9 @@ var writes;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/settings.js
+  // core/effects/settings.js
   require_settings2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/settings.js"(exports, module) {
+    "core/effects/settings.js"(exports, module) {
 var Rx, E, toFileText, SAVE_DELAY_MS, SAVE_TIMEOUT_MS;
 
       init_timers_inject();
@@ -13199,9 +13396,9 @@ var e;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/describe.js
+  // core/describe.js
   require_describe = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/describe.js"(exports, module) {
+    "core/describe.js"(exports, module) {
 var E, Model, selectors;
 
       init_timers_inject();
@@ -13365,9 +13562,9 @@ var out, a, b, pa, t, oa, ob, s;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/log.js
+  // core/effects/log.js
   require_log = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/log.js"(exports, module) {
+    "core/effects/log.js"(exports, module) {
 var Rx, E, describe, LOG_LIMIT, FLUSH_DELAY_MS, MAX_LINE, SAVE_TIMEOUT_MS;
 
       init_timers_inject();
@@ -13517,9 +13714,9 @@ var out;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/speaker-http.js
+  // core/speaker-http.js
   require_speaker_http = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/speaker-http.js"(exports, module) {
+    "core/speaker-http.js"(exports, module) {
 var Rx, TIMEOUT_MS, MAX_REPLY, NO_ANSWER, shells;
 
       init_timers_inject();
@@ -13639,9 +13836,9 @@ var req, plain;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/speaker.js
+  // core/effects/speaker.js
   require_speaker2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/speaker.js"(exports, module) {
+    "core/effects/speaker.js"(exports, module) {
 var Rx, Model, E, MAX_BACKOFF_S, http, reason, POLL_TIMEOUT_S, MAX_POLL_ITEMS;
 
       init_timers_inject();
@@ -13766,9 +13963,9 @@ var generation, host;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/writes.js
+  // core/effects/writes.js
   require_writes = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/writes.js"(exports, module) {
+    "core/effects/writes.js"(exports, module) {
 var Rx, Model, E, sel, http, speakerSlice, writeText, VOLUME_GAP_MS, SOURCE_COOLDOWN_MS, P;
 
       init_timers_inject();
@@ -13963,9 +14160,9 @@ var raw, s;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/cliamp.js
+  // core/effects/cliamp.js
   require_cliamp2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/cliamp.js"(exports, module) {
+    "core/effects/cliamp.js"(exports, module) {
 var Rx, E, Model, selectors, MAX_STDOUT;
 
       init_timers_inject();
@@ -14025,9 +14222,9 @@ var trigger$, gone$, lookup$, clear$;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/mass.js
+  // core/effects/mass.js
   require_mass2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/mass.js"(exports, module) {
+    "core/effects/mass.js"(exports, module) {
 var Rx, Model, E, sel, trackText, MAX_TOKEN, TIMEOUT_MS, MAX_REPLY, POLL_MS, AFTER_TRACK_MS, AFTER_SEEK_MS, TOKEN_KEY, TOKEN_LABEL, NO_RUN, NO_ANSWER;
 
       init_timers_inject();
@@ -14296,9 +14493,9 @@ var checks$, every$, afterTrack$, afterSeek$, polls$, refresh$, finds$, tokenSet
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/roon.js
+  // core/effects/roon.js
   require_roon2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/roon.js"(exports, module) {
+    "core/effects/roon.js"(exports, module) {
 var Rx, E, sel, roonSlice, RESTART_MS, ANSWER_MS, MAX_STATUS, nextId;
 
       init_timers_inject();
@@ -14442,9 +14639,9 @@ var z;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/transport.js
+  // core/effects/transport.js
   require_transport = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/transport.js"(exports, module) {
+    "core/effects/transport.js"(exports, module) {
 var Rx, Model, E, sel, writes, mass, roon, REFRESH_WAIT_MS, LABELS, CLIAMP;
 
       init_timers_inject();
@@ -14713,9 +14910,9 @@ var s, to, target, verb, sent, failed, zone, p;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/cover.js
+  // core/effects/cover.js
   require_cover2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/cover.js"(exports, module) {
+    "core/effects/cover.js"(exports, module) {
 var Rx, E, selectors, RETRY_DELAYS, TRIES, KEEP, PRUNE;
 
       init_timers_inject();
@@ -14836,9 +15033,9 @@ var counter;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/keys.js
+  // core/effects/keys.js
   require_keys = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/keys.js"(exports, module) {
+    "core/effects/keys.js"(exports, module) {
 var Rx, E, selectors;
 
       init_timers_inject();
@@ -14876,9 +15073,9 @@ var on;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/media-service.js
+  // core/effects/media-service.js
   require_media_service = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/media-service.js"(exports, module) {
+    "core/effects/media-service.js"(exports, module) {
 var Rx, E, COMMAND;
 
       init_timers_inject();
@@ -14903,10 +15100,10 @@ var Rx, E, COMMAND;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/eq.js
+  // core/effects/eq.js
   require_eq2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/eq.js"(exports, module) {
-var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_EVERY_MS, ASKED_MS;
+    "core/effects/eq.js"(exports, module) {
+var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_EVERY_MS, ASKED_MS, INPUTS_EVERY_MS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -14920,6 +15117,7 @@ var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_E
       WRITE_GAP_MS = 100;
       CONFIRM_EVERY_MS = 150;
       ASKED_MS = 3e4;
+      INPUTS_EVERY_MS = 3e4;
       function readEq(ports, state) {
 var a, last3, paths;
 
@@ -14944,20 +15142,31 @@ var p;
         }
         return ask(0);
       }
-      function readRanges(ports, state) {
-var path;
-
-        path = state.assumptions.values.eqRangesPath;
+      function getRows(ports, state, path) {
         return http.request(
           ports,
           state.settings.host,
           "GET",
           "/api/getRows?path=" + encodeURIComponent(path) + "&roles=%40all&from=0&to=100"
-        ).pipe(
+        );
+      }
+      function readRanges(ports, state) {
+        return getRows(ports, state, state.assumptions.values.eqRangesPath).pipe(
           Rx.map(function(res) {
             return res.ok ? profile.parseRanges(res.json) : {};
           })
         );
+      }
+      function readInputs(ports, state) {
+var path;
+
+        path = state.assumptions.values.eqInputsPath;
+        return getRows(ports, state, path).pipe(Rx.map(function(res) {
+var list;
+
+          list = res.ok ? profile.parseInputs(res.json, path) : [];
+          return list.length > 0 ? list : null;
+        }));
       }
       function readModel(ports, state) {
         return http.getData(ports, state.settings.host, Model.paths.modelName).pipe(Rx.map(function(res) {
@@ -14967,11 +15176,14 @@ var v;
           return v && typeof v.string_ === "string" ? v.string_.slice(0, 40) : "";
         }));
       }
-      function writeEq(ports, state, patch, scheduler) {
+      function writeEq(ports, state, patch, scheduler, raw) {
 var a, tries;
 
         a = state.assumptions.values;
         tries = Math.max(1, Math.ceil(a.eqConfirmMs / CONFIRM_EVERY_MS));
+        function done(p) {
+          return profile.has(p.values, patch) && (!raw || profile.sameProfile(p.raw, raw));
+        }
         function confirm(left, seen) {
           if (left === 0) {
             return Rx.of({ ok: false, profile: seen, text: "the speaker did not take " + (seen ? Object.keys(profile.diff(seen.values, patch)).join(", ") : "the change") });
@@ -14981,17 +15193,18 @@ var a, tries;
               return readEq(ports, state);
             }),
             Rx.mergeMap(function(r) {
-              if (r.ok && profile.has(r.profile.values, patch)) return Rx.of({ ok: true, profile: r.profile, text: "" });
+              if (r.ok && done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" });
               return confirm(left - 1, r.ok ? r.profile : seen);
             })
           );
         }
         return readEq(ports, state).pipe(Rx.mergeMap(function(r) {
-var body;
+var value, body;
 
           if (!r.ok) return Rx.of({ ok: false, profile: null, text: r.text });
-          if (profile.has(r.profile.values, patch)) return Rx.of({ ok: true, profile: r.profile, text: "" });
-          body = JSON.stringify({ path: r.path, roles: "value", value: profile.encode(r.profile, patch, a.eqNullFields) });
+          if (done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" });
+          value = raw ? profile.replace(r.profile, raw) : profile.encode(r.profile, patch, a.eqNullFields);
+          body = JSON.stringify({ path: r.path, roles: "value", value });
           return http.request(ports, state.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
             Rx.mergeMap(function(res) {
               if (!res.ok) {
@@ -15011,7 +15224,7 @@ var body;
       }
       function eqEffect(event$, state$, ports, scheduler) {
         return Rx.defer(function() {
-var read$, write$, reset$, asked$;
+var read$, inputs$, write$, reset$, asked$;
 
           function now(fn) {
             return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
@@ -15053,23 +15266,57 @@ var writes;
               );
             })
           );
-          write$ = coalesce(
-            event$.pipe(Rx.filter(function(e) {
-              return e.type === E.UI_EQ_SET;
-            })),
-            function() {
-              return now(function(s) {
+          inputs$ = state$.pipe(
+            Rx.map(function(s) {
+              if (!(s.eq.open || s.eq.asked) || !sel.connected(s) || s.eq.status !== "ready" || calibrating(s)) return "";
+              return s.speaker.generation + " " + s.speaker.source + " " + profile.who(s.eq.profile.raw).id;
+            }),
+            Rx.distinctUntilChanged(),
+            Rx.switchMap(function(key) {
+              if (key === "") return Rx.EMPTY;
+              return Rx.timer(0, INPUTS_EVERY_MS, scheduler).pipe(Rx.exhaustMap(function() {
+                return now(function(s) {
+                  return readInputs(ports, s);
+                });
+              }), Rx.map(function(list) {
+                return { type: E.EQ_INPUTS, list };
+              }));
+            })
+          );
+          function writeLoad() {
+            return now(function(s) {
+var load;
+
+              load = s.eq.load;
+              if (!load || calibrating(s)) return Rx.EMPTY;
+              return Rx.concat(
+                Rx.of({ type: E.EQ_WRITING, values: { profile: profile.who(load.raw).name } }),
+                writeEq(ports, s, load.values, scheduler, load.raw).pipe(Rx.map(function(r) {
+                  return { type: E.EQ_WRITTEN, ok: r.ok, values: {}, load, profile: r.profile, text: r.text };
+                }))
+              );
+            });
+          }
+          function writePending() {
+            return now(function(s) {
 var patch;
 
-                patch = s.eq.pending;
-                if (Object.keys(patch).length === 0 || calibrating(s)) return Rx.EMPTY;
-                return Rx.concat(
-                  Rx.of({ type: E.EQ_WRITING, values: patch }),
-                  writeEq(ports, s, patch, scheduler).pipe(Rx.map(function(r) {
-                    return { type: E.EQ_WRITTEN, ok: r.ok, values: patch, profile: r.profile, text: r.text };
-                  }))
-                );
-              });
+              patch = s.eq.pending;
+              if (Object.keys(patch).length === 0 || calibrating(s)) return Rx.EMPTY;
+              return Rx.concat(
+                Rx.of({ type: E.EQ_WRITING, values: patch }),
+                writeEq(ports, s, patch, scheduler).pipe(Rx.map(function(r) {
+                  return { type: E.EQ_WRITTEN, ok: r.ok, values: patch, profile: r.profile, text: r.text };
+                }))
+              );
+            });
+          }
+          write$ = coalesce(
+            event$.pipe(Rx.filter(function(e) {
+              return e.type === E.UI_EQ_SET || e.type === E.UI_EQ_LOAD;
+            })),
+            function() {
+              return Rx.concat(writeLoad(), Rx.defer(writePending));
             },
             WRITE_GAP_MS,
             scheduler
@@ -15080,7 +15327,10 @@ var patch;
             }),
             Rx.withLatestFrom(state$),
             Rx.map(function(pair) {
-              return { type: E.UI_EQ_SET, values: eqSlice.resetPatch(pair[1].eq) };
+var patch;
+
+              patch = eqSlice.resetPatch(pair[1].eq);
+              return patch === null ? { type: E.UI_EQ_LOAD, raw: pair[1].eq.baseRaw } : { type: E.UI_EQ_SET, values: patch };
             })
           );
           asked$ = event$.pipe(
@@ -15094,16 +15344,285 @@ var patch;
               return { type: E.EQ_ASK_ENDED };
             })
           );
-          return Rx.merge(read$, write$, reset$, asked$);
+          return Rx.merge(read$, inputs$, write$, reset$, asked$);
         });
       }
-      module.exports = { eqEffect, readEq, writeEq, CONFIRM_EVERY_MS };
+      module.exports = { eqEffect, readEq, writeEq, readInputs, CONFIRM_EVERY_MS };
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/tune/sub.js
+  // core/effects/profiles.js
+  require_profiles2 = __commonJS({
+    "core/effects/profiles.js"(exports, module) {
+var Rx, E, eqSlice, profilesSlice, session, changeable, SAVE_TIMEOUT_MS;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      eqSlice = require_eq();
+      profilesSlice = require_profiles();
+      session = require_session();
+      changeable = require_controls().changeable;
+      SAVE_TIMEOUT_MS = 5e3;
+      function make(state, name, values, now) {
+var m;
+
+        m = session.measured(state, values);
+        return {
+          id: "p" + now + "-" + state.profiles.list.length,
+          name,
+          at: now,
+          values,
+          target: m ? m.target : null,
+          rms: m ? { before: m.before.rms, after: m.after.rms } : null,
+          curves: m ? { before: m.before.db, after: m.after.db } : null
+        };
+      }
+      function profilesEffect(event$, state$, ports, scheduler) {
+var save$, add$, copy$, apply$, putBack$, keep$;
+
+        function on(type) {
+          return event$.pipe(Rx.filter(function(e) {
+            return e.type === type;
+          }), Rx.withLatestFrom(state$));
+        }
+        save$ = event$.pipe(
+          Rx.filter(function(e) {
+            return e.type === E.PROFILE_ADDED || e.type === E.UI_PROFILE_RENAME || e.type === E.UI_PROFILE_DELETE;
+          }),
+          Rx.withLatestFrom(state$),
+          Rx.concatMap(function(pair) {
+            return ports.saveProfiles(profilesSlice.toFileText(pair[1].profiles)).pipe(
+              Rx.take(1),
+              Rx.timeout({ first: SAVE_TIMEOUT_MS, scheduler, with: function() {
+                return Rx.of(false);
+              } }),
+              Rx.mergeMap(function(ok) {
+                return ok ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "error", text: "the EQ profiles could not be saved" });
+              })
+            );
+          })
+        );
+        add$ = on(E.UI_PROFILE_SAVE).pipe(Rx.mergeMap(function(pair) {
+var s, name;
+
+          s = pair[1];
+          name = profilesSlice.cleanName(pair[0].name);
+          if (name === "" || !s.eq.profile || s.tune.run) return Rx.EMPTY;
+          return Rx.of({ type: E.PROFILE_ADDED, profile: make(s, name, eqSlice.shown(s.eq), ports.now()) });
+        }));
+        copy$ = on(E.UI_PROFILE_COPY).pipe(Rx.mergeMap(function(pair) {
+var name;
+
+          name = profilesSlice.cleanName(pair[0].name);
+          return name === "" ? Rx.EMPTY : Rx.of({ type: E.PROFILE_ADDED, profile: make(pair[1], name, pair[0].values, ports.now()) });
+        }));
+        apply$ = on(E.UI_PROFILE_APPLY).pipe(Rx.mergeMap(function(pair) {
+var p;
+
+          p = pair[1].profiles.list.filter(function(x) {
+            return x.id === pair[0].id;
+          })[0];
+          return p ? Rx.of({ type: E.UI_EQ_SET, values: p.values }) : Rx.EMPTY;
+        }));
+        putBack$ = on(E.UI_TUNE_PUT_BACK).pipe(Rx.mergeMap(function(pair) {
+var m;
+
+          m = pair[1].tune.session;
+          return m ? Rx.of({ type: E.UI_EQ_SET, values: changeable(m.original) }) : Rx.EMPTY;
+        }));
+        keep$ = on(E.PROFILES_READ).pipe(
+          Rx.filter(function(pair) {
+            return pair[1].profiles.damaged;
+          }),
+          Rx.mergeMap(function() {
+var file;
+
+            file = ports.paths.config + "/eq-profiles";
+            return ports.run(["cp", "--", file + ".json", file + ".damaged.json"], {});
+          }),
+          Rx.map(function() {
+            return { type: E.LOG_LINE, level: "error", text: "eq-profiles.json is damaged; kept as eq-profiles.damaged.json" };
+          })
+        );
+        return Rx.merge(save$, add$, copy$, apply$, putBack$, keep$);
+      }
+      module.exports = { profilesEffect, make };
+    }
+  });
+
+  // core/effects/eq-inputs.js
+  require_eq_inputs = __commonJS({
+    "core/effects/eq-inputs.js"(exports, module) {
+var Rx, Model, E, sel, http, profile, eq, makeProfile, SETTLED_MS, ROUNDS;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      Model = require_Model();
+      E = require_events().E;
+      sel = require_selectors();
+      http = require_speaker_http();
+      profile = require_profile();
+      eq = require_eq2();
+      makeProfile = require_profiles2().make;
+      SETTLED_MS = 1e3;
+      ROUNDS = 3;
+      function differ(a, b) {
+        return Object.keys(profile.diff(a, b)).length > 0;
+      }
+      function whole(raw) {
+        return profile.decode(profile.replace({ type: "kefEqProfileV2", raw: {} }, raw));
+      }
+      function eqInputsEffect(event$, state$, ports, scheduler) {
+var changed$;
+
+        function now(fn) {
+          return state$.pipe(Rx.take(1), Rx.mergeMap(fn));
+        }
+        function log(level, text) {
+          return Rx.of({ type: E.LOG_LINE, level, text });
+        }
+        function keep(state, rows) {
+var kept;
+
+          kept = [];
+          rows.forEach(function(row) {
+var twin;
+
+            if (state.profiles.list.some(function(p) {
+              return !differ(row.values, p.values);
+            })) return;
+            twin = kept.filter(function(k) {
+              return profile.sameProfile(k.raw, row.raw) && !differ(k.values, row.values);
+            })[0];
+            if (twin) twin.inputs.push(row.input);
+            else kept.push({ raw: row.raw, values: row.values, inputs: [row.input] });
+          });
+          return Rx.from(kept.map(function(k, i) {
+var names, p;
+
+            names = k.inputs.map(function(x) {
+              return Model.sourceName(x, "");
+            }).join(", ");
+            p = makeProfile(state, ((profile.who(k.raw).name || "EQ") + " (" + names + ")").slice(0, 60), k.values, ports.now());
+            return { type: E.PROFILE_ADDED, profile: Object.assign(p, { id: p.id + "-" + i }) };
+          }));
+        }
+        function give(raw, row) {
+          return now(function(s) {
+var a, value, body;
+
+            if (s.speaker.source === row.input) {
+              return eq.writeEq(ports, s, whole(raw).values, scheduler, raw).pipe(Rx.map(function(r) {
+                return r.ok ? "" : r.text;
+              }));
+            }
+            a = s.assumptions.values;
+            value = profile.replace({ type: "kefEqProfileV2", raw: row.raw }, raw);
+            body = JSON.stringify({ path: a.eqInputsPath + "/" + row.input, roles: "value", value });
+            return http.request(ports, s.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
+              Rx.map(function(res) {
+                return res.ok ? "" : http.reason(res) + " " + String(res.text || "").slice(0, 150);
+              })
+            );
+          });
+        }
+        function has(s) {
+          return eq.readInputs(ports, s).pipe(Rx.mergeMap(function(list) {
+            if (!list) return Rx.of(null);
+            return eq.readEq(ports, s).pipe(Rx.map(function(r) {
+              return list.map(function(row) {
+                return row.input === s.speaker.source && r.ok ? { input: row.input, raw: r.profile.raw, values: r.profile.values } : row;
+              });
+            }));
+          }));
+        }
+        function ended(ok, inputs, text) {
+          return { type: E.EQ_COPIED, ok, inputs, text };
+        }
+        function copy(raw, round) {
+var wanted;
+
+          wanted = whole(raw);
+          function same(row) {
+            return profile.sameProfile(raw, row.raw) && !differ(row.values, wanted.values);
+          }
+          return now(function(s) {
+            if (!wanted || !sel.connected(s) || s.tune.run) return Rx.of(ended(true, [], ""));
+            return has(s).pipe(Rx.mergeMap(function(list) {
+var rows, names, lost, failed;
+
+              rows = (list || []).filter(function(row) {
+                return !same(row);
+              });
+              if (rows.length === 0) return Rx.concat(list ? Rx.of({ type: E.EQ_INPUTS, list }) : Rx.EMPTY, Rx.of(ended(true, [], "")));
+              names = rows.map(function(row) {
+                return row.input;
+              });
+              lost = rows.filter(function(row) {
+                return !profile.sameProfile(raw, row.raw) && differ(row.values, wanted.values);
+              });
+              failed = [];
+              return Rx.concat(
+                Rx.of({ type: E.EQ_COPYING, inputs: names }),
+                round === 1 ? keep(s, lost) : Rx.EMPTY,
+                Rx.from(rows).pipe(
+                  Rx.concatMap(function(row) {
+                    return give(raw, row).pipe(Rx.tap(function(why) {
+                      if (why !== "") failed.push(row.input + ": " + why);
+                    }));
+                  }),
+                  Rx.ignoreElements()
+                ),
+                now(has).pipe(Rx.mergeMap(function(after) {
+var ok;
+
+                  if (failed.length === 0) (after || []).forEach(function(row) {
+                    if (names.indexOf(row.input) >= 0 && !same(row)) failed.push(row.input + ": the speaker did not take it");
+                  });
+                  ok = failed.length === 0;
+                  if (!ok && round < ROUNDS) return copy(raw, round + 1);
+                  return Rx.concat(
+                    Rx.of({ type: E.EQ_INPUTS, list: after }, ended(ok, names, failed.join("; "))),
+                    log(ok ? "info" : "error", ok ? "the same EQ for " + names.join(", ") : "the EQ was not copied to every input: " + failed.join("; "))
+                  );
+                }))
+              );
+            }));
+          });
+        }
+        changed$ = event$.pipe(
+          Rx.withLatestFrom(state$),
+          Rx.map(function(pair) {
+var e, s, p, on;
+
+            e = pair[0];
+            s = pair[1];
+            p = s.eq.profile;
+            if (e.type === E.UI_EQ_SAME) return p ? { raw: p.raw, wait: 0 } : null;
+            if (!s.settings.sameEq) return null;
+            if (e.type === E.EQ_WRITTEN && e.ok && e.profile) return { raw: e.profile.raw, wait: SETTLED_MS };
+            if (e.type === E.TUNE_ENDED && e.kind === "calibrate" && !e.failure && p) return { raw: p.raw, wait: SETTLED_MS };
+            on = e.type === E.UI_SETTINGS_CHANGED && e.patch && e.patch.sameEq === true;
+            return on && p ? { raw: p.raw, wait: 0 } : null;
+          }),
+          Rx.filter(function(x) {
+            return x !== null && profile.isWhole(x.raw);
+          })
+        );
+        return changed$.pipe(Rx.switchMap(function(x) {
+          return Rx.concat(Rx.timer(x.wait, scheduler).pipe(Rx.ignoreElements()), Rx.defer(function() {
+            return copy(x.raw, 1);
+          }));
+        }));
+      }
+      module.exports = { eqInputsEffect, SETTLED_MS };
+    }
+  });
+
+  // core/tune/sub.js
   require_sub = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/tune/sub.js"(exports, module) {
+    "core/tune/sub.js"(exports, module) {
 var curves;
 
       init_timers_inject();
@@ -15186,9 +15705,9 @@ var sum, k;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/tune-files.js
+  // core/effects/tune-files.js
   require_tune_files = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/tune-files.js"(exports, module) {
+    "core/effects/tune-files.js"(exports, module) {
 var Rx, E, tuneSlice, eqSlice, chartText, ANSWER_MS, LOOK_EVERY_MS, SAVE_TIMEOUT_MS;
 
       init_timers_inject();
@@ -15320,103 +15839,9 @@ var done;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/effects/profiles.js
-  require_profiles2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/profiles.js"(exports, module) {
-var Rx, E, eqSlice, profilesSlice, session, changeable, SAVE_TIMEOUT_MS;
-
-      init_timers_inject();
-      Rx = (init_esm5(), __toCommonJS(esm5_exports));
-      E = require_events().E;
-      eqSlice = require_eq();
-      profilesSlice = require_profiles();
-      session = require_session();
-      changeable = require_controls().changeable;
-      SAVE_TIMEOUT_MS = 5e3;
-      function make(state, name, values, now) {
-var m;
-
-        m = session.measured(state, values);
-        return {
-          id: "p" + now + "-" + state.profiles.list.length,
-          name,
-          at: now,
-          values,
-          target: m ? m.target : null,
-          rms: m ? { before: m.before.rms, after: m.after.rms } : null,
-          curves: m ? { before: m.before.db, after: m.after.db } : null
-        };
-      }
-      function profilesEffect(event$, state$, ports, scheduler) {
-var save$, add$, apply$, putBack$, keep$;
-
-        function on(type) {
-          return event$.pipe(Rx.filter(function(e) {
-            return e.type === type;
-          }), Rx.withLatestFrom(state$));
-        }
-        save$ = event$.pipe(
-          Rx.filter(function(e) {
-            return e.type === E.PROFILE_ADDED || e.type === E.UI_PROFILE_RENAME || e.type === E.UI_PROFILE_DELETE;
-          }),
-          Rx.withLatestFrom(state$),
-          Rx.concatMap(function(pair) {
-            return ports.saveProfiles(profilesSlice.toFileText(pair[1].profiles)).pipe(
-              Rx.take(1),
-              Rx.timeout({ first: SAVE_TIMEOUT_MS, scheduler, with: function() {
-                return Rx.of(false);
-              } }),
-              Rx.mergeMap(function(ok) {
-                return ok ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "error", text: "the EQ profiles could not be saved" });
-              })
-            );
-          })
-        );
-        add$ = on(E.UI_PROFILE_SAVE).pipe(Rx.mergeMap(function(pair) {
-var s, name;
-
-          s = pair[1];
-          name = profilesSlice.cleanName(pair[0].name);
-          if (name === "" || !s.eq.profile || s.tune.run) return Rx.EMPTY;
-          return Rx.of({ type: E.PROFILE_ADDED, profile: make(s, name, eqSlice.shown(s.eq), ports.now()) });
-        }));
-        apply$ = on(E.UI_PROFILE_APPLY).pipe(Rx.mergeMap(function(pair) {
-var p;
-
-          p = pair[1].profiles.list.filter(function(x) {
-            return x.id === pair[0].id;
-          })[0];
-          return p ? Rx.of({ type: E.UI_EQ_SET, values: p.values }) : Rx.EMPTY;
-        }));
-        putBack$ = on(E.UI_TUNE_PUT_BACK).pipe(Rx.mergeMap(function(pair) {
-var m;
-
-          m = pair[1].tune.session;
-          return m ? Rx.of({ type: E.UI_EQ_SET, values: changeable(m.original) }) : Rx.EMPTY;
-        }));
-        keep$ = on(E.PROFILES_READ).pipe(
-          Rx.filter(function(pair) {
-            return pair[1].profiles.damaged;
-          }),
-          Rx.mergeMap(function() {
-var file;
-
-            file = ports.paths.config + "/eq-profiles";
-            return ports.run(["cp", "--", file + ".json", file + ".damaged.json"], {});
-          }),
-          Rx.map(function() {
-            return { type: E.LOG_LINE, level: "error", text: "eq-profiles.json is damaged; kept as eq-profiles.damaged.json" };
-          })
-        );
-        return Rx.merge(save$, add$, apply$, putBack$, keep$);
-      }
-      module.exports = { profilesEffect, make };
-    }
-  });
-
-  // apps/omarchy/fvoska.kef-now/core/effects/tune.js
+  // core/effects/tune.js
   require_tune2 = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/effects/tune.js"(exports, module) {
+    "core/effects/tune.js"(exports, module) {
 var Rx, Model, E, sel, controls, eqProfile, eqSlice, curves, fit, plan, session, subwoofer, errorText, eq, files, http, write, makeProfile, INPUT_WAIT_MS, SWEEP_GRACE_MS, MAX_LEVEL_SWEEPS, RESTORE_AFTER_MS, RESTORE_WAITS_S, VOLUME_CONFIRM_MS, VOLUME_READS, KEEP_AWAKE, FINAL, FINAL_AT_START, SUB_BASE, SUB_ENDS_HZ, SUB_SILENT_DB;
 
       init_timers_inject();
@@ -16288,7 +16713,7 @@ var restored;
                   }) : Rx.EMPTY,
                   then(function() {
                     run = null;
-                    return Rx.of({ type: E.TUNE_ENDED, failure: null, restored });
+                    return Rx.of({ type: E.TUNE_ENDED, kind: c.kind, failure: null, restored });
                   })
                 );
               })
@@ -16408,9 +16833,9 @@ var testing;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/store.js
+  // core/store.js
   require_store = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/store.js"(exports, module) {
+    "core/store.js"(exports, module) {
 var Rx, reducer, selectors, MAX_START_FAILURES, defaultEffects;
 
       init_timers_inject();
@@ -16431,6 +16856,7 @@ var Rx, reducer, selectors, MAX_START_FAILURES, defaultEffects;
         require_keys().keysEffect,
         require_media_service().mediaServiceEffect,
         require_eq2().eqEffect,
+        require_eq_inputs().eqInputsEffect,
         require_tune2().tuneEffect,
         require_tune_files().tuneFilesEffect,
         require_profiles2().profilesEffect
@@ -16573,10 +16999,10 @@ var starting, failedWhileStarting;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/cli.js
+  // core/cli.js
   require_cli = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/cli.js"(exports, module) {
-var Model, E, sel, controls, eqSlice, settingsSlice, view, session, NAMES, COMMANDS;
+    "core/cli.js"(exports, module) {
+var Model, E, sel, controls, eqSlice, settingsSlice, view, eqView, session, NAMES, COMMANDS;
 
       init_timers_inject();
       Model = require_Model();
@@ -16586,6 +17012,7 @@ var Model, E, sel, controls, eqSlice, settingsSlice, view, session, NAMES, COMMA
       eqSlice = require_eq();
       settingsSlice = require_settings();
       view = require_view();
+      eqView = require_view2();
       session = require_session();
       NAMES = {
         desk: "desk",
@@ -16706,14 +17133,14 @@ var c, word, patch, r, n, hit;
         return withEq(state, function(values) {
           if (args.length === 0) return showEq(state, values);
           if (args[0] === "done") {
-            if (state.eq.writing || Object.keys(state.eq.pending).length > 0) return waiting(null);
+            if (state.eq.writing || state.eq.load || Object.keys(state.eq.pending).length > 0) return waiting(null);
             return state.eq.error !== "" ? bad(t("eq.writeFailed", [state.eq.error])) : showEq(state, values);
           }
           return idle(state, function() {
 var patch, now, events, i, p;
 
             if (args[0] === "undo") {
-              if (Object.keys(eqSlice.resetPatch(state.eq)).length === 0) return good(t("cli.nothingToUndo"));
+              if (!eqSlice.canReset(state.eq)) return good(t("cli.nothingToUndo"));
               return good([], { events: [ev(E.UI_EQ_RESET)], then: ["eq", "done"] });
             }
             patch = {};
@@ -16727,6 +17154,23 @@ var patch, now, events, i, p;
               now = Object.assign({}, now, controls.follow(p.patch, now, state.eq.model));
             }
             return good([], { events, then: ["eq", "done"] });
+          });
+        });
+      }
+      function sameEverywhere(state, args) {
+        if (args[0] === "off") return good(t("cli.off"), { events: [ev(E.UI_SETTINGS_CHANGED, { patch: { sameEq: false } })] });
+        return withEq(state, function() {
+var v;
+
+          if (state.eq.inputs === null && !state.eq.noInputs) return waiting(null);
+          v = eqView.allInputsView(state);
+          if (!v) return bad(t("cli.noInputs"));
+          if (args[0] === "done") return state.eq.copying ? waiting(null) : v.error ? bad(v.error) : good([[t(v.on ? "cli.on" : "cli.off"), ". ", v.text]]);
+          if (args[0] === void 0) return good([[t(v.on ? "cli.on" : "cli.off"), ". ", v.text]], { data: { on: v.on, others: v.others } });
+          return idle(state, function() {
+            if (args[0] === "on") return good([], { events: [ev(E.UI_SETTINGS_CHANGED, { patch: { sameEq: true } })], then: ["eq-all", "done"] });
+            if (args[0] === "now") return good([], { events: [ev(E.UI_EQ_SAME)], then: ["eq-all", "done"] });
+            return bad(t("cli.oneOf", ["eq-all", "on, off, now"]));
           });
         });
       }
@@ -16868,8 +17312,15 @@ var values, list, lines;
         if (!state.tune.session) return bad(t("cli.notMeasured"));
         return good(view.chartText(state, valuesNow(state)).replace(/\n$/, ""));
       }
+      function profileList(list) {
+        return good(list.map(function(p) {
+          return [p.name, "  ", p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? view.targetText(p.target.id, p.target.name) : t("target.flat")]) : t("profile.byHand")];
+        }), { data: list.map(function(p) {
+          return { id: p.id, name: p.name, at: p.at, values: p.values, rms: p.rms };
+        }) });
+      }
       function profile(state, args) {
-var list;
+var list, there;
 
         list = state.profiles.list;
         function named(name) {
@@ -16886,15 +17337,45 @@ var p;
           p = named(args[1]);
           return p ? fn(p) : bad(t("cli.noProfile", [String(args[1] || "")]));
         }
+        there = sel.connected(state) && !state.tune.run && state.eq.status !== "missing" && state.eq.status !== "failed";
+        function withSpeakers(fn) {
+          if (!there) return fn([]);
+          return withEq(state, function() {
+            return state.eq.inputs === null && !state.eq.noInputs ? waiting(null) : fn(eqView.speakerRows(state));
+          });
+        }
+        function onSpeaker(rows, name) {
+          return rows.filter(function(p) {
+            return p.plainName.toLowerCase() === String(name || "").trim().toLowerCase() && p.plainName !== "";
+          })[0];
+        }
         switch (args[0]) {
           case void 0:
           case "list":
-            if (list.length === 0) return good(t("profile.empty"), { data: [] });
-            return good(list.map(function(p) {
-              return [p.name, "  ", p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? view.targetText(p.target.id, p.target.name) : t("target.flat")]) : t("profile.byHand")];
-            }), { data: list.map(function(p) {
-              return { id: p.id, name: p.name, at: p.at, values: p.values, rms: p.rms };
-            }) });
+            return withSpeakers(function(rows) {
+var r;
+
+              if (list.length + rows.length === 0) return good(t("profile.empty"), { data: [] });
+              r = profileList(list);
+              if (rows.length === 0) return r;
+              return good(
+                [[t("profile.onSpeaker"), ":"]].concat(rows.map(function(p) {
+                  return [p.active ? "* " : "  ", p.name, "  ", p.detail];
+                }), ["", [t("profile.inKefNow"), ":"]], list.length > 0 ? r.lines.map(function(x) {
+                  return ["  ", x];
+                }) : [["  ", t("profile.empty")]]),
+                { data: r.data.concat(rows.map(function(p) {
+                  return { name: p.plainName, onSpeaker: true, inputs: p.inputs, active: p.active, values: p.values };
+                })) }
+              );
+            });
+          case "copy":
+            return withSpeakers(function(rows) {
+var p;
+
+              p = onSpeaker(rows, args[1]);
+              return p ? good(t("cli.saved", [p.plainName]), { events: [ev(E.UI_PROFILE_COPY, { name: p.plainName, values: p.values })] }) : bad(t("cli.noProfile", [String(args[1] || "")]));
+            });
           case "save":
             if (String(args[1] || "").trim() === "") return bad(t("cli.needName"));
             return withEq(state, function() {
@@ -16903,6 +17384,17 @@ var p;
               });
             });
           case "apply":
+            if (!named(args[1])) {
+              return withSpeakers(function(rows) {
+var p;
+
+                p = onSpeaker(rows, args[1]);
+                if (!p) return bad(t("cli.noProfile", [String(args[1] || "")]));
+                return idle(state, function() {
+                  return good([], { events: [ev(E.UI_EQ_LOAD, { raw: p.raw })], then: ["eq", "done"] });
+                });
+              });
+            }
             return one(function(p) {
               return withEq(state, function() {
                 return idle(state, function() {
@@ -16920,7 +17412,7 @@ var p;
               return good(t("cli.deleted", [p.name]), { events: [ev(E.UI_PROFILE_DELETE, { id: p.id })] });
             });
         }
-        return bad(t("cli.oneOf", ["profile", "list, save, apply, rename, delete"]));
+        return bad(t("cli.oneOf", ["profile", "list, save, apply, copy, rename, delete"]));
       }
       function calibrationPatch(p) {
         return ev(E.UI_SETTINGS_CHANGED, { patch: { calibration: p } });
@@ -17068,6 +17560,7 @@ var o;
       }
       COMMANDS = {
         eq,
+        "eq-all": sameEverywhere,
         calibrate,
         measure: function(state) {
           return begin(state, E.UI_TUNE_MEASURE);
@@ -17127,9 +17620,9 @@ var command;
     }
   });
 
-  // apps/omarchy/fvoska.kef-now/core/index.js
+  // core/index.js
   require_index = __commonJS({
-    "apps/omarchy/fvoska.kef-now/core/index.js"(exports, module) {
+    "core/index.js"(exports, module) {
 var Rx, timers2, Model, E, reducer, createStore, selectors, validate;
 
       init_timers_inject();

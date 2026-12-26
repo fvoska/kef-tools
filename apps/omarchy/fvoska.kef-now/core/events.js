@@ -80,10 +80,15 @@ var E = {
   UI_EQ_ASK: "ui/eqAsk",                      // a command wants the EQ: it is read as with the window open, for a while
   EQ_ASK_ENDED: "eq/askEnded",
   UI_EQ_SET: "ui/eqSet",                      // { values, byHand } — shown at once, written coalesced; ignored while calibrating; byHand: one control, which can bring others with it (a sub preset)
+  UI_EQ_LOAD: "ui/eqLoad",                    // { raw } — a whole KEF Connect profile for this input, with its name
+  UI_EQ_SAME: "ui/eqSame",                    // copies the EQ that is on to the other inputs, now
+  EQ_COPYING: "eq/copying",                   // { inputs } — that has begun
+  EQ_COPIED: "eq/copied",                     // { ok, inputs, text }
   UI_EQ_RESET: "ui/eqReset",                  // back to the EQ from when the window opened
   EQ_LOADING: "eq/loading",                   // { key } — the speaker's address and input; the window opened, or another speaker or input: read it all again
   EQ_READ: "eq/read",                         // { profile, writes } — writes: eq.writes when it was asked for
   EQ_READ_FAILED: "eq/readFailed",            // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
+  EQ_INPUTS: "eq/inputs",                     // { list: [{ input, raw, values }] or null } — the profile of each input
   EQ_RANGES: "eq/ranges",                     // { ranges, model } — what the speaker says each control accepts, and its model
   EQ_WRITING: "eq/writing",                   // { values }
   EQ_WRITTEN: "eq/written",                   // { ok, values, profile, text } — profile: what the speaker has now (null: unknown)
@@ -115,6 +120,7 @@ var E = {
   PROFILE_ADDED: "profiles/added",            // { profile }
   UI_PROFILE_SAVE: "ui/profileSave",          // { name } — the EQ as it is now
   UI_PROFILE_APPLY: "ui/profileApply",        // { id }
+  UI_PROFILE_COPY: "ui/profileCopy",          // { name, values } — keeps a KEF Connect profile in KEF Now
   UI_PROFILE_RENAME: "ui/profileRename",      // { id, name }
   UI_PROFILE_DELETE: "ui/profileDelete"       // { id }
 }

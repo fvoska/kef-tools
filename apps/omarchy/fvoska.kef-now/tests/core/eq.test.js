@@ -6,11 +6,13 @@ const { E } = require("../../core/events.js")
 const { createStore } = require("../../core/store.js")
 const { speakerEffect } = require("../../core/effects/speaker.js")
 const { eqEffect } = require("../../core/effects/eq.js")
+const { eqInputsEffect } = require("../../core/effects/eq-inputs.js")
 const { writesEffect } = require("../../core/effects/writes.js")
 const sel = require("../../core/selectors.js")
 const { fakePorts } = require("../helpers/ports.js")
 const { fakeSpeaker } = require("../helpers/fake-speaker.js")
 const { clock } = require("../helpers/virtual-time.js")
+const { tr } = require("../helpers/strings.js")
 
 function setup(options) {
   const { scheduler, wait } = clock()
@@ -146,16 +148,16 @@ test("the user's assumptions apply while running", () => {
 
 // ------------------------------------------------- firmware that wants signed changes
 
-const withHelper = (options) => {
+const withHelper = (options, settings) => {
   const { scheduler, wait } = clock()
   const speaker = fakeSpeaker(scheduler, options)
   const ports = fakePorts({ now: () => scheduler.now(), http: speaker.http, run: (argv, opts) => speaker.send(opts) })
-  const store = createStore(ports, { scheduler, effects: [speakerEffect, eqEffect, writesEffect] })
+  const store = createStore(ports, { scheduler, effects: [speakerEffect, eqEffect, writesEffect, eqInputsEffect] })
   const send = (type, payload) => store.dispatch(Object.assign({ type }, payload))
-  send(E.SETTINGS_READ, { text: JSON.stringify({ host: "kef.local" }) })
+  send(E.SETTINGS_READ, { text: JSON.stringify(Object.assign({ host: "kef.local" }, settings)) })
   send(E.UI_EQ_OPEN)
   wait(500)
-  return { speaker, ports, send, wait, state: () => store.getState(), view: () => sel.views(store.getState(), {}).eq }
+  return { speaker, ports, send, wait, state: () => store.getState(), eqState: () => store.getState().eq, view: () => sel.views(store.getState(), {}).eq }
 }
 const plainWrites = (t) => t.ports.callsTo("http").filter((c) => c.args[0].method === "POST" && /setData/.test(c.args[0].url)).length
 
@@ -220,5 +222,179 @@ test("without the helper (no Python) the refusal itself shows", () => {
     wait(1000)
     assert.equal(got.status, 401)
     assert.match(got.text, /Forbidden/)
+  }
+})
+
+// ------------------------------------------------- KEF Connect's profiles on the speaker
+
+const EXPERT = { profileId: "e1", profileName: "Expert", trebleAmount: 0 }
+const CINEMA = { profileId: "c1", profileName: "Cinema", trebleAmount: -2, bassExtension: "extra", dialogueMode: true, isExpertMode: false }
+// sameEq off, unless given: each input has its own.
+const withInputs = (options, settings) => withHelper(Object.assign({ eq: Object.assign({}, EXPERT), signed: "eq",
+  inputs: { wifi: CINEMA, tv: CINEMA, usb: EXPERT, optical: { profileId: "", profileName: "" }, analog: EXPERT } }, options), Object.assign({ sameEq: false }, settings))
+const theirs = (t) => t.view().speakerProfiles.map((p) => [p.plainName, p.inputs.join(), p.active])
+
+test("the profiles of the speaker's inputs are listed, the one that is on first", () => {
+  const t = withInputs()
+  assert.deepEqual(theirs(t), [["Expert", "usb,analog", true], ["Cinema", "wifi,tv", false], ["", "optical", false]])
+  assert.equal(tr(t.view().speakerProfiles[1].detail), "Used by Network, HDMI")
+  assert.equal(tr(t.view().speakerProfiles[2].name), "KEF's standard, without a name")
+})
+
+test("using one writes all of it, with its name and what we do not know, and undo brings the other back", () => {
+  const t = withInputs()
+  t.send(E.UI_EQ_LOAD, { raw: t.view().speakerProfiles[1].raw })
+  assert.equal(t.view().groups.flatMap((g) => g.rows).find((r) => r.id === "treble").value, -2)
+  t.wait(1500)
+  const eq = t.speaker.eq
+  assert.deepEqual([eq.profileId, eq.profileName, eq.trebleAmount, eq.bassExtension, eq.dialogueMode, eq.isExpertMode], ["c1", "Cinema", -2, "extra", true, false])
+  assert.equal(t.view().problem, false)
+  // This input has it now, also in the list, which the speaker has not saved yet.
+  assert.deepEqual(theirs(t), [["Cinema", "wifi,tv,usb", true], ["", "optical", false], ["Expert", "analog", false]])
+  assert.equal(t.view().canReset, true)
+  t.send(E.UI_EQ_RESET)
+  t.wait(1500)
+  assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount, t.speaker.eq.dialogueMode], ["e1", 0, false])
+  assert.equal(t.view().canReset, false)
+})
+
+test("a change made right after choosing a profile is kept, on top of it", () => {
+  const t = withInputs()
+  t.send(E.UI_EQ_LOAD, { raw: t.view().speakerProfiles[1].raw })
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 1 }, byHand: true })
+  t.wait(2500)
+  assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount, t.speaker.eq.bassExtension], ["c1", 1, "extra"])
+  assert.equal(t.eqState().load, null)
+})
+
+test("a change to the profile that is on shows for all of its inputs", () => {
+  const t = withInputs()
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  t.wait(1500)
+  assert.equal(t.view().speakerProfiles[0].values.trebleAmount, 2)
+  assert.deepEqual(theirs(t)[0], ["Expert", "usb,analog", true])
+})
+
+test("another input: its own profile is on, and the list follows", () => {
+  const t = withInputs()
+  t.send(E.UI_SOURCE_SELECT, { raw: "tv" })
+  t.wait(1500)
+  assert.deepEqual(theirs(t)[0], ["Cinema", "wifi,tv", true])
+  assert.equal(t.view().canReset, false)
+})
+
+test("a refused profile: it says so, and the old one still shows", () => {
+  const t = withInputs({ signedAnswer: { ok: false, status: 401, text: "no" } })
+  t.send(E.UI_EQ_LOAD, { raw: t.view().speakerProfiles[1].raw })
+  t.wait(1500)
+  assert.equal(t.view().statusText.key, "eq.writeFailed")
+  assert.equal(theirs(t)[0][0], "Expert")
+  assert.equal(t.view().canReset, false)
+})
+
+test("a speaker that keeps no profiles, or gives nonsense, shows none", () => {
+  assert.deepEqual(withInputs({ inputs: undefined }).view().speakerProfiles, [])
+  const profile = require("../../core/eq/profile.js")
+  for (const json of [null, {}, { rows: 3 }, { rows: [null, 4, { path: 1 }, { path: "p/usb" }, { path: "p/a/b", value: {} }, { path: "q/usb", value: { type: "x", x: { trebleAmount: 1 } } }] }])
+    assert.deepEqual(profile.parseInputs(json, "p"), [])
+})
+
+// ------------------------------------------------- the same EQ for all inputs
+
+const everywhere = (options) => withInputs(options, { sameEq: true })
+const onInputs = (t, field) => Object.values(t.speaker.inputs).map((p) => p[field])
+const kept = (t) => t.state().profiles.list.map((p) => [p.name, p.values.trebleAmount])
+
+test("opening the window copies nothing, but says who has another EQ", () => {
+  const t = everywhere()
+  t.wait(60000)
+  assert.equal(t.speaker.inputWrites, undefined)
+  assert.equal(t.speaker.eqWrites.length, 0)
+  const v = t.view().allInputs
+  assert.deepEqual([v.on, v.others, v.canCopy], [true, ["wifi", "tv"], true])
+  assert.match(tr(v.text), /^Still with another EQ: Network, HDMI\./)
+})
+
+test("a change goes to every input a moment later, once, and what they had is kept", () => {
+  const t = everywhere()
+  for (const v of [0.5, 1, 1.5, 2]) { t.send(E.UI_EQ_SET, { values: { trebleAmount: v } }); t.wait(300) }
+  t.wait(4000)
+  assert.deepEqual(t.speaker.inputWrites.sort(), ["analog", "optical", "tv", "wifi"])
+  for (const k of ["wifi", "tv", "optical", "analog"]) {
+    const p = t.speaker.inputs[k]
+    assert.deepEqual([p.trebleAmount, p.profileId, p.profileName, p.bassExtension], [2, "e1", "Expert", "standard"], k)
+  }
+  // Cinema was on two inputs: kept once. The unnamed one was lost too; Expert was not.
+  assert.deepEqual(kept(t), [["EQ (Optical)", 0], ["Cinema (Network, HDMI)", -2]])
+  assert.deepEqual(theirs(t), [["Expert", "wifi,tv,usb,optical,analog", true]])
+  assert.equal(tr(t.view().allInputs.text), "What you set here, a profile or a calibration goes to every input.")
+  // Next time nothing is new to keep.
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: -1 } })
+  t.wait(4000)
+  assert.ok(onInputs(t, "trebleAmount").filter((x) => x === -1).length >= 4)
+  assert.equal(kept(t).length, 2)
+})
+
+test("every input sounds the same when it is selected", () => {
+  const t = everywhere()
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  t.wait(4000)
+  for (const raw of ["tv", "optical", "wifi", "usb"]) {
+    t.send(E.UI_SOURCE_SELECT, { raw })
+    t.wait(3000)
+    assert.deepEqual([t.speaker.source, t.speaker.eq.trebleAmount], [raw, 2])
+  }
+})
+
+test("the input is changed before the copy is done: that one gets it too", () => {
+  for (let at = 0; at < 3000; at += 70) {
+    const t = everywhere()
+    t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+    t.wait(500)
+    t.wait(at)
+    t.send(E.UI_SOURCE_SELECT, { raw: "tv" })
+    t.wait(6000)
+    assert.deepEqual([t.speaker.source, t.speaker.eq.trebleAmount], ["tv", 2], "at " + at)
+    assert.deepEqual(["wifi", "optical"].map((k) => t.speaker.inputs[k].trebleAmount), [2, 2], "at " + at)
+  }
+})
+
+test("a KEF Connect profile that is chosen goes to every input as well", () => {
+  const t = everywhere()
+  t.send(E.UI_EQ_LOAD, { raw: t.view().speakerProfiles[1].raw })
+  t.wait(5000)
+  assert.deepEqual(["wifi", "tv", "optical", "analog"].map((k) => [t.speaker.inputs[k].profileName, t.speaker.inputs[k].dialogueMode]), Array(4).fill(["Cinema", true]))
+})
+
+test("switched off nothing is copied; switched on it is at once; and there is a button", () => {
+  const t = withInputs()
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  t.wait(5000)
+  assert.equal(t.speaker.inputWrites, undefined)
+  assert.match(tr(t.view().allInputs.text), /^What you set here is only for USB, Aux/)
+  t.send(E.UI_SETTINGS_CHANGED, { patch: { sameEq: true } })
+  t.wait(3000)
+  assert.equal(t.speaker.inputs.tv.trebleAmount, 2)
+  const b = withInputs()
+  b.send(E.UI_EQ_SAME)
+  b.wait(3000)
+  assert.equal(b.speaker.inputs.tv.profileName, "Expert")
+})
+
+test("an input that does not take it is named, in the window and in the log", () => {
+  const t = everywhere({ stuckInputs: true })
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 2 } })
+  t.wait(5000)
+  assert.match(tr(t.view().allInputs.error), /^Not every input has this EQ: .*tv: the speaker did not take it/)
+  assert.equal(t.speaker.eq.trebleAmount, 2)
+})
+
+test("a speaker with one EQ, or the older format: no switch, and nothing is tried", () => {
+  for (const options of [{ inputs: undefined }, { inputs: undefined, version: 1 }]) {
+    const t = everywhere(options)
+    t.send(E.UI_EQ_SET, { values: { bassExtension: "extra" } })
+    t.wait(5000)
+    assert.equal(t.view().allInputs, null)
+    assert.equal(t.speaker.inputWrites, undefined)
   }
 })

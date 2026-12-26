@@ -348,6 +348,7 @@ class FakeSpeaker(http.server.BaseHTTPRequestHandler):
     """Takes an EQ write at once and applies it. refuse: decimals it wants."""
     eq = {}
     want_nulls = False
+    inputs = {}
     plain_status = 0  # what a plain change gets, if not taken
     writes = []
 
@@ -367,6 +368,9 @@ class FakeSpeaker(http.server.BaseHTTPRequestHandler):
             return self.send(200, [{"type": "kefEqProfileV2", "kefEqProfileV2": FakeSpeaker.eq}])
         if path == "settings:/kef/play/physicalSource":
             return self.send(200, [{"type": "kefPhysicalSource", "kefPhysicalSource": "usb"}])
+        if path == "settings:/kef/dedicatedEqProfiles" and FakeSpeaker.inputs:
+            return self.send(200, {"rowsCount": 2, "rows": [{"path": path + "/" + k, "value": {"type": "kefEqProfileV2", "kefEqProfileV2": {"profileName": n}}}
+                                                            for k, n in FakeSpeaker.inputs.items()]})
         if path.startswith("settings:/"):
             return self.send(200, [{"type": "string_", "string_": "2.1.86"}])
         self.send(500, {"error": "invalidPath"})
@@ -407,6 +411,12 @@ class Check(unittest.TestCase):
         code, text = self.run_check()
         self.assertEqual((code, FakeSpeaker.writes), (0, []))
         self.assertIn("Nothing to change.", text)
+
+    def test_the_profiles_of_the_inputs_are_named(self):
+        self.assertIn("does not list the profiles of its inputs", self.run_check()[1])
+        FakeSpeaker.inputs = {"usb": "Expert", "tv": ""}
+        self.addCleanup(setattr, FakeSpeaker, "inputs", {})
+        self.assertIn("usb: Expert, tv: (no name)", self.run_check()[1])
 
     def test_a_change_is_tried_and_taken_back(self):
         code, text = self.run_check("--write")

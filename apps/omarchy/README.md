@@ -111,6 +111,7 @@ plugin, so they always agree. `kef-now help` lists it all:
 ```bash
 kef-now eq                               # every setting, and what it does in your room
 kef-now eq treble -1.5 desk -4           # change; "desk off", "bass extra", "sub 3" …
+kef-now eq-all                           # the same EQ on all inputs: on, off, or "now"
 kef-now calibrate                        # runs, shows how far it is, ends with the result; Ctrl+C stops it
 kef-now room; kef-now sweeps; kef-now effects
 kef-now curves > room.tsv                # for a spreadsheet

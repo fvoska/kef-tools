@@ -684,7 +684,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
           var restored = true
           return Rx.concat(
             c.restore && c.restore.volume ? volumeBack(c.restore.volume, function (ok) { restored = ok }) : Rx.EMPTY,
-            then(function () { run = null; return Rx.of({ type: E.TUNE_ENDED, failure: null, restored: restored }) }))
+            then(function () { run = null; return Rx.of({ type: E.TUNE_ENDED, kind: c.kind, failure: null, restored: restored }) }))
         })
       ).pipe(Rx.catchError(function (err) {
         if (!err || !err.failure) ports.warn("kef-now: calibration failed: " + (err && err.stack ? err.stack : err))

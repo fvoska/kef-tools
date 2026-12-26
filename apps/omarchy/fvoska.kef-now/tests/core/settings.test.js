@@ -15,7 +15,7 @@ const read = (obj) => reduce(initialState(), { type: E.SETTINGS_READ, text: type
 const defaults = {
   loaded: true, host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
   mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
-  calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 }, savedText: ""
+  calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 }, sameEq: true, savedText: ""
 }
 
 test("initial settings are the defaults, not loaded", () => {
@@ -165,11 +165,12 @@ test("ui/settingsChanged saves once, 200 ms later, in today's file format", () =
     host: "kef.local", volumeStep: 4, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
     musicAssistant: { url: "", player: "" },
     roon: { enabled: false, address: "", zone: "z9", mediaZone: "" },
-    calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 }
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
+    sameEq: true
   }, null, 2) + "\n")
   // Key order is today's, exactly.
   assert.deepEqual(Object.keys(JSON.parse(text)),
-    ["host", "volumeStep", "limitMin", "limitMax", "cliamp", "barCover", "musicAssistant", "roon", "calibration"])
+    ["host", "volumeStep", "limitMin", "limitMax", "cliamp", "barCover", "musicAssistant", "roon", "calibration", "sameEq"])
 })
 
 test("a save result comes back as settings/saved", () => {
@@ -193,7 +194,8 @@ test("settings/missing: defaults, loaded, and one save of the defaults", () => {
   assert.deepEqual(savedTexts(ports).map((t) => JSON.parse(t)), [{
     host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
     musicAssistant: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
-    calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 }
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
+    sameEq: true
   }])
 })
 

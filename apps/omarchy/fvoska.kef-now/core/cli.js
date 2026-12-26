@@ -15,6 +15,7 @@ var controls = require("./eq/controls.js")
 var eqSlice = require("./slices/eq.js")
 var settingsSlice = require("./slices/settings.js")
 var view = require("./tune/view.js")
+var eqView = require("./eq/view.js")
 var session = require("./tune/session.js")
 
 // The controls by the names commands use.
@@ -108,12 +109,12 @@ function eq(state, args) {
   return withEq(state, function (values) {
     if (args.length === 0) return showEq(state, values)
     if (args[0] === "done") {
-      if (state.eq.writing || Object.keys(state.eq.pending).length > 0) return waiting(null)
+      if (state.eq.writing || state.eq.load || Object.keys(state.eq.pending).length > 0) return waiting(null)
       return state.eq.error !== "" ? bad(t("eq.writeFailed", [state.eq.error])) : showEq(state, values)
     }
     return idle(state, function () {
       if (args[0] === "undo") {
-        if (Object.keys(eqSlice.resetPatch(state.eq)).length === 0) return good(t("cli.nothingToUndo"))
+        if (!eqSlice.canReset(state.eq)) return good(t("cli.nothingToUndo"))
         return good([], { events: [ev(E.UI_EQ_RESET)], then: ["eq", "done"] })
       }
       var patch = {}
@@ -128,6 +129,23 @@ function eq(state, args) {
         now = Object.assign({}, now, controls.follow(p.patch, now, state.eq.model))
       }
       return good([], { events: events, then: ["eq", "done"] })
+    })
+  })
+}
+
+// One EQ for all inputs: on, off, or copied now.
+function sameEverywhere(state, args) {
+  if (args[0] === "off") return good(t("cli.off"), { events: [ev(E.UI_SETTINGS_CHANGED, { patch: { sameEq: false } })] })
+  return withEq(state, function () {
+    if (state.eq.inputs === null && !state.eq.noInputs) return waiting(null)
+    var v = eqView.allInputsView(state)
+    if (!v) return bad(t("cli.noInputs"))
+    if (args[0] === "done") return state.eq.copying ? waiting(null) : v.error ? bad(v.error) : good([[t(v.on ? "cli.on" : "cli.off"), ". ", v.text]])
+    if (args[0] === undefined) return good([[t(v.on ? "cli.on" : "cli.off"), ". ", v.text]], { data: { on: v.on, others: v.others } })
+    return idle(state, function () {
+      if (args[0] === "on") return good([], { events: [ev(E.UI_SETTINGS_CHANGED, { patch: { sameEq: true } })], then: ["eq-all", "done"] })
+      if (args[0] === "now") return good([], { events: [ev(E.UI_EQ_SAME)], then: ["eq-all", "done"] })
+      return bad(t("cli.oneOf", ["eq-all", "on, off, now"]))
     })
   })
 }
@@ -248,6 +266,12 @@ function curves(state) {
 
 // ------------------------------------------------------------ profiles
 
+function profileList(list) {
+  return good(list.map(function (p) {
+    return [p.name, "  ", p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? view.targetText(p.target.id, p.target.name) : t("target.flat")]) : t("profile.byHand")]
+  }), { data: list.map(function (p) { return { id: p.id, name: p.name, at: p.at, values: p.values, rms: p.rms } }) })
+}
+
 function profile(state, args) {
   var list = state.profiles.list
   function named(name) {
@@ -258,18 +282,48 @@ function profile(state, args) {
     var p = named(args[1])
     return p ? fn(p) : bad(t("cli.noProfile", [String(args[1] || "")]))
   }
+  // Those on the speaker need it to be there, and read; without it, only ours.
+  var there = sel.connected(state) && !state.tune.run && state.eq.status !== "missing" && state.eq.status !== "failed"
+  function withSpeakers(fn) {
+    if (!there) return fn([])
+    return withEq(state, function () {
+      return state.eq.inputs === null && !state.eq.noInputs ? waiting(null) : fn(eqView.speakerRows(state))
+    })
+  }
+  function onSpeaker(rows, name) {
+    return rows.filter(function (p) { return p.plainName.toLowerCase() === String(name || "").trim().toLowerCase() && p.plainName !== "" })[0]
+  }
   switch (args[0]) {
   case undefined: case "list":
-    if (list.length === 0) return good(t("profile.empty"), { data: [] })
-    return good(list.map(function (p) {
-      return [p.name, "  ", p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? view.targetText(p.target.id, p.target.name) : t("target.flat")]) : t("profile.byHand")]
-    }), { data: list.map(function (p) { return { id: p.id, name: p.name, at: p.at, values: p.values, rms: p.rms } }) })
+    return withSpeakers(function (rows) {
+      if (list.length + rows.length === 0) return good(t("profile.empty"), { data: [] })
+      var r = profileList(list)
+      if (rows.length === 0) return r
+      return good([[t("profile.onSpeaker"), ":"]].concat(rows.map(function (p) {
+        return [p.active ? "* " : "  ", p.name, "  ", p.detail]
+      }), ["", [t("profile.inKefNow"), ":"]], list.length > 0 ? r.lines.map(function (x) { return ["  ", x] }) : [["  ", t("profile.empty")]]),
+      { data: r.data.concat(rows.map(function (p) { return { name: p.plainName, onSpeaker: true, inputs: p.inputs, active: p.active, values: p.values } })) })
+    })
+  case "copy":
+    return withSpeakers(function (rows) {
+      var p = onSpeaker(rows, args[1])
+      return p ? good(t("cli.saved", [p.plainName]), { events: [ev(E.UI_PROFILE_COPY, { name: p.plainName, values: p.values })] })
+        : bad(t("cli.noProfile", [String(args[1] || "")]))
+    })
   case "save":
     if (String(args[1] || "").trim() === "") return bad(t("cli.needName"))
     return withEq(state, function () {
       return idle(state, function () { return good(t("cli.saved", [String(args[1]).trim()]), { events: [ev(E.UI_PROFILE_SAVE, { name: args[1] })] }) })
     })
   case "apply":
+    // Ours by that name first, then the speaker's.
+    if (!named(args[1])) {
+      return withSpeakers(function (rows) {
+        var p = onSpeaker(rows, args[1])
+        if (!p) return bad(t("cli.noProfile", [String(args[1] || "")]))
+        return idle(state, function () { return good([], { events: [ev(E.UI_EQ_LOAD, { raw: p.raw })], then: ["eq", "done"] }) })
+      })
+    }
     return one(function (p) {
       return withEq(state, function () {
         return idle(state, function () { return good([], { events: [ev(E.UI_PROFILE_APPLY, { id: p.id })], then: ["eq", "done"] }) })
@@ -281,7 +335,7 @@ function profile(state, args) {
   case "delete":
     return one(function (p) { return good(t("cli.deleted", [p.name]), { events: [ev(E.UI_PROFILE_DELETE, { id: p.id })] }) })
   }
-  return bad(t("cli.oneOf", ["profile", "list, save, apply, rename, delete"]))
+  return bad(t("cli.oneOf", ["profile", "list, save, apply, copy, rename, delete"]))
 }
 
 // ------------------------------------------------------------ the setup
@@ -406,6 +460,7 @@ function config(state, args) {
 
 var COMMANDS = {
   eq: eq,
+  "eq-all": sameEverywhere,
   calibrate: calibrate,
   measure: function (state) { return begin(state, E.UI_TUNE_MEASURE) },
   progress: outcome,

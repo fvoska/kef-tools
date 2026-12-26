@@ -18,6 +18,8 @@ var WRITE_GAP_MS = 100
 var CONFIRM_EVERY_MS = 150
 // After the last command that asked, the EQ is read on for this long.
 var ASKED_MS = 30000
+// The inputs' profiles change only in KEF Connect.
+var INPUTS_EVERY_MS = 30000
 
 // One read → { ok, profile, status, text, missing }. The format the speaker
 // used last is asked for first.
@@ -39,11 +41,21 @@ function readEq(ports, state) {
   return ask(0)
 }
 
-function readRanges(ports, state) {
-  var path = state.assumptions.values.eqRangesPath
+function getRows(ports, state, path) {
   return http.request(ports, state.settings.host, "GET",
-    "/api/getRows?path=" + encodeURIComponent(path) + "&roles=%40all&from=0&to=100").pipe(
+    "/api/getRows?path=" + encodeURIComponent(path) + "&roles=%40all&from=0&to=100")
+}
+function readRanges(ports, state) {
+  return getRows(ports, state, state.assumptions.values.eqRangesPath).pipe(
     Rx.map(function (res) { return res.ok ? profile.parseRanges(res.json) : {} }))
+}
+// The KEF Connect profile of each input, or null.
+function readInputs(ports, state) {
+  var path = state.assumptions.values.eqInputsPath
+  return getRows(ports, state, path).pipe(Rx.map(function (res) {
+    var list = res.ok ? profile.parseInputs(res.json, path) : []
+    return list.length > 0 ? list : null
+  }))
 }
 
 function readModel(ports, state) {
@@ -55,9 +67,12 @@ function readModel(ports, state) {
 
 // Read, change, send, and wait until the speaker reports it → one
 // { ok, profile, text }. profile: the speaker's EQ after it (null: unknown).
-function writeEq(ports, state, patch, scheduler) {
+// raw (optional): a whole block to send in place of a patch; patch is then the
+// values in it.
+function writeEq(ports, state, patch, scheduler, raw) {
   var a = state.assumptions.values
   var tries = Math.max(1, Math.ceil(a.eqConfirmMs / CONFIRM_EVERY_MS))
+  function done(p) { return profile.has(p.values, patch) && (!raw || profile.sameProfile(p.raw, raw)) }
   function confirm(left, seen) {
     if (left === 0) {
       return Rx.of({ ok: false, profile: seen, text: "the speaker did not take " + (seen ? Object.keys(profile.diff(seen.values, patch)).join(", ") : "the change") })
@@ -65,14 +80,15 @@ function writeEq(ports, state, patch, scheduler) {
     return Rx.timer(CONFIRM_EVERY_MS, scheduler).pipe(
       Rx.mergeMap(function () { return readEq(ports, state) }),
       Rx.mergeMap(function (r) {
-        if (r.ok && profile.has(r.profile.values, patch)) return Rx.of({ ok: true, profile: r.profile, text: "" })
+        if (r.ok && done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" })
         return confirm(left - 1, r.ok ? r.profile : seen)
       }))
   }
   return readEq(ports, state).pipe(Rx.mergeMap(function (r) {
     if (!r.ok) return Rx.of({ ok: false, profile: null, text: r.text })
-    if (profile.has(r.profile.values, patch)) return Rx.of({ ok: true, profile: r.profile, text: "" })
-    var body = JSON.stringify({ path: r.path, roles: "value", value: profile.encode(r.profile, patch, a.eqNullFields) })
+    if (done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" })
+    var value = raw ? profile.replace(r.profile, raw) : profile.encode(r.profile, patch, a.eqNullFields)
+    var body = JSON.stringify({ path: r.path, roles: "value", value: value })
     return http.request(ports, state.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
       Rx.mergeMap(function (res) {
         if (!res.ok) {
@@ -122,33 +138,63 @@ function eqEffect(event$, state$, ports, scheduler) {
           }))
       }))
 
+    // The key changes with what is on, so that the list is read again then.
+    var inputs$ = state$.pipe(
+      Rx.map(function (s) {
+        if (!(s.eq.open || s.eq.asked) || !sel.connected(s) || s.eq.status !== "ready" || calibrating(s)) return ""
+        return s.speaker.generation + " " + s.speaker.source + " " + profile.who(s.eq.profile.raw).id
+      }),
+      Rx.distinctUntilChanged(),
+      Rx.switchMap(function (key) {
+        if (key === "") return Rx.EMPTY
+        return Rx.timer(0, INPUTS_EVERY_MS, scheduler).pipe(Rx.exhaustMap(function () {
+          return now(function (s) { return readInputs(ports, s) })
+        }), Rx.map(function (list) { return { type: E.EQ_INPUTS, list: list } }))
+      }))
+
+    // A whole profile first, then what was changed since.
+    function writeLoad() {
+      return now(function (s) {
+        var load = s.eq.load
+        if (!load || calibrating(s)) return Rx.EMPTY
+        return Rx.concat(
+          Rx.of({ type: E.EQ_WRITING, values: { profile: profile.who(load.raw).name } }),
+          writeEq(ports, s, load.values, scheduler, load.raw).pipe(Rx.map(function (r) {
+            return { type: E.EQ_WRITTEN, ok: r.ok, values: {}, load: load, profile: r.profile, text: r.text }
+          })))
+      })
+    }
+    function writePending() {
+      return now(function (s) {
+        var patch = s.eq.pending
+        if (Object.keys(patch).length === 0 || calibrating(s)) return Rx.EMPTY
+        return Rx.concat(
+          Rx.of({ type: E.EQ_WRITING, values: patch }),
+          writeEq(ports, s, patch, scheduler).pipe(Rx.map(function (r) {
+            return { type: E.EQ_WRITTEN, ok: r.ok, values: patch, profile: r.profile, text: r.text }
+          })))
+      })
+    }
     var write$ = coalesce(
-      event$.pipe(Rx.filter(function (e) { return e.type === E.UI_EQ_SET })),
-      function () {
-        return now(function (s) {
-          var patch = s.eq.pending
-          if (Object.keys(patch).length === 0 || calibrating(s)) return Rx.EMPTY
-          return Rx.concat(
-            Rx.of({ type: E.EQ_WRITING, values: patch }),
-            writeEq(ports, s, patch, scheduler).pipe(Rx.map(function (r) {
-              return { type: E.EQ_WRITTEN, ok: r.ok, values: patch, profile: r.profile, text: r.text }
-            })))
-        })
-      },
+      event$.pipe(Rx.filter(function (e) { return e.type === E.UI_EQ_SET || e.type === E.UI_EQ_LOAD })),
+      function () { return Rx.concat(writeLoad(), Rx.defer(writePending)) },
       WRITE_GAP_MS, scheduler)
 
     var reset$ = event$.pipe(
       Rx.filter(function (e) { return e.type === E.UI_EQ_RESET }),
       Rx.withLatestFrom(state$),
-      Rx.map(function (pair) { return { type: E.UI_EQ_SET, values: eqSlice.resetPatch(pair[1].eq) } }))
+      Rx.map(function (pair) {
+        var patch = eqSlice.resetPatch(pair[1].eq)
+        return patch === null ? { type: E.UI_EQ_LOAD, raw: pair[1].eq.baseRaw } : { type: E.UI_EQ_SET, values: patch }
+      }))
 
     var asked$ = event$.pipe(
       Rx.filter(function (e) { return e.type === E.UI_EQ_ASK }),
       Rx.switchMap(function () { return Rx.timer(ASKED_MS, scheduler) }),
       Rx.map(function () { return { type: E.EQ_ASK_ENDED } }))
 
-    return Rx.merge(read$, write$, reset$, asked$)
+    return Rx.merge(read$, inputs$, write$, reset$, asked$)
   })
 }
 
-module.exports = { eqEffect: eqEffect, readEq: readEq, writeEq: writeEq, CONFIRM_EVERY_MS: CONFIRM_EVERY_MS }
+module.exports = { eqEffect: eqEffect, readEq: readEq, writeEq: writeEq, readInputs: readInputs, CONFIRM_EVERY_MS: CONFIRM_EVERY_MS }

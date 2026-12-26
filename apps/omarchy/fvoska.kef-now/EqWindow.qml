@@ -59,12 +59,15 @@ FloatingWindow {
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   // A view text: { key, args } (args may be texts too), { text }, or null.
+  // A list of those is put together.
   function tr(x) {
-    if (!x) return ""
+    if (x === null || x === undefined) return ""
+    if (Array.isArray(x)) return x.map(tr).join("")
+    if (typeof x !== "object") return String(x)
     if (x.text !== undefined) return String(x.text)
     var s = strings.t(x.key)
     var args = x.args || []
-    for (var i = 0; i < args.length; i++) s = s.arg(args[i] !== null && typeof args[i] === "object" ? tr(args[i]) : args[i])
+    for (var i = 0; i < args.length; i++) s = s.arg(tr(args[i]))
     return s
   }
   function options(list) { return (list || []).map(function(o) { return { value: o.value, label: root.tr(o.label) } }) }
@@ -435,6 +438,34 @@ FloatingWindow {
               text: root.run ? root.tr(root.run.title) : ""
             }
 
+            Column {
+              id: allInputs
+              readonly property var same: root.isOpen ? root.view.allInputs : null
+              visible: root.tab === "controls" && !!same
+              width: parent.width
+              spacing: Style.space(8)
+              Item {
+                width: parent.width
+                implicitHeight: Math.max(sameLabel.implicitHeight, sameSwitch.implicitHeight)
+                PlainLabel { id: sameLabel; anchors.verticalCenter: parent.verticalCenter; text: strings.t("eq.same") }
+                ToggleSwitch {
+                  id: sameSwitch
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  checked: !!allInputs.same && allInputs.same.on
+                  foreground: root.foreground
+                  onToggled: root.send(root.ev.UI_SETTINGS_CHANGED, { patch: { sameEq: !allInputs.same.on } })
+                }
+              }
+              Caption { width: parent.width; text: allInputs.same ? root.tr(allInputs.same.text) : "" }
+              Caption { visible: text !== ""; width: parent.width; text: allInputs.same ? root.tr(allInputs.same.error) : ""; color: root.urgent }
+              PlainButton {
+                visible: !!allInputs.same && allInputs.same.canCopy
+                text: strings.t("eq.sameNow")
+                onClicked: root.send(root.ev.UI_EQ_SAME)
+              }
+            }
+
             Repeater {
               model: root.tab === "controls" && root.isOpen ? root.view.groups : []
               Column {
@@ -463,6 +494,39 @@ FloatingWindow {
               width: parent.width
               spacing: Style.space(12)
 
+              // KEF Connect's, as the speaker has them for its inputs.
+              PanelSectionHeader { visible: speakerRows.count > 0; text: strings.t("profile.onSpeaker"); foreground: root.foreground; fontFamily: root.fontFamily }
+              Repeater {
+                id: speakerRows
+                model: root.isOpen ? root.view.speakerProfiles : []
+                Column {
+                  id: theirs
+                  required property var modelData
+                  width: page.width
+                  spacing: Style.space(6)
+                  PlainLabel { width: parent.width; text: root.tr(theirs.modelData.name); font.bold: theirs.modelData.active; wrapMode: Text.Wrap }
+                  Caption {
+                    width: parent.width
+                    text: (theirs.modelData.active ? strings.t("profile.active") + " · " : "") + root.tr(theirs.modelData.detail)
+                  }
+                  Row {
+                    spacing: Style.space(8)
+                    PlainButton {
+                      visible: !theirs.modelData.active
+                      text: strings.t(root.view.allInputs && root.view.allInputs.on ? "profile.useAll" : "profile.use")
+                      enabled: root.view.ready === true && !root.run
+                      onClicked: root.send(root.ev.UI_EQ_LOAD, { raw: theirs.modelData.raw })
+                    }
+                    PlainButton {
+                      text: strings.t("profile.copy")
+                      onClicked: root.send(root.ev.UI_PROFILE_COPY, { name: root.tr(theirs.modelData.name), values: theirs.modelData.values })
+                    }
+                  }
+                }
+              }
+              Caption { visible: speakerRows.count > 0; width: parent.width; text: strings.t("profile.liveHint") }
+              Caption { visible: speakerRows.count > 0; width: parent.width; text: strings.t("profile.speakerHint") }
+              PanelSectionHeader { visible: speakerRows.count > 0; text: strings.t("profile.inKefNow"); foreground: root.foreground; fontFamily: root.fontFamily }
               Row {
                 width: parent.width
                 spacing: Style.space(8)

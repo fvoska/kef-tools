@@ -861,6 +861,18 @@ class Speaker:
                 out[str(row.get("name"))] = [r["min"], r["max"], r.get("step", 1)]
         return status, out
 
+    def inputs(self):
+        """The KEF Connect profile of each input -> (status, {input: name})"""
+        path = self.a["eqInputsPath"]
+        status, v = self.call("/api/getRows?" + urllib.parse.urlencode({"path": path, "roles": "@all", "from": 0, "to": 100}))
+        out = {}
+        for row in (v.get("rows") or [] if status == 200 and isinstance(v, dict) else []):
+            value = row.get("value") if isinstance(row, dict) else None
+            fields = value.get(value.get("type")) if isinstance(value, dict) else None
+            if isinstance(fields, dict) and str(row.get("path")).startswith(path + "/"):
+                out[row["path"][len(path) + 1:]] = str(fields.get("profileName") or "(no name)")
+        return status, out
+
     def eq(self):
         """-> (path, envelope) or (None, why)"""
         reasons = []
@@ -1106,6 +1118,12 @@ def check(args, a, problems):
                         rep.note(f"{k}: {r}" + (f" (assumed {mine})" if mine and mine != r else ""))
                 else:
                     rep.unsure(f"the speaker does not list its ranges (HTTP {status}); compare eqRanges with KEF Connect")
+                status, inputs = speaker.inputs()
+                if inputs:
+                    rep.good("the speaker keeps a KEF Connect profile for each input (eqInputsPath)")
+                    rep.note(", ".join(f"{k}: {v}" for k, v in inputs.items()))
+                else:
+                    rep.unsure(f"the speaker does not list the profiles of its inputs (HTTP {status}); KEF Now shows only its own")
             _, source = speaker.get("settings:/kef/play/physicalSource")
             now = source.get("kefPhysicalSource") if isinstance(source, dict) else None
             if now == a["sweepInput"]:

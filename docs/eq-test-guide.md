@@ -88,6 +88,9 @@ sits between your music and the speaker, a warning shows at the top.
 | Choose a KEF sub as Subwoofer, then Own settings | The crossover and level change to what KEF Connect sets for that sub; with your own sub, keep Own settings |
 | In a terminal: `kef-now eq treble 1` | The open window follows at once |
 | Undo changes | Everything is as when the window opened |
+| Profiles tab | KEF Connect's profiles that an input uses are listed, with those inputs. Without that list, `check` says why |
+| "Same EQ on all inputs" on, change the treble, wait 5 seconds, select another input | It has the same EQ, in KEF Connect too. What it had before is in Profiles |
+| The same, but select the other input right after the change | The same |
 | Browse, for the mic file | A file dialog. If there is no Browse button, Qt's dialogs are missing (`sudo pacman -S qt6-declarative`); typing the path works |
 
 ## 4. A minute of sweeps
@@ -175,7 +178,8 @@ Try the override file first: most of these are one value. The names are explaine
 | "no secure connection" | `signPort` | A firewall, or a firmware without HTTPS |
 | "the speaker's certificate is not one KEF Now trusts" | | The text after it says why. A certificate for another address: the speaker got a new one from the router; restart the speaker |
 | "the speaker did not take X" | `eqRanges`; `eqConfirmMs` if it did take it | X is the field. If the speaker rounds or renames it, `has` in `core/eq/profile.js` compares too strictly |
-| The EQ changes when the input changes | | Newer firmware keeps an EQ per input. Calibrate on the one you listen to |
+| The EQ changes when the input changes | `eqInputsPath` | The speaker keeps an EQ per input, and the copy did not work: the log says "the EQ was not copied to every input". `core/effects/eq-inputs.js` |
+| KEF Connect shows another name for the profile than before | | Expected with "Same EQ on all inputs": every input gets the profile that is on, name and all |
 | The mic or the output is not found | `micMatch`, `outputMatch` | `list_devices` in `bin/kef-now-measure` |
 | "no connection from … to kef-now-…" | | `wire`, `ports_of` in the helper. Take a `pw-dump` while it fails |
 | "Another app took over the sweep's sound" | | `wired_only`; `pw-link -l` during the sweep says who |

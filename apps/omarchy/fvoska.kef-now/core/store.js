@@ -29,6 +29,7 @@ var defaultEffects = [
   require("./effects/keys.js").keysEffect,
   require("./effects/media-service.js").mediaServiceEffect,
   require("./effects/eq.js").eqEffect,
+  require("./effects/eq-inputs.js").eqInputsEffect,
   require("./effects/tune.js").tuneEffect,
   require("./effects/tune-files.js").tuneFilesEffect,
   require("./effects/profiles.js").profilesEffect

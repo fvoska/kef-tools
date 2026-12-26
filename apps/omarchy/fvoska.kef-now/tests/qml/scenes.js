@@ -31,7 +31,14 @@ const running = (run, points) => start.concat(measured, best, [{ type: E.TUNE_ST
   heard.map((r) => ({ type: E.TUNE_HEARD, what: { kind: r.kind, axis: r.axis, level: r.level }, db: r.db, rms: r.rms })),
   points ? [{ type: E.TUNE_LIVE, channel: "right", from: 0, db: session.results[6].db.slice(0, points).map((v, i) => v + Math.sin(i * 1.7) * 0.6) }] : [])
 
+const inputs = ["wifi", "bluetooth", "tv", "usb"].map((input) => {
+  const raw = Object.assign(plainEq(), done.eq, input === "tv" ? { profileId: "c", profileName: "Cinema", trebleAmount: 1 } : {})
+  return { input, raw, values: { trebleAmount: raw.trebleAmount, deskMode: raw.deskMode } }
+})
+const onUsb = { type: E.SPEAKER_READ, generation: 1, path: "settings:/kef/play/physicalSource", value: { type: "kefPhysicalSource", kefPhysicalSource: "usb" }, at: 0 }
 const scenes = [
+  { name: "profiles", tab: "profiles", events: start.concat(onUsb, measured, best, [{ type: E.EQ_INPUTS, list: inputs }]) },
+  { name: "inputs", tab: "controls", events: start.concat(onUsb, measured, best, [{ type: E.EQ_INPUTS, list: inputs }]) },
   { name: "first", tab: "calibrate", events: start.concat(eq({})) },
   { name: "typical", tab: "controls", mode: "effects", events: start.concat(eq({ subwooferCount: 1 })) },
   { name: "result", tab: "calibrate", events: start.concat(measured, best) },

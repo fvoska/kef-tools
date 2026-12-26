@@ -733,3 +733,27 @@ test("the window shows the volume setting, and the volume in the level check", (
   assert.equal(shown().run.volume.key, "tune.volumeNow")
   assert.ok(shown().run.volume.args[0] > 30)
 })
+
+// ------------------------------------------------------------ every input
+
+test("a calibration's result goes to every input at the end, and no test setting does", () => {
+  const inputs = () => ({ usb: { profileId: "e1", profileName: "Expert", deskMode: true, deskModeSetting: -8 }, tv: { profileId: "c1", profileName: "Cinema", trebleAmount: -2 } })
+  const t = setup({ speaker: { eq: { profileId: "e1", profileName: "Expert", deskMode: true, deskModeSetting: -8 }, inputs: inputs() } })
+  t.send(E.UI_TUNE_CALIBRATE)
+  while (t.tune().run) { t.wait(1000); if (t.tune().run) assert.equal(t.speaker.inputWrites, undefined) }
+  t.wait(5000)
+  assert.deepEqual(t.speaker.inputWrites, ["tv"])
+  assert.deepEqual(tuned(t.speaker.inputs.tv), tuned(t.speaker.eq))
+  assert.notDeepEqual(tuned(t.speaker.eq), { desk: -8, wall: 0, treble: 0, bass: "standard" })
+  // The calibrated one, and what HDMI had.
+  assert.deepEqual(t.state().profiles.list.map((p) => p.name.replace(/\d.*/, "")), ["Cinema (HDMI)", "Calibrated "])
+  // Stopped, or only measured: nothing.
+  for (const [start, stop] of [[E.UI_TUNE_CALIBRATE, true], [E.UI_TUNE_MEASURE, false]]) {
+    const u = setup({ speaker: { inputs: inputs() } })
+    u.send(start)
+    u.wait(100000)
+    if (stop) u.send(E.UI_TUNE_CANCEL)
+    u.wait(20000)
+    assert.equal(u.speaker.inputWrites, undefined)
+  }
+})

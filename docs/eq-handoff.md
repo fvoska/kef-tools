@@ -20,7 +20,15 @@ It was built in a cloud container. On the owner's PC so far (2026-12-26, LSX II 
   40 ms, and nothing else in the EQ moves.
 - The EQ window opens and scrolls. The wheel moved the sliders; fixed.
 
-**No sweep and no calibration has run on the real speaker, mic and subwoofer.**
+**No sweep and no calibration has run on the real speaker, mic and subwoofer.** Nor has the owner tried what was built last: the automatic volume,
+KEF Connect's profiles in the Profiles tab, and the same EQ on all inputs.
+
+Next, in this order:
+
+1. `git pull`, `omarchy restart shell`, `kef-now check`. New in it: whether the speaker lists a profile for each input.
+2. `kef-now profile` and `kef-now eq-all`: are KEF Connect's profiles there, and which inputs have another EQ?
+3. Change the treble in the window, wait 5 seconds, select another input: the same EQ? (Step 3 of the test guide.)
+4. `kef-now check --write --sound --cal FILE`: the first real sweeps. Then the rest of the test guide.
 
 | | How it was tested |
 |---|---|
@@ -36,11 +44,13 @@ real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `system
 
 ## Most likely to need a fix
 
-1. **The first real sweeps.** Levels, delays and noise are simulated so far. `kef-now check --write --sound` tells.
-2. **What else 2.2.91 refuses.** Any change that gets a 401 is signed, whatever it is. If all of them are, each volume step starts a process
+1. **The inputs' profiles.** Built after go-kef-w2, tried by its author on an LS60 only. `kef-now check` says whether the LSX II LT lists them
+   ([`api/paths/eq-inputs.md`](api/paths/eq-inputs.md)). "Same EQ on all inputs" then checks each one after writing it, and names those that did not take it.
+2. **The first real sweeps.** Levels, delays and noise are simulated so far. `kef-now check --write --sound` tells.
+3. **What else 2.2.91 refuses.** Any change that gets a 401 is signed, whatever it is. If all of them are, each volume step starts a process
    (about 50 ms, and the secure connection): then a helper that stays on would be better.
-3. **The shell's components.** Their properties were taken from how `SettingsWindow.qml` uses them.
-4. **Device names, the wake-up time of the USB input, sub crossovers**: all in `assumptions.json`.
+4. **The shell's components.** Their properties were taken from how `SettingsWindow.qml` uses them.
+5. **Device names, the wake-up time of the USB input, sub crossovers**: all in `assumptions.json`.
 
 ## Decided by the owner
 
@@ -51,6 +61,9 @@ real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `system
 - Both speakers together for the bass and for single settings, each alone for the treble.
 - Each setting shows what it typically does and what it does in this room; every swept configuration can be seen.
 - Sweeps are drawn live.
+- The same EQ on all inputs: what is set in KEF Now, a calibration too, is copied to every input (`sameEq` in the settings, on by default). An EQ that
+  an input would lose is kept as a profile first.
+- KEF Connect's profiles that are on the speaker show in the Profiles tab.
 - The level check sets the speaker's volume by itself when the sweeps are too quiet; the user can set a volume in its place.
 - A warning when EasyEffects or something similar changes the sound.
 - The mic files are committed for the tests; in the app the user picks their own.
@@ -94,6 +107,7 @@ Qt and the shell:
 - `Item` properties such as `y` cannot be declared again; the window would not load.
 - In QML an `id` wins over a property of the same name.
 - The shell's JS engine is far slower than node: working out a suggestion with a sub took 0.3 s there, 0.03 s in node.
+- The wheel over a slider moved it, inside a pane that scrolls: `LimitSlider.wheelMoves` is off there. And a scroll bar lay over the sliders' ends.
 - The engine's other traps (`return x = f()`, no timers) are in [`quirks.md`](quirks.md) and `tests/lint.test.js`.
 
 KEF:
@@ -102,6 +116,8 @@ KEF:
 - KEF's LSX II manual gives −6 to 0 dB for desk and wall mode and ±2 dB for treble; pykefcontrol, from KEF's app, −10 to 0 and ±3. The speaker's
   own list is used when it gives one, test levels are scaled to fit, and a level it refuses is skipped.
 - The LSX manual says 170 Hz ± 1 octave for desk mode and about 300 Hz and below for wall mode. The other typical curves are guesses.
+- The speaker keeps a profile per input and loads it with the input; the ones no input uses are not on the speaker *(claimed by go-kef-w2)*. The row of
+  the input that is selected is old until it is left, so what is on counts for it.
 - `subwooferOut` is on by default, also without a sub. The number of subs decides.
 
 ## Open
@@ -109,6 +125,10 @@ KEF:
 - Everything in "Most likely to need a fix".
 - Several listening positions: measurements are stored as a list of positions already, and `core/tune/fit.js` takes them with weights. Missing: the flow
   for moving the mic, and the choice in the window and on the command line.
+- KEF Connect's profiles that no input uses: where the app keeps them is not known. A capture of the app while it lists them would tell
+  ([`capture/capture-workflow.md`](capture/capture-workflow.md)). For now: turn one on in KEF Connect, and "Keep a copy" in KEF Now.
+- Offered, not answered: show the output as "LSX II LT (USB)" in place of PipeWire's "LSX II LT Analog Stereo", which is only the name of its plain
+  stereo template (`list_devices` in `bin/kef-now-measure`).
 - macOS: the core has no QML in it. It needs another way to play and record.
 - More crossovers around the best one; two subs in different places; the bass limiter at high volume.
 - The Music Assistant token can only be set in Settings (a command would show it in the process list).

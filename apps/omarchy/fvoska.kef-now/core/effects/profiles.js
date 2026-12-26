@@ -42,6 +42,10 @@ function profilesEffect(event$, state$, ports, scheduler) {
     if (name === "" || !s.eq.profile || s.tune.run) return Rx.EMPTY
     return Rx.of({ type: E.PROFILE_ADDED, profile: make(s, name, eqSlice.shown(s.eq), ports.now()) })
   }))
+  var copy$ = on(E.UI_PROFILE_COPY).pipe(Rx.mergeMap(function (pair) {
+    var name = profilesSlice.cleanName(pair[0].name)
+    return name === "" ? Rx.EMPTY : Rx.of({ type: E.PROFILE_ADDED, profile: make(pair[1], name, pair[0].values, ports.now()) })
+  }))
   var apply$ = on(E.UI_PROFILE_APPLY).pipe(Rx.mergeMap(function (pair) {
     var p = pair[1].profiles.list.filter(function (x) { return x.id === pair[0].id })[0]
     return p ? Rx.of({ type: E.UI_EQ_SET, values: p.values }) : Rx.EMPTY
@@ -57,7 +61,7 @@ function profilesEffect(event$, state$, ports, scheduler) {
       return ports.run(["cp", "--", file + ".json", file + ".damaged.json"], {})
     }),
     Rx.map(function () { return { type: E.LOG_LINE, level: "error", text: "eq-profiles.json is damaged; kept as eq-profiles.damaged.json" } }))
-  return Rx.merge(save$, add$, apply$, putBack$, keep$)
+  return Rx.merge(save$, add$, copy$, apply$, putBack$, keep$)
 }
 
 module.exports = { profilesEffect: profilesEffect, make: make }

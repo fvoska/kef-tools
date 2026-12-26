@@ -170,6 +170,40 @@ test("profiles: save, list, apply, rename, delete, by name in any case", () => {
   assert.deepEqual(t.type("profile list").data, [])
 })
 
+test("the speaker's own profiles: listed, applied, copied", () => {
+  const t = terminal({ settings: { sameEq: false }, speaker: { eq: { profileId: "e1", profileName: "Expert" }, inputs: { usb: { profileId: "e1", profileName: "Expert" },
+    tv: { profileId: "c1", profileName: "Late Cinema", trebleAmount: -2 } } } })
+  assert.equal(t.type("profile").text, "On the speaker, from KEF Connect:\n* Expert  Used by USB\n  Late Cinema  Used by HDMI\n\nSaved in KEF Now:\n  No profiles yet. Calibration saves one by itself.")
+  assert.equal(t.type(["profile", "apply", "late cinema"]).ok, true)
+  assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount], ["c1", -2])
+  assert.equal(t.type("eq undo").ok, true)
+  assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount], ["e1", 0])
+  assert.equal(t.type(["profile", "copy", "Late Cinema"]).text, "Saved as Late Cinema.")
+  assert.equal(t.state().profiles.list[0].values.trebleAmount, -2)
+  assert.match(t.type("profile").text, /Saved in KEF Now:\n {2}Late Cinema {2}Not measured$/)
+  assert.equal(t.type("profile").data.filter((p) => p.onSpeaker).length, 2)
+  assert.equal(t.type("profile copy Nothing").ok, false)
+  // Ours by that name comes first: the values only, in the profile that is on.
+  assert.equal(t.type(["profile", "apply", "Late Cinema"]).ok, true)
+  assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount], ["e1", -2])
+})
+
+test("eq-all: the same EQ on all inputs", () => {
+  const speaker = () => ({ eq: { profileId: "e1", trebleAmount: 1 }, inputs: { usb: { profileId: "e1", trebleAmount: 1 }, tv: { profileId: "c1", trebleAmount: -2 } } })
+  const t = terminal({ speaker: speaker() })
+  assert.match(t.type("eq-all").text, /^on\. Still with another EQ: HDMI\./)
+  assert.deepEqual(t.type("eq-all").data, { on: true, others: ["tv"] })
+  assert.equal(t.type("eq-all now").text, "on. What you set here, a profile or a calibration goes to every input.")
+  assert.equal(t.speaker.inputs.tv.trebleAmount, 1)
+  assert.equal(t.type("eq-all off").text, "off")
+  assert.equal(t.state().settings.sameEq, false)
+  assert.equal(t.type("eq-all maybe").ok, false)
+  assert.equal(terminal().type("eq-all").ok, false)
+  const u = terminal({ speaker: speaker(), settings: { sameEq: false } })
+  assert.equal(u.type("eq-all on").ok, true)
+  assert.equal(u.speaker.inputs.tv.trebleAmount, 1)
+})
+
 test("mic, output, target, calibrate-sub", () => {
   const files = { "/m/a.txt": { ok: true, path: "/cfg/kef-now/mic/a.txt", name: "a.txt", up: true }, "/m/house.txt": { ok: true, name: "house", db: new Array(240).fill(0) } }
   const t = terminal({ file: (argv) => files[argv[argv.length - 1]] || { ok: false, error: "file", text: "not a text file" },

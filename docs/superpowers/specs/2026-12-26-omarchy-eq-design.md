@@ -159,6 +159,15 @@ Named; hold the EQ settings, the target, and the measured curves before and
 after. Apply writes the profile's settings. Kept in
 `~/.config/kef-now/eq-profiles.json`.
 
+KEF Connect's profiles that are on the speaker are listed too (asked for on 2026-12-26), with the inputs that use them. One can be used, which
+writes all of it with its name, or kept as a copy. KEF Connect's other profiles are not on the speaker and cannot be read.
+
+### All inputs
+
+The speaker has an EQ for each input. The user wants the same one everywhere (2026-12-26), so what is set in KEF Now goes to all of them a
+moment after the last change, and at the end of a calibration, never during one. Opening the window changes nothing. An input's own EQ is
+kept as a profile before it is replaced. A switch turns it off.
+
 ### Assumptions
 
 `fvoska.kef-now/assumptions.json` lists every value that is a guess until

@@ -31,6 +31,12 @@
     "unsure": "As an LSX II LT lists them, firmware 2.2.91, 2026-12-26. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
     "tell": "Compare with KEF Connect's Expert mode. A value the speaker refuses shows an error and jumps back."
   },
+  "eqInputsPath": {
+    "value": "settings:/kef/dedicatedEqProfiles",
+    "what": "Where the speaker keeps the KEF Connect profile of each of its inputs.",
+    "unsure": "From go-kef-w2, whose author tried it on an LS60. Not tried on the LSX II LT.",
+    "tell": "check lists the inputs with their profiles, or says that there are none."
+  },
   "eqDecimalFields": {
     "value": ["deskModeSetting", "wallModeSetting", "trebleAmount", "subwooferGain"],
     "what": "EQ fields sent with a decimal point (-3.0, not -3), as KEF Connect does.",

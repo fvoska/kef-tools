@@ -11,6 +11,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const out = path.join(root, "build/kef-core.js")
 
 const res = await build({
+  // The comments name the files from here: the same bundle from any folder.
+  absWorkingDir: root,
   entryPoints: [path.join(root, "core/index.js")],
   bundle: true,
   format: "iife",

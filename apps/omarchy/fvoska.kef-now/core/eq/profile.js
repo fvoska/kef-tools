@@ -102,6 +102,37 @@ function has(values, patch) {
   })
 }
 
+// The KEF Connect profile a block belongs to. The speaker's own has neither.
+function who(raw) {
+  function text(v) { return typeof v === "string" ? v.slice(0, 100) : "" }
+  return { id: text(raw && raw.profileId), name: text(raw && raw.profileName) }
+}
+// The flat format, which the inputs have too.
+function isWhole(raw) { return isObject(raw) && !isObject(raw.dspInfo) }
+function sameProfile(a, b) {
+  var x = who(a)
+  var y = who(b)
+  return x.id !== "" || y.id !== "" ? x.id === y.id : x.name === y.name
+}
+
+// The whole of another block in place of `profile`, for its input.
+function replace(profile, raw) {
+  var out = { type: profile.type }
+  out[profile.type] = Object.assign({}, profile.raw, raw)
+  return out
+}
+
+// getRows of the speaker's inputs → [{ input, raw, values }]. A row we cannot
+// read is left out.
+function parseInputs(json, path) {
+  var rows = json && Array.isArray(json.rows) ? json.rows.slice(0, 40) : []
+  return rows.map(function (row) {
+    var at = row && typeof row.path === "string" && row.path.indexOf(path + "/") === 0 ? row.path.slice(path.length + 1) : ""
+    var p = /^\w{1,40}$/.test(at) ? decode(row.value) : null
+    return p && p.version === 2 ? { input: at, raw: p.raw, values: p.values } : null
+  }).filter(function (x) { return x !== null })
+}
+
 // What of `want` differs from `have` (only fields both know).
 function diff(have, want) {
   var out = {}
@@ -129,6 +160,7 @@ function parseRanges(json) {
 }
 
 module.exports = {
+  who: who, isWhole: isWhole, sameProfile: sameProfile, replace: replace, parseInputs: parseInputs,
   decode: decode, encode: encode, withDecimals: withDecimals, has: has, diff: diff, valid: valid,
   parseRanges: parseRanges, CHOICES: CHOICES, NUMBERS: NUMBERS, BOOLS: BOOLS
 }

@@ -1,6 +1,7 @@
 // What the EQ window shows. Closed, it is only { open: false }: the curves
 // are not worked out for nobody.
 var controls = require("./controls.js")
+var Model = require("../../Model.js")
 var profile = require("./profile.js")
 var eqSlice = require("../slices/eq.js")
 var tuneView = require("../tune/view.js")
@@ -24,6 +25,39 @@ function profileRow(p, values) {
     detail: p.rms ? t("profile.detail", [p.rms.before.toFixed(1), p.rms.after.toFixed(1), p.target ? tuneView.targetText(p.target.id, p.target.name) : t("target.flat")])
       : t("profile.byHand"),
     active: Object.keys(profile.diff(values, p.values)).length === 0
+  }
+}
+
+// A KEF Connect profile on the speaker, and the inputs that use it.
+function inputsText(inputs) {
+  var out = []
+  inputs.forEach(function (x, i) {
+    if (i > 0) out.push(", ")
+    var kind = Model.sourceKind(x)
+    out.push(kind === "unknown" ? x : t("source." + kind))
+  })
+  return out
+}
+function nameText(name) { return name === "" ? t("profile.unnamed") : { text: name } }
+function speakerRows(state) {
+  return eqSlice.speakerProfiles(state.eq, state.speaker.source).map(function (p) {
+    return { name: nameText(p.name), detail: t("profile.usedBy", [inputsText(p.inputs)]), active: p.active, raw: p.raw, values: p.values,
+      inputs: p.inputs, plainName: p.name }
+  })
+}
+
+// The switch "same EQ on all inputs". null: the speaker does not say that its
+// inputs have one each.
+function allInputsView(state) {
+  if (state.eq.inputs === null) return null
+  var on = state.settings.sameEq
+  var others = eqSlice.others(state.eq, state.speaker.source)
+  var mine = eqSlice.speakerProfiles(state.eq, state.speaker.source)[0].inputs
+  return {
+    on: on, copying: state.eq.copying, others: others, canCopy: others.length > 0 && !state.eq.copying,
+    error: state.eq.copyError !== "" ? t("eq.copyFailed", [state.eq.copyError]) : null,
+    text: state.eq.copying ? t("eq.copying") : on ? (others.length > 0 ? t("eq.sameOthers", [inputsText(others)]) : t("eq.sameOn"))
+      : t("eq.sameOff", [inputsText(mine)])
   }
 }
 
@@ -66,14 +100,16 @@ function eqView(state) {
     problem: state.eq.error !== "" || state.eq.status === "missing" || state.eq.status === "failed",
     // During a run the controls would show test settings.
     groups: ready && !running ? explained(state, values, controls.rows(values, eqSlice.ranges(state), null)) : [],
-    canReset: ready && !running && Object.keys(eqSlice.resetPatch(state.eq)).length > 0,
+    canReset: ready && !running && eqSlice.canReset(state.eq),
     tune: tuneView.tuneView(state, values, ready),
     chart: c.chart,
     effects: c.effects,
     sweeps: c.sweeps,
     profiles: state.profiles.list.map(function (p) { return profileRow(p, values) }),
+    allInputs: ready && !running ? allInputsView(state) : null,
+    speakerProfiles: ready ? speakerRows(state) : [],
     profilesDamaged: state.profiles.damaged
   }
 }
 
-module.exports = { eqView: eqView, liveView: tuneView.liveView }
+module.exports = { eqView: eqView, allInputsView: allInputsView, speakerRows: speakerRows, liveView: tuneView.liveView }
