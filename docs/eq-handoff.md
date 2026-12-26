@@ -28,16 +28,21 @@ It was built in a cloud container. On the owner's PC so far (2026-12-26, LSX II 
 - The Profiles tab shows cards under "On the speaker" and "Only on this PC", with a green circle on the active one (the owner's wish).
   Only one on the speaker can be active; a saved copy with the same settings says so in words.
 - KEF Connect's profiles that no input uses are not on the speaker (searched, see [`eq-inputs.md`](api/paths/eq-inputs.md)). The owner wants to switch to them: KEF Now
-  remembers each one, whole, when the speaker has it while the EQ window is open or a command reads the EQ (`kefConnect` in `eq-profiles.json`). The owner turned on a second one ("Normal") in the app: it showed as active, for USB only, with "Expert" on the other inputs. Not tried yet: switching between the two from KEF Now.
+  remembers each one, whole, when the speaker has it while the EQ window is open or a command reads the EQ (`kefConnect` in `eq-profiles.json`). The owner turned on a second one ("Normal") in the app: it showed as active, for USB only, with "Expert" on the other inputs. Switching between the two from KEF Now works, on all inputs.
 - The window tests run here with Qt 6.12. They found "Used by undefined" in the Profiles tab; fixed. `service.sh` needs no `sysctl` this way:
   `unshare -rn sh -c 'ip link set lo up; exec tests/qml/service.sh'`.
 
-**No sweep and no calibration has run on the real speaker, mic and subwoofer.** Nor has the owner tried the automatic volume, or looked at the Profiles tab and the switch
-for all inputs in the window itself.
+- The owner started a calibration (2026-12-26, 23:42) and stopped it after 9 sweeps. The mic heard the speaker from -20 dB on; the automatic volume went from 30 to 40; one
+  sweep of three with the sub was "notHeard" and was fine when repeated (why is not known). After Stop the volume and the EQ were back.
+
+**No calibration has run to its end on the real speaker.** The next tests are planned on the owner's Mac, which is quieter.
+
+**macOS** ([design](superpowers/specs/2026-12-26-macos-eq-design.md)): part 1, the `kef-now` command without the shell, is written. It is tested on Linux only: against the real speaker
+for the EQ and profiles (silent), and with pretend sound devices for sweeps (`tests/host.sh`). Nothing of it has run on a Mac. Part 2, the EQ window in the Mac app, is not begun.
 
 Next, in this order:
 
-1. The Profiles tab and "Same EQ on all inputs" in the window, against KEF Connect (step 3 of the test guide).
+1. On the Mac: `make macos-cli`, then the steps in [`apps/macos/README.md`](../apps/macos/README.md#eq-and-calibration-in-a-terminal).
 2. `kef-now check --write --sound --cal FILE`, with the mic at the listening position: the first real sweeps. Then the rest of the test guide.
 
 | | How it was tested |
@@ -138,7 +143,7 @@ KEF:
   ([`capture/capture-workflow.md`](capture/capture-workflow.md)). For now: turn one on in KEF Connect, and "Keep a copy" in KEF Now.
 - Offered, not answered: show the output as "LSX II LT (USB)" in place of PipeWire's "LSX II LT Analog Stereo", which is only the name of its plain
   stereo template (`list_devices` in `bin/kef-now-measure`).
-- macOS: the core has no QML in it. It needs another way to play and record.
+- macOS: the EQ window (part 2 of the design).
 - More crossovers around the best one; two subs in different places; the bass limiter at high volume.
 - The Music Assistant token can only be set in Settings (a command would show it in the process list).
 - `rew-kef` is unchanged. It had only planning notes; what still applies is in `room-tuning.md`.

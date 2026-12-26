@@ -18,6 +18,8 @@ Everything the EQ window does:
   kef-now room                       how near the target is, before and now
   kef-now effects                    what each setting typically does, and does here
   kef-now sweeps [NUMBER]            every swept EQ, the nearest first
+  kef-now sweeps delete NUMBER | all  one sweep; or the measurement with its recordings
+  kef-now sweeps export | import FILE  the measurement, to look at it on another computer
   kef-now curves                     all curves as text, for a spreadsheet
   kef-now old-eq                     put back the EQ from before calibration
   kef-now profile                    the profiles: KEF Connect's on the speaker, * is on,
@@ -47,10 +49,15 @@ The rest:
 
 --json gives the answer for programs. Text and rules come from the running
 plugin, so the window and this always agree.
+
+Without the Omarchy shell (on a Mac) each command runs them by itself. What
+needs something that stays on is not there then: progress, calibrate now,
+--no-wait, eq undo, find and the windows.
 """
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -61,8 +68,55 @@ FOLLOW = ("progress", "stopped")
 WAIT_S = 20
 
 
+class Host:
+    """The core without the shell: host/kef-now-host.js, for this command."""
+
+    def __init__(self):
+        self.p = None
+
+    def ask(self, *args):
+        if self.p is None:
+            node = shutil.which("node")
+            if not node:
+                return None
+            # A session of its own: Ctrl+C is for this program, which then
+            # tells the host to stop and put the EQ back.
+            self.p = subprocess.Popen([node, os.path.join(HERE, "..", "host", "kef-now-host.js")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      text=True, encoding="utf-8", start_new_session=True, env=dict({"KEF_NOW_PYTHON": sys.executable}, **os.environ))
+        try:
+            self.p.stdin.write(json.dumps(args, ensure_ascii=False) + "\n")
+            self.p.stdin.flush()
+            line = self.p.stdout.readline()
+            # Ctrl+C may have left the answer to the question before unread.
+            return json.loads(line) if line else None
+        except (OSError, ValueError):
+            return None
+
+    def end(self):
+        """Waits until what was changed is on the speaker and saved."""
+        if self.p is None:
+            return
+        try:
+            self.p.stdin.close()
+        except OSError:
+            pass
+        while True:
+            try:
+                self.p.wait()
+                return
+            except KeyboardInterrupt:
+                print("\nPutting everything back …", file=sys.stderr)
+
+
+HOST = Host() if os.environ.get("KEF_NOW_HOST") == "node" or not shutil.which("omarchy-shell") else None
+SHELL_ONLY = (["progress"], ["find"], ["open"], ["settings-window"], ["calibrate", "now"], ["calibrate", "stop"], ["eq", "undo"], ["eq", "window"], ["eq", "close"])
+KEYS = {"up": "volumeUp", "down": "volumeDown", "mute": "mute", "play-pause": "playPause", "next": "next", "previous": "previous", "power": "power"}
+
+
 def shell(*args):
     """-> what the plugin answers, or None when it does not."""
+    if HOST:
+        return HOST.ask(*args)
     try:
         done = subprocess.run(["omarchy-shell", "kef-now", *args], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
@@ -78,7 +132,9 @@ def ask(argv):
             return reply
     except ValueError:
         pass
-    return {"ok": False, "text": "KEF Now does not answer. Is its service on? omarchy plugin enable fvoska.kef-now", "data": None}
+    return {"ok": False, "text": "KEF Now does not answer. " + (
+        "It needs Node (brew install node)." if HOST and not shutil.which("node") else "See its log: kef-now log" if HOST
+        else "Is its service on? omarchy plugin enable fvoska.kef-now"), "data": None}
 
 
 class Progress:
@@ -140,6 +196,8 @@ def with_paths(argv):
     out = list(argv)
     if out[:2] == ["mic", "file"] and len(out) == 3 and out[2] != "none":
         out[2] = full_path(out[2])
+    if len(out) == 3 and out[0] == "sweeps" and out[1] in ("export", "import"):
+        out[2] = full_path(out[2])
     if out[:1] == ["target"] and len(out) >= 2 and out[-1] not in ("harman", "bk", "flat", "file"):
         out[-1] = full_path(out[-1])
     return out
@@ -153,6 +211,19 @@ def main(argv):
     if not argv or argv[0] in ("help", "-h", "--help"):
         print(__doc__.strip())
         return 0
+    if HOST:
+        if argv in SHELL_ONLY or no_wait:
+            print("Not without the Omarchy shell." + {"eq": " Save a profile first, and apply that: kef-now profile save NAME", "calibrate": " Press Ctrl+C where it runs.",
+                  "find": " Set the address: kef-now config host 192.168.1.22"}.get(argv[0], ""), file=sys.stderr)
+            return 1
+        if argv[0] in KEYS and len(argv) == 1:
+            if shell(KEYS[argv[0]]) == "ok":
+                return 0
+            print("The speaker cannot do that now.", file=sys.stderr)
+            return 1
+        if argv == ["status"]:
+            print(shell("status") or "{}")
+            return 0
     if argv[0] == "seek" and len(argv) == 2:
         return 0 if shell("seek", argv[1]) == "ok" else 1
     if argv[0] == "log":
@@ -184,6 +255,9 @@ def main(argv):
             return 130
         # The run is the plugin's: ending this alone would leave it on.
         print("\nStopping, and putting your EQ back …", file=sys.stderr)
+        if HOST:
+            HOST.end()
+            return 130
         reply = settle(["calibrate", "stop"], quiet=True)
     if as_json:
         print(json.dumps({"ok": bool(reply.get("ok")), "text": reply.get("text") or "", "data": reply.get("data")}, ensure_ascii=False))
@@ -194,6 +268,10 @@ def main(argv):
 
 if __name__ == "__main__":
     try:
-        sys.exit(main(sys.argv[1:]))
+        code = main(sys.argv[1:])
+        sys.stdout.flush()
+        if HOST:
+            HOST.end()
+        sys.exit(code)
     except BrokenPipeError:
         os._exit(0)

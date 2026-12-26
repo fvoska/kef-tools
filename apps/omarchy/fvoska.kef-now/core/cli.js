@@ -219,7 +219,29 @@ function room(state) {
 
 function sweeps(state, args) {
   var s = state.tune.session
+  if (args[0] === "done") {
+    var f = state.tune.file
+    if (f && f.status === "busy") return waiting(null)
+    var how = view.fileView(f)
+    return how ? (how.failed ? bad(how.text) : good(how.text)) : good([])
+  }
+  if (args[0] === "import" || args[0] === "export") {
+    return idle(state, function () {
+      if (!args[1]) return bad(t("cli.oneOf", ["sweeps " + args[0], "FILE"]))
+      if (args[0] === "export" && !s) return bad(t("cli.notMeasured"))
+      return good([], { events: [ev(args[0] === "import" ? E.UI_TUNE_IMPORT : E.UI_TUNE_EXPORT, { path: String(args[1]) })], then: ["sweeps", "done"] })
+    })
+  }
   if (!s) return bad(t("cli.notMeasured"))
+  if (args[0] === "delete") {
+    return idle(state, function () {
+      if (args[1] === "all") return good(t("sweeps.deletedAll"), { events: [ev(E.UI_TUNE_DELETE_ALL)] })
+      var id = /^\d+$/.test(String(args[1])) ? Number(args[1]) : -1
+      if (!s.results[id]) return bad(t("cli.noSweep", [String(args[1] || "")]))
+      if (!session.deletable(s, id)) return bad(t("sweeps.needed"))
+      return good(t("cli.deleted", [view.whatText(s.results[id])]), { events: [ev(E.UI_TUNE_DELETE, { id: id })] })
+    })
+  }
   var values = valuesNow(state)
   var v = view.sweeps(state, values)
   var events = []

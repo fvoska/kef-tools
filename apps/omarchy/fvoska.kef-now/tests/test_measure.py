@@ -344,6 +344,87 @@ class Devices(unittest.TestCase):
         self.assertEqual(c.exception.answer["error"], "noTools")
 
 
+class Measurements(unittest.TestCase):
+    def test_a_file_is_written_whole_and_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "room.json")
+            self.assertEqual(measure.write_file(path, '{"a": 1}'), {"ok": True, "path": os.path.realpath(path)})
+            self.assertEqual(measure.read_file(path), {"ok": True, "file": {"a": 1}})
+            for bad in (lambda: measure.write_file(path, "half {"), lambda: measure.write_file(os.path.join(d, "no", "x.json"), "{}"),
+                        lambda: measure.read_file(os.path.join(d, "none.json"))):
+                self.assertRaises(measure.Problem, bad)
+            self.assertEqual(measure.read_file(path)["file"], {"a": 1})
+            self.assertEqual(os.listdir(d), ["room.json"])
+
+    def test_forget_deletes_the_recordings_and_nothing_else(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(measure, "SWEEPS_DIR", d):
+            for n in ("20261226-234318-sub-80-80-normal.wav", "20261226-234318-sub-80-80-normal.json", "mine.wav", "notes.txt"):
+                open(os.path.join(d, n), "w").close()
+            self.assertEqual(measure.forget_recordings(), {"ok": True, "deleted": 1})
+            self.assertEqual(sorted(os.listdir(d)), ["mine.wav", "notes.txt"])
+        with mock.patch.object(measure, "SWEEPS_DIR", "/does/not/exist"):
+            self.assertEqual(measure.forget_recordings()["deleted"], 0)
+
+
+class PortAudio(unittest.TestCase):
+    """Playing and recording as on a Mac, with the pretend devices in host/fake."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(HERE, "host", "fake"))
+        self.addCleanup(sys.path.remove, os.path.join(HERE, "host", "fake"))
+        self.addCleanup(sys.modules.pop, "sounddevice", None)
+        sys.modules.pop("sounddevice", None)
+        import sounddevice
+        self.sd = sounddevice
+        self.a = dict(A, sweepSeconds=1, sweepTailSeconds=0.3, keepRecordings=0)
+        self.mac = {"system_profiler": "{}", "osascript": "false\n"}
+        for name, value in (("PORTAUDIO", True), ("ask_mac", lambda tool, *_: self.mac[tool])):
+            p = mock.patch.object(measure, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_devices(self):
+        d = measure.list_devices(self.a)
+        self.assertEqual([x["name"] for x in d["sources"] if x["match"]], ["Umik-1  Gain: 18dB"])
+        self.assertEqual([x["name"] for x in d["sinks"] if x["match"]], ["LSX II LT"])
+        self.assertFalse(any(x["muted"] for x in d["sinks"]))
+
+    def test_the_kef_over_airplay_is_not_picked(self):
+        def seen(*transports):
+            self.mac["system_profiler"] = json.dumps({"SPAudioDataType": [{"_items": [
+                {"_name": "LSX II LT", "coreaudio_device_transport": "coreaudio_device_type_" + t} for t in transports]}]})
+            return [x["match"] for x in measure.list_devices(self.a)["sinks"] if x["name"] == "LSX II LT"]
+        self.assertEqual(seen("airplay"), [False])
+        self.assertEqual(seen("usb"), [True])
+        self.assertEqual(seen("airplay", "usb"), [True])
+
+    def test_a_muted_default_output(self):
+        self.mac["osascript"] = "true\n"
+        muted = {x["name"]: x["muted"] for x in measure.list_devices(self.a)["sinks"]}
+        self.assertEqual(muted, {"MacBook Pro Speakers": True, "LSX II LT": False})
+
+    def test_a_sweep(self):
+        for channel in ("left", "both"):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                r = measure.run_sweep(self.a, "Umik-1  Gain: 18dB", "LSX II LT", channel, -30, live=True)
+            self.assertTrue(r["ok"])
+            self.assertGreaterEqual(r["delayMs"], 100)
+            band = [d for f, d in zip(measure.FREQS, r["db"]) if 40 < f < 15000]
+            self.assertLess(max(band) - min(band), 0.5)
+            self.assertIn('"live"', out.getvalue())
+
+    def test_a_gap_in_the_recording_is_an_error(self):
+        self.sd.gap = True
+        with self.assertRaises(measure.Problem) as p:
+            measure.run_sweep(self.a, "Umik-1  Gain: 18dB", "LSX II LT", "left", -30)
+        self.assertEqual(p.exception.answer["error"], "record")
+
+    def test_a_device_that_is_gone(self):
+        with self.assertRaises(measure.Problem) as p:
+            measure.run_sweep(self.a, "Umik-1  Gain: 18dB", "Gone", "left", -30)
+        self.assertEqual(p.exception.answer["error"], "noDevice")
+
+
 class FakeSpeaker(http.server.BaseHTTPRequestHandler):
     """Takes an EQ write at once and applies it. refuse: decimals it wants."""
     eq = {}

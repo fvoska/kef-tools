@@ -8,6 +8,8 @@ sound. `check` is for people and prints text.
   devices                       the sound inputs and outputs
   cal FILE [--keep-in DIR]      read a mic calibration file (and keep a copy)
   target FILE                   read a target curve: "frequency dB" lines
+  write FILE, read FILE         a measurement (JSON) from stdin to a file; from a file
+  forget                        delete the recordings that were kept
   sweep --source NODE --sink NODE [--channel left|right|both] [--level DB]
         [--cal FILE] [--label TEXT] [--live] [--range LOW HIGH --seconds S]
                                 play a sweep, record it, give the response;
@@ -25,7 +27,8 @@ depend on the sweep's level, so sweeps of different levels can be compared.
 
 Values that are guesses until tested come from ../assumptions.json and
 ~/.config/kef-now/assumptions.json. Needs PipeWire's pw-play, pw-record,
-pw-link and pw-dump, and NumPy (Arch: python-numpy) for sweep and analyze.
+pw-link and pw-dump, and NumPy (Arch: python-numpy) for sweep and analyze. On
+a Mac it plays and records through PortAudio (Python's sounddevice) instead.
 """
 
 import argparse
@@ -41,6 +44,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -50,6 +54,9 @@ try:
     import numpy as np
 except ImportError:
     np = None
+
+# How sound is played and recorded: PipeWire, or PortAudio on a Mac.
+PORTAUDIO = sys.platform == "darwin" or os.environ.get("KEF_NOW_SOUND") == "portaudio"
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 HOME = os.path.expanduser("~")
@@ -546,7 +553,16 @@ class Routes:
         return found
 
 
+def matches(pattern, text):
+    try:
+        return bool(re.search(pattern, text, re.I))
+    except re.error:
+        return pattern.lower() in text.lower()
+
+
 def list_devices(a):
+    if PORTAUDIO:
+        return portaudio_devices(a)
     items = graph()
     routes = Routes(items)
     found = {"Audio/Source": [], "Audio/Sink": []}
@@ -558,10 +574,7 @@ def list_devices(a):
         name = str(props["node.name"])[:300]
         label = str(props.get("node.description") or props.get("node.nick") or name)[:120]
         pattern = a["micMatch"] if kind == "Audio/Source" else a["outputMatch"]
-        try:
-            match = bool(re.search(pattern, name + " " + label, re.I))
-        except re.error:
-            match = pattern.lower() in (name + " " + label).lower()
+        match = matches(pattern, name + " " + label)
         # The same speaker over AirPlay or Bluetooth has the same name, is
         # seconds late and may be compressed; a filter's own output ("KEF with
         # EQ") is not the speaker: only by choice.
@@ -573,6 +586,114 @@ def list_devices(a):
             d["playing"], d["filters"] = routes.behind(i)
         found[kind].append(d)
     return {"ok": True, "sources": found["Audio/Source"], "sinks": found["Audio/Sink"], "effects": routes.running_apps()}
+
+
+# ------------------------------------------------------------ PortAudio (macOS)
+
+
+def sounddevice():
+    try:
+        import sounddevice as sd
+        return sd
+    except (ImportError, OSError) as e:
+        raise Problem("noTools", f"Python's sounddevice is missing: run make macos-cli ({e})")
+
+
+def ask_mac(*argv):
+    """The output of one of the Mac's own commands, or "" without it."""
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def wireless_names():
+    """The names of sound devices that are not on a cable (AirPlay, Bluetooth):
+    the KEF can be there twice, with one name."""
+    try:
+        found = json.loads(ask_mac("system_profiler", "-json", "SPAudioDataType"))["SPAudioDataType"]
+        devices = [(d.get("_name"), str(d.get("coreaudio_device_transport"))) for group in found for d in group.get("_items", [])]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return set()
+    wired = {name for name, by in devices if not re.search("airplay|bluetooth", by, re.I)}
+    return {name for name, by in devices if name not in wired}
+
+
+def portaudio_devices(a):
+    sd = sounddevice()
+    found = {"max_input_channels": {}, "max_output_channels": {}}
+    wireless = wireless_names()
+    try:
+        devices, default = list(sd.query_devices()), sd.default.device[1]
+    except sd.PortAudioError as e:
+        raise Problem("noTools", str(e))
+    # Known for the default output only.
+    muted = default is not None and default >= 0 and ask_mac("osascript", "-e", "output muted of (get volume settings)").strip() == "true"
+    for i, d in enumerate(devices):
+        for kind, pattern in (("max_input_channels", a["micMatch"]), ("max_output_channels", a["outputMatch"])):
+            if d[kind] < 1 or d["name"] in found[kind]:
+                continue
+            one = {"name": d["name"], "label": d["name"], "match": matches(pattern, d["name"]) and d["name"] not in wireless, "volumeDb": None, "muted": False}
+            if kind == "max_output_channels":
+                one.update(muted=muted and i == default, playing=[], filters=[])
+            found[kind][d["name"]] = one
+    return {"ok": True, "sources": list(found["max_input_channels"].values()), "sinks": list(found["max_output_channels"].values()), "effects": []}
+
+
+def portaudio_play_and_record(source, sink, samples, a, listen=None):
+    """As play_and_record, below."""
+    sd = sounddevice()
+    rate = int(a["sampleRate"])
+    devices = list(sd.query_devices())
+    mic = next(i for i, d in enumerate(devices) if d["name"] == source and d["max_input_channels"] > 0)
+    out = next(i for i, d in enumerate(devices) if d["name"] == sink and d["max_output_channels"] > 0)
+    if devices[out]["max_output_channels"] < 2:
+        raise Problem("play", f"{sink} has only one channel")
+    parts, faults, played, ended = [], [], [0], threading.Event()
+
+    def heard(data, _frames, _time, status):
+        # What is lost while a stream starts is not of the sweep.
+        if status.input_overflow and played[0] > 0:
+            faults.append(("record", "the recording has a gap: is the computer busy?"))
+        parts.append(data[:, 0].copy())
+
+    def wanted(data, frames, _time, status):
+        if status.output_underflow and played[0] > 0:
+            faults.append(("play", "the sweep has a gap: is the computer busy?"))
+        piece = samples[played[0]:played[0] + frames]
+        data[:len(piece)] = piece
+        data[len(piece):] = 0
+        played[0] += frames
+        if played[0] >= len(samples):
+            raise sd.CallbackStop
+
+    def so_far():
+        return np.concatenate(list(parts)) if parts else np.zeros(0, np.float32)
+
+    options = {"samplerate": rate, "dtype": "float32", "latency": "high"}
+    try:
+        with sd.InputStream(device=mic, channels=1, callback=heard, **options):
+            # The recording must run before the sweep starts.
+            began = time.monotonic()
+            while sum(map(len, list(parts))) < 1024:
+                if time.monotonic() - began > 5:
+                    raise Problem("record", "the mic gives no sound")
+                time.sleep(0.05)
+            deadline = time.monotonic() + len(samples) / rate + 10
+            with sd.OutputStream(device=out, channels=2, callback=wanted, finished_callback=ended.set, **options):
+                while not ended.wait(0.04):
+                    if time.monotonic() > deadline:
+                        raise Problem("play", "the sweep did not finish playing")
+                    if listen:
+                        listen(so_far())
+            time.sleep(a["sweepTailSeconds"])
+            if listen:
+                listen(so_far())
+    except sd.PortAudioError as e:
+        raise Problem("play", str(e))
+    if faults:
+        raise Problem(*faults[0])
+    return so_far()
 
 
 # ------------------------------------------------------------ our own wiring
@@ -651,6 +772,8 @@ def why(p):
 def play_and_record(source, sink, samples, a, listen=None):
     """samples: one column per output channel. -> the recording, one channel.
     listen: called with the recording so far, many times a second."""
+    if PORTAUDIO:
+        return portaudio_play_and_record(source, sink, samples, a, listen)
     rate = int(a["sampleRate"])
     # Unconnected, with a name of their own, and without a volume that was
     # remembered from an earlier pw-play.
@@ -730,9 +853,48 @@ def keep_recording(recording, a, info):
     return base + ".wav"
 
 
+def forget_recordings():
+    """Only what keep_recording made: by its names."""
+    deleted = 0
+    for n in os.listdir(SWEEPS_DIR) if os.path.isdir(SWEEPS_DIR) else []:
+        if re.fullmatch(r"\d{8}-\d{6}-[\w.+-]+\.(wav|json)", n):
+            os.unlink(os.path.join(SWEEPS_DIR, n))
+            deleted += n.endswith(".wav")
+    return {"ok": True, "deleted": deleted}
+
+
+def write_file(path, text):
+    """Whole or not at all: a new file takes the place of one with that name."""
+    path = os.path.realpath(os.path.expanduser(path))
+    new = f"{path}.{os.getpid()}.new"
+    try:
+        json.loads(text)
+        with open(new, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(new, path)
+    except (OSError, ValueError) as e:
+        if os.path.exists(new):
+            os.unlink(new)
+        raise Problem("write", str(e))
+    return {"ok": True, "path": path}
+
+
+def read_file(path):
+    try:
+        if os.path.getsize(path) > 20 * 1024 * 1024:
+            raise Problem("notMeasurement", "too large")
+        with open(path, encoding="utf-8") as f:
+            return {"ok": True, "file": json.load(f)}
+    except OSError as e:
+        raise Problem("file", str(e))
+    except ValueError as e:
+        raise Problem("notMeasurement", str(e))
+
+
 def run_sweep(a, source, sink, channel="left", level=None, calibration=None, label="", live=False):
     need_numpy()
-    need_tools("pw-play", "pw-record", "pw-link")
+    if not PORTAUDIO:
+        need_tools("pw-play", "pw-record", "pw-link")
     # With an unknown target, PipeWire plays on the default output instead.
     devices = list_devices(a)
     out = next((d for d in devices["sinks"] if d["name"] == sink), None)
@@ -1202,6 +1364,9 @@ def main(argv=None):
     p.add_argument("file")
     p.add_argument("--keep-in", default="")
     sub.add_parser("target").add_argument("file")
+    sub.add_parser("write").add_argument("file")
+    sub.add_parser("read").add_argument("file")
+    sub.add_parser("forget")
     p = sub.add_parser("sweep")
     p.add_argument("--source", required=True)
     p.add_argument("--sink", required=True)
@@ -1248,6 +1413,12 @@ def main(argv=None):
             points, _ = read_curve(args.file)
             answers = [{"ok": True, "name": os.path.splitext(os.path.basename(args.file))[0][:60],
                         "db": [round(v, 2) for v in on_grid(points)]}]
+        elif args.command == "write":
+            answers = [write_file(args.file, sys.stdin.read())]
+        elif args.command == "read":
+            answers = [read_file(args.file)]
+        elif args.command == "forget":
+            answers = [forget_recordings()]
         else:
             cal = read_calibration(args.cal) if args.cal else None
             if args.command == "sweep":

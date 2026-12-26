@@ -92,6 +92,8 @@ the speaker's EQ controls, calibration and profiles, and a chart of the room.
 - **The room** (chart): before, predicted and measured against the target. The prediction follows the controls.
 - **Each setting:** what every setting typically does, and what it does here.
 - **All sweeps:** every EQ that was swept, the closest to the target first. Click one to see it.
+  Delete a single sweep, for example one with a noise in it, or all of them with their recordings. Export the measurement to a file and import it
+  on another computer; the one that an import replaces is kept as `calibration.before-import.json` next to `calibration.json`.
 - **Profiles:** `~/.config/kef-now/eq-profiles.json`.
 
 It needs a measuring mic with its calibration file (made for the UMIK-1), the PC connected to
@@ -149,6 +151,11 @@ would show in the process list. Set it in Settings.
 
 The program needs the running plugin (it asks it over the shell's IPC, `omarchy-shell kef-now cli '["eq"]'`).
 `kef-now check` and `kef-now-measure` work without it.
+
+### Without the shell, on a Mac
+
+`make macos-cli` (needs Node and Python: `brew install node python`) puts the same command on a Mac. There each command runs the plugin's core by itself
+(`host/kef-now-host.js`), and sweeps go through PortAudio. See [`apps/macos/README.md`](../macos/README.md#eq-and-calibration-in-a-terminal).
 
 ## cliamp
 

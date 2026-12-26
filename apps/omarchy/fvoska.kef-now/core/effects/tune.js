@@ -50,6 +50,8 @@ var RESTORE_AFTER_MS = 500
 var RESTORE_WAITS_S = [1, 3, 10]
 var VOLUME_CONFIRM_MS = 150
 var VOLUME_READS = 10
+// The computer's volume for a device, for the log; on a Mac it is not known.
+function inDb(v) { return typeof v === "number" ? " (" + v + " dB)" : "" }
 var KEEP_AWAKE = ["systemd-inhibit", "--what=idle:sleep", "--who=KEF Now", "--why=Measuring the room", "sleep", "3600"]
 // Trying again does not help these; nor, while the user is there, the rest.
 var FINAL = ["noNumpy", "noTools", "file", "rate", "helper"]
@@ -303,8 +305,8 @@ function tuneEffect(event$, state$, ports, scheduler) {
         if (!c.output) return Rx.concat(found, fail("noOutput"))
         var between = (c.output.filters || []).concat(answer.effects || []).filter(function (x, i, all) { return all.indexOf(x) === i })
         return Rx.concat(found, between.length > 0 ? log("warn", between.join(", ") + " can change what plays through the speaker; the sweeps go around it") : Rx.EMPTY,
-          log("info", "mic " + c.mic.label + " (" + c.mic.volumeDb + " dB), output " + c.output.label
-          + " (" + c.output.volumeDb + " dB), calibration file " + (c.calFile || "none")))
+          log("info", "mic " + c.mic.label + inDb(c.mic.volumeDb) + ", output " + c.output.label
+          + inDb(c.output.volumeDb) + ", calibration file " + (c.calFile || "none")))
       }))
       var input = now(function (s) {
         if (!sel.connected(s)) return fail("offline")

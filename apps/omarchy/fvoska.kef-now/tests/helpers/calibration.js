@@ -28,7 +28,7 @@ function setup(options) {
     if (/kef-now-send$/.test(argv[2])) return speaker.send(opts)
     if (argv[0] === "systemd-inhibit") return new Rx.Observable(() => { awake++; return () => { awake-- } })
     if (argv[3] === "devices") return Rx.timer(50, scheduler).pipe(Rx.map(() => line(Object.assign({ ok: true, numpy: true, sources: [UMIK], sinks: [KEF] }, o.devices))))
-    return Rx.timer(20, scheduler).pipe(Rx.map(() => o.file ? line(o.file(argv)) : { code: 1, stdout: "" }))
+    return Rx.timer(20, scheduler).pipe(Rx.map(() => o.file ? line(o.file(argv, opts)) : { code: 1, stdout: "" }))
   }
   const heard = (call, db) => {
     const loud = call.level + call.volume - 30 - (o.quiet || 0)
