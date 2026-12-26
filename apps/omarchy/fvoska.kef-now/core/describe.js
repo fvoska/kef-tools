@@ -92,6 +92,21 @@ function roonLines(next, event, add) {
     add(e.level === "error" || e.level === "warn" ? e.level : "info", "roon helper: " + String(e.message || "").slice(0, 500))
 }
 
+// The EQ: its first read (the whole block, to compare with when testing), our
+// changes, and what the user's assumptions.json does.
+function eqLines(prev, next, event, add) {
+  if (event.type === E.ASSUMPTIONS_READ && next && next.assumptions) {
+    var x = next.assumptions
+    if (x.changed.length > 0) add("info", "assumptions changed by the user: " + x.changed.map(function (k) { return k + " = " + JSON.stringify(x.values[k]) }).join(", "))
+    x.problems.forEach(function (p) { add("warn", "assumptions.json: " + p) })
+  }
+  if (!prev || !prev.eq || !next || !next.eq) return
+  if (event.type === E.EQ_READ && prev.eq.status !== "ready") add("info", "EQ (format " + event.profile.version + "): " + JSON.stringify(event.profile.raw))
+  if (event.type === E.EQ_READ_FAILED && prev.eq.status !== next.eq.status) add("warn", "EQ not read: " + event.text)
+  if (event.type === E.EQ_WRITING) add("info", "EQ change " + JSON.stringify(event.values))
+  if (event.type === E.EQ_WRITTEN) add(event.ok ? "info" : "error", event.ok ? "  -> the speaker has it" : "EQ change failed: " + event.text)
+}
+
 // Who feeds the speaker. Only when both states have every slice it needs.
 function senderLines(prev, next, add) {
   var has = function (s) { return s && s.speaker && s.settings && s.mass && s.roon && s.sender }
@@ -142,6 +157,7 @@ function describe(prev, next, event) {
   massLines(next, event, add)
   roonLines(next, event, add)
   senderLines(prev, next, add)
+  eqLines(prev, next, event, add)
 
   connectionLines(a, next, event, false, add)
   return out

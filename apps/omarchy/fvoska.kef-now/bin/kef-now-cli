@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""kef-now: KEF Now from the command line. The hotkey commands (up, down, mute
+…) are in bin/kef-now, which hands everything else to this.
+
+Everything the EQ window does:
+  kef-now eq                         every EQ setting, and what it does here
+  kef-now eq NAME VALUE [...]        change: treble -1.5 · desk -4 · desk off · bass extra
+                                       phase on · subs 1 · sub 3 · sub-below 80
+                                       speakers-above 95 · sub-polarity inverted
+                                       sub-preset kc62 · balance 0
+  kef-now eq undo                    back to the EQ from before the changes
+  kef-now eq-all [on | off | now]    the same EQ on all inputs; now: copy it at once
+  kef-now eq window | close          the EQ window
+  kef-now calibrate [--no-wait]      calibrate the room; Ctrl+C stops it
+  kef-now calibrate stop | now       stop it · skip the countdown
+  kef-now progress                   follow a calibration that is on
+  kef-now measure                    sweep the EQ as it is, change nothing
+  kef-now room                       how near the target is, before and now
+  kef-now effects                    what each setting typically does, and does here
+  kef-now sweeps [NUMBER]            every swept EQ, the nearest first
+  kef-now sweeps delete NUMBER | all  one sweep; or the measurement with its recordings
+  kef-now sweeps export | import FILE  the measurement, to look at it on another computer
+  kef-now curves                     all curves as text, for a spreadsheet
+  kef-now old-eq                     put back the EQ from before calibration
+  kef-now profile                    the profiles: KEF Connect's on the speaker, * is on,
+                                     and those saved in KEF Now
+  kef-now profile save | apply | delete NAME
+  kef-now profile copy NAME          keep one of the speaker's in KEF Now
+  kef-now profile rename NAME NEW
+  kef-now profile forget NAME        one of KEF Connect's that KEF Now remembers
+
+What calibration uses:
+  kef-now mic [NAME | auto]          the measuring mics, * is used
+  kef-now mic file [PATH | none]     the mic's calibration file
+  kef-now output [NAME | auto]       the sound outputs, * is used
+  kef-now target [harman | bk | flat | PATH]
+  kef-now calibrate-sub [on | off]   the subwoofer too
+  kef-now calibrate-volume [auto | N]  the speaker's volume while it measures;
+                                     yours comes back afterwards
+  kef-now check [--write] [--sound]  test it all on the real speaker and mic
+
+The rest:
+  kef-now find                       the KEF speakers on the network
+  kef-now up | down | mute | play-pause | next | previous | power
+  kef-now volume [N] · input [NAME] · seek SECONDS
+  kef-now status · open (the card) · settings-window
+  kef-now config [KEY [VALUE]]       the settings: config host 192.168.1.22
+  kef-now log [copy | open]          the log file
+
+--json gives the answer for programs. Text and rules come from the running
+plugin, so the window and this always agree.
+
+Without the Omarchy shell (on a Mac) each command runs them by itself. What
+needs something that stays on is not there then: progress, calibrate now,
+--no-wait, eq undo, find and the windows.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+# These take as long as they take.
+FOLLOW = ("progress", "stopped")
+WAIT_S = 20
+
+
+class Host:
+    """The core without the shell: host/kef-now-host.js, for this command."""
+
+    def __init__(self):
+        self.p = None
+
+    def ask(self, *args):
+        if self.p is None:
+            node = shutil.which("node")
+            if not node:
+                return None
+            # A session of its own: Ctrl+C is for this program, which then
+            # tells the host to stop and put the EQ back.
+            self.p = subprocess.Popen([node, os.path.join(HERE, "..", "host", "kef-now-host.js")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      text=True, encoding="utf-8", start_new_session=True, env=dict({"KEF_NOW_PYTHON": sys.executable}, **os.environ))
+        try:
+            self.p.stdin.write(json.dumps(args, ensure_ascii=False) + "\n")
+            self.p.stdin.flush()
+            line = self.p.stdout.readline()
+            # Ctrl+C may have left the answer to the question before unread.
+            return json.loads(line) if line else None
+        except (OSError, ValueError):
+            return None
+
+    def end(self):
+        """Waits until what was changed is on the speaker and saved."""
+        if self.p is None:
+            return
+        try:
+            self.p.stdin.close()
+        except OSError:
+            pass
+        while True:
+            try:
+                self.p.wait()
+                return
+            except KeyboardInterrupt:
+                print("\nPutting everything back …", file=sys.stderr)
+
+
+HOST = Host() if os.environ.get("KEF_NOW_HOST") == "node" or not shutil.which("omarchy-shell") else None
+SHELL_ONLY = (["progress"], ["find"], ["open"], ["settings-window"], ["calibrate", "now"], ["calibrate", "stop"], ["eq", "undo"], ["eq", "window"], ["eq", "close"])
+KEYS = {"up": "volumeUp", "down": "volumeDown", "mute": "mute", "play-pause": "playPause", "next": "next", "previous": "previous", "power": "power"}
+
+
+def shell(*args):
+    """-> what the plugin answers, or None when it does not."""
+    if HOST:
+        return HOST.ask(*args)
+    try:
+        done = subprocess.run(["omarchy-shell", "kef-now", *args], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def ask(argv):
+    text = shell("cli", json.dumps(argv, ensure_ascii=False))
+    try:
+        reply = json.loads(text or "")
+        if isinstance(reply, dict):
+            return reply
+    except ValueError:
+        pass
+    return {"ok": False, "text": "KEF Now does not answer. " + (
+        "It needs Node (brew install node)." if HOST and not shutil.which("node") else "See its log: kef-now log" if HOST
+        else "Is its service on? omarchy plugin enable fvoska.kef-now"), "data": None}
+
+
+class Progress:
+    """One line that changes on a terminal; a line per step elsewhere."""
+
+    def __init__(self, quiet):
+        self.live, self.quiet, self.last = sys.stderr.isatty(), quiet, ""
+
+    def show(self, reply):
+        text = reply.get("text") or ""
+        if self.quiet or not text:
+            return
+        if self.live:
+            columns = os.get_terminal_size(sys.stderr.fileno()).columns
+            sys.stderr.write("\r\x1b[K" + text[: max(20, columns - 1)])
+            sys.stderr.flush()
+            return
+        # Without the numbers that change all the time.
+        step = text.split(" · ")[0].rstrip("0123456789 ") + " · ".join(p for p in text.split(" · ")[1:3] if "%" not in p)
+        if step != self.last:
+            print(text, file=sys.stderr, flush=True)
+            self.last = step
+
+    def clear(self):
+        if self.live and not self.quiet:
+            sys.stderr.write("\r\x1b[K")
+            sys.stderr.flush()
+
+
+def settle(argv, quiet=False):
+    """Asks until there is an answer, and follows what it leads to."""
+    progress = Progress(quiet)
+    while True:
+        deadline = time.monotonic() + WAIT_S
+        while True:
+            reply = ask(argv)
+            if not reply.get("wait"):
+                break
+            if argv[0] in FOLLOW:
+                progress.show(reply)
+            elif time.monotonic() > deadline:
+                reply = {"ok": False, "text": (reply.get("text") or "") + " (no answer in time)", "data": None}
+                break
+            time.sleep(0.2)
+        progress.clear()
+        if not reply.get("ok") or not reply.get("then"):
+            return reply
+        if reply.get("text"):
+            print(reply["text"], file=sys.stderr)
+        argv = reply["then"]
+
+
+def full_path(text):
+    return os.path.realpath(os.path.expanduser(text))
+
+
+def with_paths(argv):
+    """The plugin does not know the folder this runs in."""
+    out = list(argv)
+    if out[:2] == ["mic", "file"] and len(out) == 3 and out[2] != "none":
+        out[2] = full_path(out[2])
+    if len(out) == 3 and out[0] == "sweeps" and out[1] in ("export", "import"):
+        out[2] = full_path(out[2])
+    if out[:1] == ["target"] and len(out) >= 2 and out[-1] not in ("harman", "bk", "flat", "file"):
+        out[-1] = full_path(out[-1])
+    return out
+
+
+def main(argv):
+    as_json, no_wait = "--json" in argv, "--no-wait" in argv
+    if argv[:1] == ["check"]:
+        os.execv(sys.executable, [sys.executable, "-I", os.path.join(HERE, "kef-now-measure"), *argv])
+    argv = [a for a in argv if a not in ("--json", "--no-wait")]
+    if not argv or argv[0] in ("help", "-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if HOST:
+        if argv in SHELL_ONLY or no_wait:
+            print("Not without the Omarchy shell." + {"eq": " Save a profile first, and apply that: kef-now profile save NAME", "calibrate": " Press Ctrl+C where it runs.",
+                  "find": " Set the address: kef-now config host 192.168.1.22"}.get(argv[0], ""), file=sys.stderr)
+            return 1
+        if argv[0] in KEYS and len(argv) == 1:
+            if shell(KEYS[argv[0]]) == "ok":
+                return 0
+            print("The speaker cannot do that now.", file=sys.stderr)
+            return 1
+        if argv == ["status"]:
+            print(shell("status") or "{}")
+            return 0
+    if argv[0] == "seek" and len(argv) == 2:
+        return 0 if shell("seek", argv[1]) == "ok" else 1
+    if argv[0] == "log":
+        if argv[1:2] in (["copy"], ["open"]):
+            return 0 if shell({"copy": "copyLog", "open": "openLog"}[argv[1]]) == "ok" else 1
+        path = shell("logPath")
+        print(path or "")
+        return 0 if path else 1
+
+    if argv == ["find"]:
+        print("Looking for speakers …", file=sys.stderr)
+        try:
+            seen = subprocess.run(["avahi-browse", "-tpr", "_airplay._tcp"], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            seen = ""
+        argv = ["found", seen]
+
+    argv = with_paths(argv)
+    starts = argv in (["calibrate"], ["measure"])
+    try:
+        if starts and no_wait:
+            reply = ask(argv)
+            if reply.get("ok") and not reply.get("text"):
+                reply["text"] = "Started. Follow it with: kef-now progress"
+        else:
+            reply = settle(argv, quiet=as_json)
+    except KeyboardInterrupt:
+        if not starts and argv[0] != "progress":
+            return 130
+        # The run is the plugin's: ending this alone would leave it on.
+        print("\nStopping, and putting your EQ back …", file=sys.stderr)
+        if HOST:
+            HOST.end()
+            return 130
+        reply = settle(["calibrate", "stop"], quiet=True)
+    if as_json:
+        print(json.dumps({"ok": bool(reply.get("ok")), "text": reply.get("text") or "", "data": reply.get("data")}, ensure_ascii=False))
+    elif reply.get("text"):
+        print(reply["text"], file=sys.stdout if reply.get("ok") else sys.stderr)
+    return 0 if reply.get("ok") else 1
+
+
+if __name__ == "__main__":
+    try:
+        code = main(sys.argv[1:])
+        sys.stdout.flush()
+        if HOST:
+            HOST.end()
+        sys.exit(code)
+    except BrokenPipeError:
+        os._exit(0)

@@ -47,6 +47,37 @@ Change the speaker later via the gear in the widget. The address is stored
 in `UserDefaults` under `kefHost`; `defaults delete tech.voska.kefnow
 kefHost` brings the setup screen back.
 
+## EQ and calibration in a terminal
+
+> Written and tested on Linux, with pretend sound devices. Not run on a Mac yet: start with `kef-now check`.
+
+The app has no EQ window yet. The `kef-now` command does all of it: the EQ, profiles and room calibration. It shares its rules with the
+[Omarchy plugin](../omarchy/README.md#command-line), and does not need the app.
+
+```bash
+brew install node python
+make macos-cli                          # from the repo root; run it again after a git pull that changes what it needs
+kef-now config host 192.168.1.22        # the speaker's address, as in the app's Settings
+kef-now check                           # reads only: the EQ, the mic, the output
+kef-now check --write                   # moves the treble a little and back
+```
+
+For sweeps, connect the speaker to the Mac by USB, and the measuring mic. In Audio MIDI Setup set the KEF's output volume to the highest. Pause other sound: unlike on
+Linux, it is not noticed. macOS asks once whether the terminal may use the microphone; without that the mic is silent (System Settings → Privacy & Security →
+Microphone).
+
+```bash
+kef-now mic file ~/Downloads/7154737_90deg.txt
+kef-now check --write --sound --cal ~/Downloads/7154737_90deg.txt    # a minute of sweeps
+kef-now calibrate                       # Ctrl+C stops it and puts your EQ back
+kef-now profile; kef-now room; kef-now effects
+kef-now sweeps export ~/Desktop/room.json   # to look at it in the EQ window on Omarchy: Import, or kef-now sweeps import
+```
+
+- One command at a time: a second terminal is told to wait.
+- `progress`, `calibrate now`, `--no-wait`, `eq undo`, `find` and the windows need the Omarchy shell.
+- Settings and profiles are in `~/.config/kef-now`, apart from the app's. To bring profiles from another computer, copy `eq-profiles.json` there.
+
 ## Roon (optional)
 
 Settings sections (Speaker, General, Volume, Roon, Music Assistant, Log) collapse

@@ -80,6 +80,29 @@ Response body: `true`. Envelope values are scalars, not arrays
 The API is also served on `https://<ip>:4430` with a self-signed KEF
 certificate; both ports answered identically on this firmware.
 
+### Signed changes
+
+**Observed** (LSX II LT firmware 2.2.91, 2026-12-26): a `setData` of `kef:eqProfile/v2` over plain HTTP is refused with 401
+`Forbidden`. Reading over plain HTTP still works. Whether other paths (volume, input) are refused too is not known yet.
+
+**Observed** (same speaker and day): it takes the change when it is sent as pykefcontrol 1.0.2 does, which has it from KEF
+Connect 1.32. Changes then go to `https://<ip>:4430`:
+
+- The certificate is issued by KEF's own authority (`CN=KEF-CA`, valid until 2045-04-11), for the speaker's IP address.
+- A client first names itself: `POST /api/setData` with `{"path":"webserver:addUser","role":"activate","value":{"name":USER,
+  "password":PASSWORD,"title":""}}`, not signed. "already exists" is as good as success. KEF Connect uses one fixed name for
+  everyone without a KEF account. The password follows from the name: `md5("yek_" + USER + "_user")`.
+- Every `POST` carries `Authorization: HMAC_SHA256 b64(USER).b64(NONCE).MILLISECONDS.SIGNATURE`, where the signature is the
+  HMAC-SHA256 of `USER.b64(NONCE).MILLISECONDS.URL.BODY` with the key `sha256(NONCE + PASSWORD)`. `GET` is not signed.
+- KEF Connect writes `"role"`, not `"roles"`, in the body.
+- *(claimed)* To a name it does not know the speaker answers 401 only after about 10 s.
+
+Since the speaker takes any name from anyone, this does not keep other programs on the network out.
+
+KEF Now does this in `apps/omarchy/fvoska.kef-now/bin/kef-now-send`, only for a path that was refused.
+
+---
+
 A `GET` with `roles=@all` on a settings path returns the full node
 description rather than just the value, e.g.:
 

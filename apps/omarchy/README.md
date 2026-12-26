@@ -67,6 +67,77 @@ highest. The volume bar marks each limit with a notch and dims the track beyond
 it (`LimitSlider.qml`: the shell's `PanelSlider` with that layer added; keep the
 two in step). A limit switched off comes back at its last value while the Settings window is open.
 
+## EQ and room calibration
+
+> Built without the speaker or a mic at hand. Go through
+> [`docs/eq-test-guide.md`](../../docs/eq-test-guide.md) first.
+
+The EQ window (E in the card, its button, or `omarchy-shell fvoska.kef-now eq`) has
+the speaker's EQ controls, calibration and profiles, and a chart of the room.
+
+- **Controls:** desk and wall mode, treble, bass extension, phase correction, balance and the
+  subwoofer: how many, KEF's presets for its own subs, crossover, level and polarity. Each says what it is for and, once
+  measured, what it does in your room. Changes apply at once. Changes made in KEF Connect show within 3 s.
+  "Undo changes" goes back to the EQ from when the window opened.
+- **Calibrate:** one button, then leave the room, or watch the curve grow as the mic hears each sweep. It wakes the
+  speaker if needed, finds a good level with quiet sweeps, counts down, sweeps both speakers
+  with each KEF setting, picks the combination nearest the target, checks it with another sweep, keeps what *measured* best (which can
+  be the EQ you had), saves it as a profile and sends a notification. About 5 minutes.
+  A noisy sweep is done again. Stop, an error or a closed window puts your EQ back.
+- **Subwoofer:** any brand. With "Calibrate the subwoofer too" it also finds the crossover, the
+  sub's level and its polarity (2 minutes more). On the sub itself: low-pass at the highest frequency or off, polarity
+  normal, volume in the middle.
+- **Measure once:** sweeps the EQ as it is and changes nothing. After it, moving a control already shows a rough
+  prediction.
+- **The room** (chart): before, predicted and measured against the target. The prediction follows the controls.
+- **Each setting:** what every setting typically does, and what it does here.
+- **All sweeps:** every EQ that was swept, the closest to the target first. Click one to see it.
+  Delete a single sweep, for example one with a noise in it, or all of them with their recordings. Export the measurement to a file and import it
+  on another computer; the one that an import replaces is kept as `calibration.before-import.json` next to `calibration.json`.
+- **Profiles:** `~/.config/kef-now/eq-profiles.json`.
+
+It needs a measuring mic with its calibration file (made for the UMIK-1), the PC connected to
+the speaker, and `python-numpy`. The EQ controls and profiles work without those. The last
+measurement is in `~/.local/state/kef-now/calibration.json`.
+
+Sweeps are played, recorded and analysed by `bin/kef-now-measure`, which also works in a
+terminal (`kef-now-measure --help`). Everything about the speaker and the mic that is only assumed so far is in
+[`assumptions.json`](fvoska.kef-now/assumptions.json); `~/.config/kef-now/assumptions.json` overrides it
+without a restart. How it works: [`docs/room-tuning.md`](../../docs/room-tuning.md).
+
+## Command line
+
+Everything the EQ window does, `kef-now` does too, with the window closed as well. Both go through the same rules in the
+plugin, so they always agree. `kef-now help` lists it all:
+
+```bash
+kef-now eq                               # every setting, and what it does in your room
+kef-now eq treble -1.5 desk -4           # change; "desk off", "bass extra", "sub 3" …
+kef-now eq-all                           # the same EQ on all inputs: on, off, or "now"
+kef-now calibrate                        # runs, shows how far it is, ends with the result; Ctrl+C stops it
+kef-now room; kef-now sweeps; kef-now effects
+kef-now curves > room.tsv                # for a spreadsheet
+kef-now profile save "Late evening"; kef-now profile apply "Late evening"
+kef-now mic file ~/Downloads/7154737_90deg.txt
+kef-now target harman; kef-now output; kef-now calibrate-sub on
+kef-now calibrate-volume auto            # or a number: the speaker's volume while it measures
+kef-now check --write --sound            # test the assumptions on the real speaker and mic
+kef-now find; kef-now config host 192.168.1.22; kef-now volume 30; kef-now input usb
+```
+
+Closing the EQ window stops a calibration, also one that was started here.
+
+`--json` gives the answer for scripts, and the exit code says whether it worked. Only the Music Assistant token has no command: it
+would show in the process list. Set it in Settings.
+
+The program needs the running plugin (it asks it over the shell's IPC, `omarchy-shell kef-now cli '["eq"]'`).
+`kef-now check` and `kef-now-measure` work without it.
+
+### Without the shell, on a Mac
+
+`make macos-cli` (needs Node and Python: `brew install node python`) puts the same command on a Mac. There each command runs the plugin's core by itself
+(`host/kef-now-host.js`), and sweeps go through PortAudio. See [`apps/macos/README.md`](../macos/README.md#eq-and-calibration-in-a-terminal).
+
 ## cliamp
 
 [cliamp](https://github.com/bjarneo/cliamp), the terminal music player, plays
@@ -108,7 +179,8 @@ cliamp is running.
 | Card: Space | Play/pause |
 | Card: M, N, P | Mute, next, previous |
 | Card: S | Open the Settings window (and close the card) |
-| Settings window: Esc | Close |
+| Card: E | Open the EQ window (and close the card) |
+| Settings and EQ window: Esc | Close (the EQ window not while it calibrates) |
 | Card: Esc | Close |
 | Card: Tab | Move to the neighbouring bar panel |
 
@@ -173,7 +245,7 @@ earlier answer and never adds the block twice. `make omarchy-uninstall` (or
 The install also always adds a second guarded block, `-- >>> kef-now windows`
 … `-- <<< kef-now windows`, that loads
 [`fvoska.kef-now/hypr/windows.lua`](fvoska.kef-now/hypr/windows.lua): the rule
-that makes the Settings window float, centered, at 460×640. The uninstall
+that makes the Settings window (460×640) and the EQ window (1000×700) float, centered. The uninstall
 removes it too.
 
 Omarchy has no way for a plugin to declare keybindings. A guarded line in the
@@ -314,21 +386,28 @@ apps/omarchy/
 ├── package.json, package-lock.json   build and test tools only (RxJS 7.8.2, esbuild, acorn, magic-string)
 └── fvoska.kef-now/
     ├── manifest.json   service + bar-widget
-    ├── Service.qml     ports (HTTP, processes, files, MPRIS, IPC) + the host of the store; IPC "kef-now"; makes the Settings window
+    ├── Service.qml     ports (HTTP, processes, files, MPRIS, IPC) + the host of the store; IPC "kef-now"; makes the Settings and EQ windows
     ├── Panel.qml       bar icon + KeyboardPanel card (the player), IPC "fvoska.kef-now" (open, close, toggle, settings)
     ├── SettingsWindow.qml  the Settings window (FloatingWindow "KEF Now – Settings")
-    ├── core/           the logic, plain JS, no QML: events, reducer + slices/, selectors, effects/, store, validate
+    ├── EqWindow.qml    the EQ window (calibrate, controls, profiles); with LiveSweep.qml, FreqChart.qml, FilePicker.qml, WindowFocus.qml
+    ├── assumptions.json  every value nobody has checked on the real speaker yet; ~/.config/kef-now/assumptions.json overrides it
+    ├── core/           the logic, plain JS, no QML: events, reducer + slices/, selectors, effects/, store, validate, cli
+    │   ├── eq/         the speaker's EQ block, its controls, KEF's subwoofer presets
+    │   └── tune/       curves, the subwoofer's part, the plan of sweeps, the best fit, what the window shows
     ├── build/kef-core.js   GENERATED from core/ + Model.js + RxJS by tools/bundle.mjs; committed; do not edit
     ├── tools/          bundle.mjs (esbuild), hoist-vars.mjs, timers-inject.mjs
     ├── Model.js        pure rules ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing, cliamp resolver
     ├── i18n/en.json    strings (other languages fall back to English)
-    ├── bin/kef-now     hotkey helper
+    ├── bin/kef-now     hotkey helper; hands every other command to kef-now-cli
+    ├── bin/kef-now-cli   the command line: asks the plugin (core/cli.js), waits, prints
+    ├── bin/kef-now-send  signs a change and sends it over HTTPS, for firmware that refuses plain ones (Python only)
+    ├── bin/kef-now-measure  sound devices, mic files, one sweep (play, record, analyse), and `check` (Python + NumPy)
     ├── bin/kef-now-roon  Roon helper
     ├── bin/roon-mpris    a Roon zone as an MPRIS player; loads kef-now-roon
     ├── systemd/roon-mpris.service  runs it; linked with systemctl enable
     ├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
-    ├── hypr/windows.lua   the Settings window floats, loaded by a second block install.sh adds
-    └── tests/          node --test (core/, model, bundle, lint), rx-shell.qml + rx-shell.sh, fake-cliamp-mpris.py
+    ├── hypr/windows.lua   the Settings and EQ windows float, loaded by a second block install.sh adds
+    └── tests/          node --test (core/, model, bundle, lint), test_*.py (helpers), measure-loopback.sh (real sweeps, virtual devices), qml/ (the windows and Service.qml in Qt), rx-shell.qml + rx-shell.sh, fake-cliamp-mpris.py
 ```
 
 ## How it works
@@ -387,6 +466,8 @@ speaker is shown as plain text, and the card only loads `http(s)` cover URLs.
 
 ```bash
 make omarchy-test          # node --test on core/ and Model.js (with the bundle and lint tests), and the Roon helper's Python tests
+make omarchy-test-window   # draws the EQ window and runs the real Service.qml in Qt, without the shell (needs qmlscene)
+apps/omarchy/fvoska.kef-now/tests/measure-loopback.sh   # real sweeps through a private PipeWire, silent
 make omarchy-test-shell    # runs build/kef-core.js inside Quickshell's JS engine (needs Quickshell)
 omarchy plugin validate apps/omarchy/fvoska.kef-now
 omarchy agent look plugin apps/omarchy/fvoska.kef-now

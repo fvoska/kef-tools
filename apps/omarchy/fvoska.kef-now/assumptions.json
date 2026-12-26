@@ -1,0 +1,294 @@
+{
+  "eqPathV2": {
+    "value": "kef:eqProfile/v2",
+    "what": "Where the speaker keeps its EQ, with values in dB and Hz.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. Other models: from pykefcontrol 1.0.2.",
+    "tell": "check says the EQ was read. If neither EQ path answers, find the right one with docs/capture/capture-workflow.md."
+  },
+  "eqPathV1": {
+    "value": "kef:eqProfile",
+    "what": "The older EQ format (list positions in place of dB), tried when eqPathV2 is missing.",
+    "unsure": "Only seen on old LS50 Wireless II firmware.",
+    "tell": "check says which of the two answered."
+  },
+  "eqRangesPath": {
+    "value": "kef:dsp/editValue",
+    "what": "Where the speaker lists the lowest and highest value of each EQ control.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. Without it, eqRanges below is used.",
+    "tell": "check prints the ranges the speaker gave."
+  },
+  "eqRanges": {
+    "value": {
+      "deskModeSetting": [-10, 0, 0.5],
+      "wallModeSetting": [-10, 0, 0.5],
+      "trebleAmount": [-3, 3, 0.25],
+      "balance": [-30, 30, 1],
+      "highPassModeFreq": [50, 120, 2.5],
+      "subOutLPFreq": [40, 250, 2.5],
+      "subwooferGain": [-10, 10, 1]
+    },
+    "what": "Lowest, highest and step of each EQ control, when the speaker does not say.",
+    "unsure": "As an LSX II LT lists them, firmware 2.2.91, 2026-12-26. KEF's LSX II manual says -6 to 0 dB for desk and wall mode and -2 to 2 dB for treble.",
+    "tell": "Compare with KEF Connect's Expert mode. A value the speaker refuses shows an error and jumps back."
+  },
+  "eqInputsPath": {
+    "value": "settings:/kef/dedicatedEqProfiles",
+    "what": "Where the speaker keeps the KEF Connect profile of each of its inputs.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26: read, and written for every input.",
+    "tell": "check lists the inputs with their profiles, or says that there are none."
+  },
+  "eqDecimalFields": {
+    "value": ["deskModeSetting", "wallModeSetting", "trebleAmount", "subwooferGain"],
+    "what": "EQ fields sent with a decimal point (-3.0, not -3), as KEF Connect does.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. It may take whole numbers too.",
+    "tell": "If changing the treble fails and switching desk mode on works, try []."
+  },
+  "eqNullFields": {
+    "value": [],
+    "what": "Extra EQ fields sent as null when the speaker did not report them.",
+    "unsure": "KEF Connect sends subwooferOutHotfix and isCalibrated this way.",
+    "tell": "If every EQ change is refused, try [\"subwooferOutHotfix\", \"isCalibrated\"]."
+  },
+  "signUser": {
+    "value": "7f3c2a91-4d0b-4f65-9b3a-8e2f1c6d4a13",
+    "what": "The name KEF Now gives the speaker when it has to sign its changes (firmware that refuses plain ones).",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. It is the one KEF Connect uses for everyone without a KEF account, from pykefcontrol. The speaker takes any name.",
+    "tell": "If check says signed changes are still refused, try a name of your own (letters, digits and dashes)."
+  },
+  "signPort": {
+    "value": 4430,
+    "what": "The port where the speaker takes signed changes (HTTPS).",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26.",
+    "tell": "check says there is no secure connection."
+  },
+  "eqPollSeconds": {
+    "value": 3,
+    "what": "How often the EQ is read while the EQ window is open, to show changes made in KEF Connect.",
+    "unsure": "Whether the speaker's event queue reports EQ changes is unknown, so it is asked.",
+    "tell": "Change the treble in KEF Connect and watch the window."
+  },
+  "eqConfirmMs": {
+    "value": 2000,
+    "what": "How long the speaker gets to report an EQ change after taking it.",
+    "unsure": "An LSX II LT with firmware 2.2.91 reported a change after 40 ms (2026-12-26). Other models may be slower.",
+    "tell": "Raise it if changes work but the window says the speaker did not take them."
+  },
+  "eqSettleMs": {
+    "value": 1000,
+    "what": "The wait between an EQ change and the sweep that measures it.",
+    "unsure": "The sound may fade over a while after the speaker reports the change.",
+    "tell": "check --sound measures it. Raise it if the first sweep after a change differs from a repeat."
+  },
+  "micMatch": {
+    "value": "umik",
+    "what": "Text in the name of the measuring mic, to pick it by itself.",
+    "unsure": "The exact name PipeWire gives the UMIK-1.",
+    "tell": "check lists the inputs. The mic can also be picked in the window."
+  },
+  "outputMatch": {
+    "value": "kef|lsx|ls50|ls60",
+    "what": "Text in the name of the speaker's sound output (a pattern; | means or).",
+    "unsure": "The exact name of the LSX II LT over USB.",
+    "tell": "check lists the outputs. The output can also be picked in the window."
+  },
+  "sampleRate": {
+    "value": 48000,
+    "what": "Samples per second for sweeps and recordings.",
+    "unsure": "The UMIK-1 only does 48000; other mics may differ.",
+    "tell": "check --sound records and reports a wrong rate."
+  },
+  "calibrationSign": {
+    "value": -1,
+    "what": "-1 subtracts the calibration file from the recording, 1 adds it.",
+    "unsure": "Settled, short of a comparison: REW's help says the file is the mic's response and is subtracted, and miniDSP's 90° file for UMIK-1 7154737 falls to -5.5 dB at 20 kHz, as a mic turned away does.",
+    "tell": "Compare one sweep with REW using the same file: above 5 kHz the curves should match."
+  },
+  "sweepInput": {
+    "value": "usb",
+    "what": "The speaker input the PC is on. Calibration selects it when the speaker is off or on Wi-Fi or Bluetooth.",
+    "unsure": "Taken from the notes in this repo.",
+    "tell": "Change it to tv or optical if the PC is connected that way."
+  },
+  "inputSettleMs": {
+    "value": 8000,
+    "what": "The wait after waking the speaker or changing its input.",
+    "unsure": "Waking took about 6 s on 2026-09-15.",
+    "tell": "Raise it if the level check says it heard nothing right after a wake-up."
+  },
+  "leadInMs": {
+    "value": 700,
+    "what": "Near silence played before each sweep, so that an output that was asleep is awake for the first bass notes.",
+    "unsure": "How long the speaker's USB input takes to start.",
+    "tell": "Raise it if the lowest bass differs between the first sweep after a pause and the next one."
+  },
+  "sweepSeconds": {
+    "value": 5,
+    "what": "Length of one sweep. Longer hears more over background noise.",
+    "unsure": "Depends on how quiet the room is.",
+    "tell": "Raise it if calibration says the room is too noisy at a comfortable level."
+  },
+  "sweepRangeHz": {
+    "value": [15, 22000],
+    "what": "Lowest and highest frequency of the sweep.",
+    "unsure": "The bottom is below what the speaker plays, and near a sub's limit.",
+    "tell": "Raise the first number if the sub or the woofers make a strained sound at the start."
+  },
+  "sweepTailSeconds": {
+    "value": 1.5,
+    "what": "Recording time after the sweep, for the room to fade out and to hear the background.",
+    "unsure": "Must be longer than the sound's delay plus the room's echo.",
+    "tell": "check --sound prints the delay. Raise this if it is over 0.7 s."
+  },
+  "sweepLevelsDb": {
+    "value": { "first": -40, "highest": -12 },
+    "what": "Level of the first, quiet sweep and the loudest one allowed, in dB below full scale.",
+    "unsure": "How loud that is depends on the speaker's volume.",
+    "tell": "Listen to the level check. Lower the highest if it is uncomfortable."
+  },
+  "sweepTargetSnrDb": {
+    "value": 40,
+    "what": "How far over the background a sweep should be; the level is chosen for this.",
+    "unsure": "40 dB is a usual aim, more than this needs.",
+    "tell": "The level check shows what it reached."
+  },
+  "sweepMinSnrDb": {
+    "value": 20,
+    "what": "A sweep less than this over the background is noisy and is done again.",
+    "unsure": "A guess. Bass is always the hardest.",
+    "tell": "Lower it if sweeps are repeated in a quiet room; the log has the number of each."
+  },
+  "micPeakMaxDb": {
+    "value": -6,
+    "what": "The loudest a recording may get before the sweep level is lowered.",
+    "unsure": "The UMIK-1 has a lot of room; a clipped recording is always refused.",
+    "tell": "The level check shows the peak."
+  },
+  "autoVolume": {
+    "value": { "step": 5, "highest": 60, "unheard": 30, "goodSnrDb": 30 },
+    "what": "The automatic volume of the level check. While the loudest sweep is less than goodSnrDb over the background, the speaker is turned up by step, to highest at most (or to the highest volume set in Settings). While the mic hears nothing at all, only to unheard: then something else is wrong.",
+    "unsure": "How much louder one step of KEF's volume is.",
+    "tell": "The log has the volume and what the mic heard. Lower highest if it gets uncomfortable."
+  },
+  "windowMs": {
+    "value": 500,
+    "what": "How much of the room's echo after the direct sound counts.",
+    "unsure": "Longer shows bass more finely, shorter hides late echoes.",
+    "tell": "Try 250 and 700 on kept recordings: kef-now-measure analyze."
+  },
+  "keepRecordings": {
+    "value": 80,
+    "what": "How many recordings to keep, to look at again without sweeping. 0 keeps none. About 1.3 MB each.",
+    "unsure": "Only useful while testing.",
+    "tell": "They are in ~/.local/state/kef-now/sweeps."
+  },
+  "leaveSeconds": {
+    "value": 20,
+    "what": "The countdown to leave the room, after the level check.",
+    "unsure": "How long it takes to walk out and close the door.",
+    "tell": "Raise it if the first sweep starts while you are still in the room."
+  },
+  "retryWaitsSeconds": {
+    "value": [3, 15, 60],
+    "what": "The waits before a noisy or failed sweep is done again. After the last one, calibration stops.",
+    "unsure": "A guess at how long a passing noise lasts.",
+    "tell": "The log lists every repeat."
+  },
+  "togetherBelowHz": {
+    "value": 300,
+    "what": "Below this the response is swept with both speakers together, above it each one alone. The change is spread over an octave.",
+    "unsure": "Bass adds up as waves and is mostly the same in both channels, so it is heard together. With the mic a little nearer to one speaker, both together cancel in the treble (5 cm: from about 3.4 kHz) in a way that music does not.",
+    "tell": "Copy as text has both curves of neutral. They should part above this, not below."
+  },
+  "typicalEffects": {
+    "value": {
+      "desk": { "hz": 170, "octaves": 1 },
+      "wall": { "hz": 300 },
+      "treble": { "hz": 3000 },
+      "bass": { "hz": 50, "less": -4, "extra": 3 },
+      "sub": { "hz": 80 }
+    },
+    "what": "What each setting does to a plain speaker, shown until it is measured in your room.",
+    "unsure": "KEF's LSX manual gives 170 Hz, plus or minus an octave, for desk mode and 300 Hz and below for wall mode. The treble and bass values and all shapes are guesses.",
+    "tell": "Each setting shows the typical and the measured curve together. Suggestions only use measured ones."
+  },
+  "subCrossovers": {
+    "value": [[70, 60], [60, 50], [80, 70], [95, 80], [110, 100]],
+    "what": "The crossovers tried with a subwoofer, after your own: [speakers play above, sub plays below] in Hz; 0 for the speakers means they play everything.",
+    "unsure": "KEF's own presets for the LSX II lie between [65, 47.5] and [95, 80].",
+    "tell": "If the best one is the first or last in frequency, add one beyond it. Each adds 3 bass sweeps."
+  },
+  "subSweep": {
+    "value": { "from": 18, "to": 1000, "seconds": 3, "boostDb": 6 },
+    "what": "The bass sweeps for the subwoofer, and how much louder the third one has the sub.",
+    "unsure": "Long enough to hear 30 Hz over the background in a normal room.",
+    "tell": "If the predicted and the measured bass differ, try 5 seconds."
+  },
+  "subFitHz": {
+    "value": { "bass": [28, 200], "anchor": [250, 900] },
+    "what": "Where a sub setting is compared with the target, and the range of the speakers that sets the level.",
+    "unsure": "A small sub fades out below about 30 Hz.",
+    "tell": "Raise the first number if the sub is always asked for more level than it has."
+  },
+  "subKnobDb": {
+    "value": 12,
+    "what": "If your crossover would need the sub this far up or down, you are asked to turn the sub's own volume knob first.",
+    "unsure": "KEF's sub level goes from -10 to 10 dB, and other crossovers can need less.",
+    "tell": "The log has the level it would need."
+  },
+  "testLevels": {
+    "value": {
+      "desk": [-5, -10],
+      "wall": [-5, -10],
+      "treble": [-3, 3],
+      "bass": ["less", "extra"]
+    },
+    "what": "The levels of each setting that are swept. Levels between them are worked out.",
+    "unsure": "Assumes desk and wall mode at 0 dB are the same as off, and that the steps are even. Levels beyond what the speaker allows are scaled to fit.",
+    "tell": "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds one sweep."
+  },
+  "targets": {
+    "value": {
+      "harman": [[20, 6.6], [40, 6.5], [60, 5.9], [80, 4.9], [105, 3.3], [140, 1.6], [200, 0.5], [300, 0.1], [500, 0.0], [1000, -0.1], [1500, -0.3], [2500, -1.2], [4000, -2.1], [6000, -2.3], [10000, -2.4], [20000, -2.4]],
+      "bk": [[20, 0], [200, 0], [20000, -6]]
+    },
+    "what": "The built-in targets, as [frequency, dB] points. Only their shape counts.",
+    "unsure": "Harman: 6.6 dB more bass below 105 Hz and 2.4 dB less treble above 2.5 kHz, from memory of the 2013 paper. B&K: flat to 200 Hz, then 3 dB less per decade, a simplified 1974 curve.",
+    "tell": "Compare with a published file. Or load your own target in the window."
+  },
+  "fitRangeHz": {
+    "value": [35, 16000],
+    "what": "The range in which the response is matched to the target.",
+    "unsure": "Without a sub the LSX II LT fades out below about 50 Hz.",
+    "tell": "If the suggestion works hard on the lowest bass and still misses, raise the first number."
+  },
+  "fitDipCapDb": {
+    "value": 6,
+    "what": "A dip counts for no more than this. EQ cannot fill a hole the room makes.",
+    "unsure": "A common choice, not measured here.",
+    "tell": "Raise it if the bass ends up thin next to a wide dip."
+  },
+  "fitSimplerWithinDb": {
+    "value": 0.05,
+    "what": "Of combinations this close to the best, the one that changes least is chosen.",
+    "unsure": "Below what can be heard.",
+    "tell": "Raise it if the suggestion uses many settings for little gain."
+  },
+  "refineRounds": {
+    "value": 1,
+    "what": "How often the suggestion is corrected with what was measured and swept again.",
+    "unsure": "How much KEF's settings influence each other. In simulated rooms it gained less than 0.1 dB.",
+    "tell": "The log has the measured error of every round. 0 stops after the first."
+  },
+  "predictionWarnDb": {
+    "value": 2,
+    "what": "A bigger difference between measured and predicted is pointed out.",
+    "unsure": "From the rew-kef notes.",
+    "tell": "Compare a few runs."
+  },
+  "movedWarnDb": {
+    "value": 1,
+    "what": "If the first and last neutral sweep differ by more, something moved during calibration.",
+    "unsure": "How steady the room and speaker are between two sweeps.",
+    "tell": "Run it twice without touching anything and compare the number in the log."
+  }
+}

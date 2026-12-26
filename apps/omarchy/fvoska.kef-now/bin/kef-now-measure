@@ -1,0 +1,1440 @@
+#!/usr/bin/env python3
+"""KEF Now's measuring helper: one sweep, or one question, per run.
+
+The shell cannot record or do an FFT quickly, so the EQ window's calibration
+runs this. Each command prints one JSON line and exits; stopping it stops the
+sound. `check` is for people and prints text.
+
+  devices                       the sound inputs and outputs
+  cal FILE [--keep-in DIR]      read a mic calibration file (and keep a copy)
+  target FILE                   read a target curve: "frequency dB" lines
+  write FILE, read FILE         a measurement (JSON) from stdin to a file; from a file
+  forget                        delete the recordings that were kept
+  sweep --source NODE --sink NODE [--channel left|right|both] [--level DB]
+        [--cal FILE] [--label TEXT] [--live] [--range LOW HIGH --seconds S]
+                                play a sweep, record it, give the response;
+                                with --live, lines {"live": [dB, ...], "from": i}
+                                come first, as the sweep is heard
+  analyze WAV ... [--cal FILE]  the same from recordings that were kept
+  check [--write] [--sound]     test the assumptions on the real speaker and mic
+
+An answer is {"ok": true, ...} or {"ok": false, "error": CODE, "text": ...}.
+Codes: noNumpy, noTools, noDevice, pcMuted, playing, rerouted, play, record,
+silent, clipped, notHeard, rate, file.
+
+The response is in dB at 240 frequencies, 24 per octave from 20 Hz. It does not
+depend on the sweep's level, so sweeps of different levels can be compared.
+
+Values that are guesses until tested come from ../assumptions.json and
+~/.config/kef-now/assumptions.json. Needs PipeWire's pw-play, pw-record,
+pw-link and pw-dump, and NumPy (Arch: python-numpy) for sweep and analyze. On
+a Mac it plays and records through PortAudio (Python's sounddevice) instead.
+"""
+
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import math
+import os
+import re
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+# How sound is played and recorded: PipeWire, or PortAudio on a Mac.
+PORTAUDIO = sys.platform == "darwin" or os.environ.get("KEF_NOW_SOUND") == "portaudio"
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+HOME = os.path.expanduser("~")
+CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "kef-now")
+STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local", "state"), "kef-now")
+SWEEPS_DIR = os.path.join(STATE_DIR, "sweeps")
+OVERRIDE = os.path.join(CONFIG_DIR, "assumptions.json")
+
+POINTS_PER_OCTAVE = 24
+POINTS = 240
+FREQS = [20.0 * 2 ** (i / POINTS_PER_OCTAVE) for i in range(POINTS)]
+MAX_FILE = 2 * 1024 * 1024
+# The octave bands a sweep must be heard in.
+SNR_BANDS = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
+
+
+class Problem(Exception):
+    """Something to tell the user: a code the window has a text for, and details."""
+
+    def __init__(self, code, text="", **more):
+        super().__init__(text or code)
+        self.answer = dict({"ok": False, "error": code, "text": text[:400]}, **more)
+
+
+# ------------------------------------------------------------ assumptions
+
+
+def fits(value, model):
+    """The same rule as core/assumptions.js: the same kind all the way down."""
+    if isinstance(model, bool) or isinstance(value, bool):
+        return isinstance(model, bool) and isinstance(value, bool)
+    if isinstance(model, (int, float)):
+        return isinstance(value, (int, float)) and math.isfinite(value)
+    if isinstance(model, str):
+        return isinstance(value, str) and 0 < len(value) <= 200
+    if isinstance(model, list):
+        return isinstance(value, list) and all(not model or fits(v, model[0]) for v in value)
+    if isinstance(model, dict):
+        return isinstance(value, dict) and all(k in model and fits(v, model[k]) for k, v in value.items())
+    return False
+
+
+def fill(value, model):
+    """A group may leave keys out: they stay as shipped."""
+    if not isinstance(model, dict):
+        return value
+    return {k: fill(value[k], m) if k in value else m for k, m in model.items()}
+
+
+def load_assumptions(override=None):
+    """-> (values, problems)"""
+    with open(os.path.join(HERE, "..", "assumptions.json"), encoding="utf-8") as f:
+        entries = json.load(f)
+    values = {k: e["value"] for k, e in entries.items()}
+    problems = []
+    try:
+        with open(override or OVERRIDE, encoding="utf-8") as f:
+            user = json.loads(f.read(MAX_FILE) or "{}")
+        if not isinstance(user, dict):
+            raise ValueError("not an object")
+    except FileNotFoundError:
+        user = {}
+    except (OSError, ValueError) as e:
+        user = {}
+        problems.append(f"{override or OVERRIDE} could not be read: {e}")
+    for k, v in user.items():
+        if k not in values:
+            problems.append(f"{k}: no such name")
+        elif not fits(v, values[k]):
+            problems.append(f"{k}: should look like {json.dumps(values[k])}")
+        else:
+            values[k] = fill(v, values[k])
+    return values, problems
+
+
+# ------------------------------------------------------------ text files
+
+
+def read_curve(path):
+    """Lines of "frequency dB [phase]" -> (points, other lines). Points rise in frequency."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read(MAX_FILE + 1)
+    except OSError as e:
+        raise Problem("file", e.strerror or str(e))
+    if len(data) > MAX_FILE or b"\0" in data:
+        raise Problem("file", "not a text file with frequency and dB columns")
+    points, other = {}, []
+    for line in data.decode("utf-8-sig", "replace").splitlines():
+        cells = [c for c in re.split(r"[\s;,]+", line.strip().strip('"')) if c]
+        try:
+            hz, db = float(cells[0]), float(cells[1])
+        except (IndexError, ValueError):
+            if line.strip():
+                other.append(line.strip()[:200])
+            continue
+        if 1 <= hz <= 200000 and abs(db) <= 200:
+            points[hz] = db
+    if len(points) < 2:
+        raise Problem("file", "no lines with a frequency and a dB value")
+    return sorted(points.items()), other
+
+
+def read_calibration(path):
+    """A mic calibration file. miniDSP's first line is
+    "Sens Factor =-1.378dB, SERNO: 7001234"; REW reads the same format."""
+    points, other = read_curve(path)
+    head = " ".join(other[:5])
+    sens = re.search(r"Sens\s*Factor\s*=\s*(-?[\d.]+)\s*dB", head, re.I)
+    serial = re.search(r"SER\s*NO\s*:?\s*([\w-]+)", head, re.I)
+    name = os.path.basename(path)
+    return {
+        "name": name,
+        "serial": serial.group(1) if serial else "",
+        "sensitivity": float(sens.group(1)) if sens else None,
+        "count": len(points),
+        "from": points[0][0],
+        "to": points[-1][0],
+        # miniDSP's file for a mic that points at the ceiling says so in its
+        # name and, since the name can change, in its second line.
+        "up": bool(re.search(r"90[\s_-]*deg", name + " " + head, re.I)),
+        "points": points,
+    }
+
+
+def on_grid(points, freqs=FREQS):
+    """Points read at `freqs`, on a logarithmic frequency axis; flat beyond the ends."""
+    xs = [math.log(p[0]) for p in points]
+    ys = [p[1] for p in points]
+    out, j = [], 0
+    for f in freqs:
+        x = math.log(f)
+        while j < len(xs) - 2 and xs[j + 1] < x:
+            j += 1
+        t = min(max((x - xs[j]) / (xs[j + 1] - xs[j]), 0), 1)
+        out.append(ys[j] + (ys[j + 1] - ys[j]) * t)
+    return out
+
+
+# ------------------------------------------------------------ wav files
+
+
+def write_wav(path, samples, rate):
+    """samples: float32 array, one column per channel."""
+    data = samples.astype("<f4").tobytes()
+    channels = samples.shape[1]
+    fmt = struct.pack("<HHIIHH", 3, channels, rate, rate * channels * 4, channels * 4, 32)
+    with open(path, "wb") as f:
+        f.write(b"RIFF" + struct.pack("<I", 4 + 8 + len(fmt) + 8 + len(data)) + b"WAVE")
+        f.write(b"fmt " + struct.pack("<I", len(fmt)) + fmt)
+        f.write(b"data" + struct.pack("<I", len(data)) + data)
+
+
+def read_wav(path, growing=False):
+    """-> (samples as float64, one column per channel; rate). Reads float and
+    whole-number files, also with an unfinished header (a stopped recorder).
+    growing: it is still written, so its header does not know its length."""
+    with open(path, "rb") as f:
+        blob = f.read()
+    if blob[:4] != b"RIFF" or blob[8:12] != b"WAVE":
+        raise Problem("record", "the recording is not a WAV file")
+    pos, fmt, data = 12, None, None
+    while pos + 8 <= len(blob):
+        name, size = blob[pos : pos + 4], struct.unpack("<I", blob[pos + 4 : pos + 8])[0]
+        body = pos + 8
+        if name == b"data":
+            data = blob[body : body + size] if not growing and 0 < size <= len(blob) - body else blob[body:]
+            break
+        if name == b"fmt ":
+            fmt = blob[body : body + size]
+        pos = body + size + (size & 1)
+    if fmt is None or data is None:
+        raise Problem("record", "the recording is empty")
+    tag, channels, rate, _, _, bits = struct.unpack("<HHIIHH", fmt[:16])
+    if tag == 0xFFFE and len(fmt) >= 26:
+        tag = struct.unpack("<H", fmt[24:26])[0]
+    if tag == 3 and bits in (32, 64):
+        x = np.frombuffer(data[: len(data) // (bits // 8) * (bits // 8)], "<f%d" % (bits // 8)).astype(float)
+    elif tag == 1 and bits in (16, 32):
+        x = np.frombuffer(data[: len(data) // (bits // 8) * (bits // 8)], "<i%d" % (bits // 8)) / 2.0 ** (bits - 1)
+    elif tag == 1 and bits == 24:
+        raw = np.frombuffer(data[: len(data) // 3 * 3], np.uint8).reshape(-1, 3).astype(np.int32)
+        x = ((raw[:, 0] | raw[:, 1] << 8 | raw[:, 2] << 16) << 8 >> 8) / 2.0**23
+    else:
+        raise Problem("record", f"unknown WAV format {tag}, {bits} bits")
+    return x[: len(x) // channels * channels].reshape(-1, channels), rate
+
+
+# ------------------------------------------------------------ the sweep
+
+
+def db(x):
+    return 20 * math.log10(max(float(x), 1e-10))
+
+
+def make_sweep(a, level_db):
+    """An exponential sine sweep: every octave takes the same time."""
+    rate, seconds = int(a["sampleRate"]), a["sweepSeconds"]
+    low, high = a["sweepRangeHz"][0], min(a["sweepRangeHz"][1], a["sampleRate"] * 0.49)
+    t = np.arange(int(rate * seconds)) / rate
+    k = seconds / math.log(high / low)
+    x = np.sin(2 * math.pi * low * k * (np.exp(t / k) - 1))
+    fade_in, fade_out = int(rate * 0.1), int(rate * 0.005)
+    x[:fade_in] *= 0.5 - 0.5 * np.cos(np.linspace(0, math.pi, fade_in))
+    x[-fade_out:] *= 0.5 + 0.5 * np.cos(np.linspace(0, math.pi, fade_out))
+    return x * 10 ** (level_db / 20)
+
+
+def band_power(power, step, freqs, per_octave):
+    """The mean of a power spectrum (one value every `step` Hz) in a band of
+    1/per_octave octave around each frequency. Bands narrower than a step are
+    read between the values."""
+    half = 2 ** (0.5 / per_octave)
+    total = np.concatenate([[0], np.cumsum(power)]) * step
+    edges = (np.arange(len(power) + 1) - 0.5) * step
+    f = np.asarray(freqs)
+    low, high = f / half, f * half
+    return (np.interp(high, edges, total) - np.interp(low, edges, total)) / (high - low)
+
+
+def analyze(recording, sweep, a, calibration=None):
+    """The response of what is between the sweep and the recording.
+
+    The recording divided by the sweep (as spectra) is the room's impulse
+    response. Its first `windowMs` are the response; a stretch of the same
+    length later, where the room is quiet again, is the noise."""
+    rate = int(a["sampleRate"])
+    peak = float(np.max(np.abs(recording))) if len(recording) else 0.0
+    if peak < 10 ** (-90 / 20):
+        raise Problem("silent", "the recording has no sound in it", peakDb=round(db(peak), 1))
+    if np.count_nonzero(np.abs(recording) >= 0.999) > 3:
+        raise Problem("clipped", "the recording is clipped", peakDb=round(db(peak), 1))
+    if len(recording) < len(sweep):
+        raise Problem("record", "the recording is shorter than the sweep")
+
+    size = 1 << int(math.ceil(math.log2(len(recording) + len(sweep))))
+    s = np.fft.rfft(sweep, size)
+    r = np.fft.rfft(recording - np.mean(recording), size)
+    power = np.abs(s) ** 2
+    ir = np.fft.irfft(r * np.conj(s) / (power + power.max() * 1e-7), size)
+
+    # Lags the recording fully covers; earlier (negative) ones wrap to the end.
+    usable = len(recording) - len(sweep)
+    start = int(np.argmax(np.abs(ir[: usable + 1])))
+    window = int(rate * a["windowMs"] / 1000)
+    before = int(rate * 0.05)
+    if start + window > usable:
+        raise Problem("record", "the sweep came too late in the recording; raise sweepTailSeconds",
+                      delayMs=round(start * 1000 / rate))
+    # The sound of the sweep stands out from everything else that was heard:
+    # noise alone peaks about 13 dB over its own mean.
+    rest = np.concatenate([ir[: max(0, start - before)], ir[start + window : usable + 1]])
+    if len(rest) and db(np.abs(ir[start]) / max(float(np.sqrt(np.mean(rest**2))), 1e-30)) < 20:
+        raise Problem("notHeard", "the sweep is not in the recording", peakDb=round(db(peak), 1))
+
+    shape = np.ones(before + window)
+    shape[:before] = 0.5 - 0.5 * np.cos(np.linspace(0, math.pi, before))
+    tail = window // 4
+    shape[-tail:] = 0.5 + 0.5 * np.cos(np.linspace(0, math.pi, tail))
+
+    fft = 1 << int(math.ceil(math.log2(max(len(shape), rate))))
+    step = rate / fft
+
+    def spectrum(at):
+        part = np.take(ir, np.arange(at, at + len(shape)), mode="wrap") * shape
+        return np.abs(np.fft.rfft(part, fft)) ** 2
+
+    signal_power = spectrum(start - before)
+    response = 10 * np.log10(np.maximum(band_power(signal_power, step, FREQS, POINTS_PER_OCTAVE), 1e-30))
+    late = usable - len(shape)
+    snr = None
+    if late >= start + window:
+        noise = spectrum(late)
+        bands = [b for b in SNR_BANDS if a["sweepRangeHz"][0] * 1.4 < b < a["sweepRangeHz"][1] / 1.4]
+        ratio = band_power(signal_power, step, bands, 1) / np.maximum(band_power(noise, step, bands, 1), 1e-30)
+        snr = [round(float(v), 1) for v in 10 * np.log10(np.maximum(ratio, 1e-3))]
+    if calibration:
+        response = response + a["calibrationSign"] * np.asarray(on_grid(calibration["points"]))
+    # Beyond what was swept there is nothing to know: the last value goes on.
+    inside = [i for i, f in enumerate(FREQS) if a["sweepRangeHz"][0] * 1.05 <= f <= a["sweepRangeHz"][1] / 1.05]
+    response[: inside[0]] = response[inside[0]]
+    response[inside[-1] :] = response[inside[-1]]
+    return {
+        "ok": True,
+        "db": [round(float(v), 2) for v in response],
+        "snrDb": min(snr) if snr else None,
+        "snrBands": snr,
+        "peakDb": round(db(peak), 1),
+        "delayMs": round(start * 1000 / rate),
+    }
+
+
+class Live:
+    """The response while the sweep is still heard, one frequency after the
+    other: a sweep plays one frequency at a time, so the level at a moment is
+    the response at that moment's frequency. Rougher than analyze(), which
+    takes its place when the sweep has ended."""
+
+    LOCK_S = 2.0  # from here on, how late the sound arrives is known well enough
+
+    def __init__(self, sweep, a, calibration=None):
+        self.sweep, self.rate = sweep, int(a["sampleRate"])
+        low, high = a["sweepRangeHz"][0], min(a["sweepRangeHz"][1], a["sampleRate"] * 0.49)
+        k = a["sweepSeconds"] / math.log(high / low)
+        self.at = [int(k * math.log(f / low) * self.rate) for f in FREQS]
+        self.count = sum(f < high for f in FREQS)
+        self.half = [int(self.rate * max(0.012, 1.5 / f)) for f in FREQS]
+        self.fix = on_grid(calibration["points"]) if calibration else [0] * POINTS
+        self.sign = a["calibrationSign"]
+        self.next, self.delay, self.locked = 0, 0, False
+
+    def find_delay(self, x):
+        """Where the sweep starts in x; False while it is not clearly there."""
+        x, s = x[: int(self.rate * (self.LOCK_S + 2.5))], self.sweep[: int(self.rate * self.LOCK_S)]
+        size = 1 << int(math.ceil(math.log2(len(x) + len(s))))
+        c = np.abs(np.fft.irfft(np.fft.rfft(x, size) * np.conj(np.fft.rfft(s, size)), size)[: len(x)])
+        self.delay = int(np.argmax(c))
+        # How much of what is heard from there on is the sweep: over 0.9 in a
+        # noisy room, under 0.25 for noise, hum or rumble alone.
+        heard = x[self.delay :]
+        played = s[: len(heard)]
+        most = math.sqrt(float(np.sum(heard[: len(played)] ** 2) * np.sum(played**2)))
+        there = bool(c[self.delay] > 0.4 * max(most, 1e-20))
+        self.locked = there and len(x) - self.delay > self.LOCK_S * self.rate
+        return there
+
+    def feed(self, x):
+        """The recording so far -> (index of the first new frequency, [dB])."""
+        first, out = self.next, []
+        if len(x) < self.rate * 0.7 or (not self.locked and not self.find_delay(x)):
+            return first, out
+        while self.next < self.count:
+            i = self.next
+            a, b = max(0, self.at[i] - self.half[i]), min(len(self.sweep), self.at[i] + self.half[i])
+            if self.delay + b > len(x):
+                break
+            heard = np.mean(x[self.delay + a : self.delay + b] ** 2)
+            out.append(round(10 * math.log10(max(heard, 1e-20) / np.mean(self.sweep[a:b] ** 2)) + self.sign * self.fix[i], 1))
+            self.next += 1
+        return first, out
+
+
+# ------------------------------------------------------------ sound
+
+children = []
+
+
+def stop_children(*_):
+    for p in children:
+        if p.poll() is None:
+            p.terminate()
+    os._exit(1)
+
+
+def need_tools(*names):
+    for n in names:
+        if not shutil.which(n):
+            raise Problem("noTools", f"{n} is not installed (PipeWire)")
+
+
+def need_numpy():
+    if np is None:
+        raise Problem("noNumpy", "NumPy is not installed (Arch: sudo pacman -S python-numpy)")
+
+
+def props_of(node):
+    return ((node.get("info") or {}).get("props") or {}) if isinstance(node, dict) else {}
+
+
+def volume_of(node):
+    """-> (dB of the loudest channel or None, muted) of a sound device."""
+    params = ((node.get("info") or {}).get("params") or {}).get("Props") or []
+    p = next((x for x in params if isinstance(x, dict) and x.get("channelVolumes")), {})
+    levels = [v for v in p.get("channelVolumes", []) if isinstance(v, (int, float))]
+    return (round(db(max(levels)), 1) if levels else None), bool(p.get("mute")) or levels != [] and max(levels) == 0
+
+
+def parse_graph(text):
+    """pw-dump's output -> its items. When something changes while it reads,
+    it adds further lists with the changes: an item again, or its id with no
+    info for one that is gone."""
+    items, decoder, at = {}, json.JSONDecoder(), 0
+    while True:
+        while at < len(text) and text[at].isspace():
+            at += 1
+        if at >= len(text):
+            return list(items.values())
+        part, at = decoder.raw_decode(text, at)
+        for n in part if isinstance(part, list) else []:
+            if not isinstance(n, dict) or "id" not in n:
+                continue
+            if n.get("type") is None and n.get("info") is None:
+                items.pop(n["id"], None)
+            else:
+                items[n["id"]] = dict(items.get(n["id"], {}), **n)
+
+
+def graph():
+    """What PipeWire has now: nodes, ports, links, metadata."""
+    need_tools("pw-dump")
+    try:
+        out = subprocess.run(["pw-dump", "-N"], capture_output=True, timeout=10, check=True).stdout
+        return parse_graph(out.decode("utf-8", "replace"))
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        raise Problem("noTools", f"pw-dump failed: {e}")
+
+
+def kind_of(item):
+    return str(item.get("type", "")).rsplit(":", 1)[-1]
+
+
+# Apps that change the sound of everything that plays, by the names their nodes
+# have. Others are found by where the sound goes (Routes.behind).
+EFFECT_APPS = [
+    (r"easyeffects|easy effects|^ee_s[oi]e_", "EasyEffects"),
+    (r"pulseeffects", "PulseEffects"),
+    (r"jamesdsp|jdsp", "JamesDSP"),
+    (r"viper4linux", "ViPER4Linux"),
+]
+
+
+class Routes:
+    """Where the sound goes, from one look at the graph."""
+
+    def __init__(self, items):
+        self.nodes = {n.get("id"): n for n in items if kind_of(n) == "Node" or (props_of(n).get("node.name") and kind_of(n) not in ("Port", "Link"))}
+        self.into = {}
+        for n in items:
+            info = n.get("info") or {}
+            if kind_of(n) == "Link" and "output-node-id" in info:
+                self.into.setdefault(info.get("input-node-id"), set()).add(info["output-node-id"])
+        self.groups = {}
+        for i, n in self.nodes.items():
+            group = props_of(n).get("node.link-group")
+            if group:
+                self.groups.setdefault(group, set()).add(i)
+        self.default = ""
+        for n in items:
+            for m in n.get("metadata") or [] if kind_of(n) == "Metadata" else []:
+                if m.get("key") == "default.audio.sink" and isinstance(m.get("value"), dict):
+                    self.default = str(m["value"].get("name") or "")
+
+    def app(self, i):
+        p = props_of(self.nodes[i])
+        names = " ".join(str(p.get(k) or "") for k in ("node.name", "application.id", "application.name", "application.process.binary"))
+        return next((app for pattern, app in EFFECT_APPS if re.search(pattern, names, re.I)), None)
+
+    def label(self, i):
+        p = props_of(self.nodes[i])
+        return str(p.get("application.name") or p.get("node.description") or p.get("node.name") or "?")[:80]
+
+    def is_filter(self, i):
+        """Takes sound in and gives it on: an effects app, or one half of a
+        filter or loopback (its halves share a link group)."""
+        return self.app(i) is not None or bool(props_of(self.nodes[i]).get("node.link-group"))
+
+    def filter_name(self, i):
+        """An app's name, or what the half that shows up as an output is called."""
+        halves = self.groups.get(props_of(self.nodes[i]).get("node.link-group"), {i})
+        sinks = [h for h in halves if props_of(self.nodes[h]).get("media.class") == "Audio/Sink"]
+        return self.app(i) or self.label((sinks or [i])[0])
+
+    def behind(self, sink):
+        """-> (apps that play, filters on the way) for what reaches a sink."""
+        playing, filters, seen, todo = set(), [], set(), [sink]
+        while todo:
+            at = todo.pop()
+            for i in self.into.get(at, ()):
+                if i in seen or i not in self.nodes:
+                    continue
+                seen.add(i)
+                if self.is_filter(i):
+                    name = self.filter_name(i)
+                    if name not in filters:
+                        filters.append(name)
+                    # Its other half, and what goes into that.
+                    for half in self.groups.get(props_of(self.nodes[i]).get("node.link-group"), ()):
+                        if half not in seen:
+                            seen.add(half)
+                            todo.append(half)
+                    todo.append(i)
+                elif props_of(self.nodes[i]).get("media.class") == "Audio/Sink":
+                    todo.append(i)
+                elif (self.nodes[i].get("info") or {}).get("state") == "running":
+                    playing.add(self.label(i))
+        return sorted(playing), filters
+
+    def running_apps(self):
+        found = []
+        for i in self.nodes:
+            app = self.app(i)
+            if app and app not in found:
+                found.append(app)
+        return found
+
+
+def matches(pattern, text):
+    try:
+        return bool(re.search(pattern, text, re.I))
+    except re.error:
+        return pattern.lower() in text.lower()
+
+
+def list_devices(a):
+    if PORTAUDIO:
+        return portaudio_devices(a)
+    items = graph()
+    routes = Routes(items)
+    found = {"Audio/Source": [], "Audio/Sink": []}
+    for i, n in routes.nodes.items():
+        props = props_of(n)
+        kind = str(props.get("media.class", "")).replace("/Virtual", "")
+        if kind not in found or not props.get("node.name"):
+            continue
+        name = str(props["node.name"])[:300]
+        label = str(props.get("node.description") or props.get("node.nick") or name)[:120]
+        pattern = a["micMatch"] if kind == "Audio/Source" else a["outputMatch"]
+        match = matches(pattern, name + " " + label)
+        # The same speaker over AirPlay or Bluetooth has the same name, is
+        # seconds late and may be compressed; a filter's own output ("KEF with
+        # EQ") is not the speaker: only by choice.
+        if re.match(r"raop|bluez", name) or routes.is_filter(i):
+            match = False
+        volume, muted = volume_of(n)
+        d = {"name": name, "label": label, "match": match, "volumeDb": volume, "muted": muted}
+        if kind == "Audio/Sink":
+            d["playing"], d["filters"] = routes.behind(i)
+        found[kind].append(d)
+    return {"ok": True, "sources": found["Audio/Source"], "sinks": found["Audio/Sink"], "effects": routes.running_apps()}
+
+
+# ------------------------------------------------------------ PortAudio (macOS)
+
+
+def sounddevice():
+    try:
+        import sounddevice as sd
+        return sd
+    except (ImportError, OSError) as e:
+        raise Problem("noTools", f"Python's sounddevice is missing: run make macos-cli ({e})")
+
+
+def ask_mac(*argv):
+    """The output of one of the Mac's own commands, or "" without it."""
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def wireless_names():
+    """The names of sound devices that are not on a cable (AirPlay, Bluetooth):
+    the KEF can be there twice, with one name."""
+    try:
+        found = json.loads(ask_mac("system_profiler", "-json", "SPAudioDataType"))["SPAudioDataType"]
+        devices = [(d.get("_name"), str(d.get("coreaudio_device_transport"))) for group in found for d in group.get("_items", [])]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return set()
+    wired = {name for name, by in devices if not re.search("airplay|bluetooth", by, re.I)}
+    return {name for name, by in devices if name not in wired}
+
+
+def portaudio_devices(a):
+    sd = sounddevice()
+    found = {"max_input_channels": {}, "max_output_channels": {}}
+    wireless = wireless_names()
+    try:
+        devices, default = list(sd.query_devices()), sd.default.device[1]
+    except sd.PortAudioError as e:
+        raise Problem("noTools", str(e))
+    # Known for the default output only.
+    muted = default is not None and default >= 0 and ask_mac("osascript", "-e", "output muted of (get volume settings)").strip() == "true"
+    for i, d in enumerate(devices):
+        for kind, pattern in (("max_input_channels", a["micMatch"]), ("max_output_channels", a["outputMatch"])):
+            if d[kind] < 1 or d["name"] in found[kind]:
+                continue
+            one = {"name": d["name"], "label": d["name"], "match": matches(pattern, d["name"]) and d["name"] not in wireless, "volumeDb": None, "muted": False}
+            if kind == "max_output_channels":
+                one.update(muted=muted and i == default, playing=[], filters=[])
+            found[kind][d["name"]] = one
+    return {"ok": True, "sources": list(found["max_input_channels"].values()), "sinks": list(found["max_output_channels"].values()), "effects": []}
+
+
+def portaudio_play_and_record(source, sink, samples, a, listen=None):
+    """As play_and_record, below."""
+    sd = sounddevice()
+    rate = int(a["sampleRate"])
+    devices = list(sd.query_devices())
+    mic = next(i for i, d in enumerate(devices) if d["name"] == source and d["max_input_channels"] > 0)
+    out = next(i for i, d in enumerate(devices) if d["name"] == sink and d["max_output_channels"] > 0)
+    if devices[out]["max_output_channels"] < 2:
+        raise Problem("play", f"{sink} has only one channel")
+    parts, faults, played, ended = [], [], [0], threading.Event()
+
+    def heard(data, _frames, _time, status):
+        # What is lost while a stream starts is not of the sweep.
+        if status.input_overflow and played[0] > 0:
+            faults.append(("record", "the recording has a gap: is the computer busy?"))
+        parts.append(data[:, 0].copy())
+
+    def wanted(data, frames, _time, status):
+        if status.output_underflow and played[0] > 0:
+            faults.append(("play", "the sweep has a gap: is the computer busy?"))
+        piece = samples[played[0]:played[0] + frames]
+        data[:len(piece)] = piece
+        data[len(piece):] = 0
+        played[0] += frames
+        if played[0] >= len(samples):
+            raise sd.CallbackStop
+
+    def so_far():
+        return np.concatenate(list(parts)) if parts else np.zeros(0, np.float32)
+
+    options = {"samplerate": rate, "dtype": "float32", "latency": "high"}
+    try:
+        with sd.InputStream(device=mic, channels=1, callback=heard, **options):
+            # The recording must run before the sweep starts.
+            began = time.monotonic()
+            while sum(map(len, list(parts))) < 1024:
+                if time.monotonic() - began > 5:
+                    raise Problem("record", "the mic gives no sound")
+                time.sleep(0.05)
+            deadline = time.monotonic() + len(samples) / rate + 10
+            with sd.OutputStream(device=out, channels=2, callback=wanted, finished_callback=ended.set, **options):
+                while not ended.wait(0.04):
+                    if time.monotonic() > deadline:
+                        raise Problem("play", "the sweep did not finish playing")
+                    if listen:
+                        listen(so_far())
+            time.sleep(a["sweepTailSeconds"])
+            if listen:
+                listen(so_far())
+    except sd.PortAudioError as e:
+        raise Problem("play", str(e))
+    if faults:
+        raise Problem(*faults[0])
+    return so_far()
+
+
+# ------------------------------------------------------------ our own wiring
+
+
+def ports_of(items, node_id, direction):
+    """The ports of a node, in order: [(id, channel)]. A virtual source has
+    only monitor ports; elsewhere they are left out."""
+    out = []
+    for n in items:
+        p = props_of(n)
+        if kind_of(n) == "Port" and p.get("node.id") == node_id and (n.get("info") or {}).get("direction") == direction:
+            out.append((bool(p.get("port.monitor")), p.get("port.id", 0), n.get("id"), str(p.get("audio.channel") or "")))
+    plain = [x for x in out if not x[0]] or out
+    return [(i, channel) for _, _, i, channel in sorted(plain)]
+
+
+def node_named(items, name):
+    return next((n.get("id") for n in items if kind_of(n) == "Node" and props_of(n).get("node.name") == name), None)
+
+
+def wire(source, target, ours, code):
+    """Links the outputs of node `source` to the inputs of node `target`,
+    channel by channel. Our stream is started unconnected (--target 0), so
+    neither the session manager nor an effects app that takes every stream
+    (EasyEffects does, also from a stream with a target) can lead it elsewhere."""
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        items = graph()
+        a, b = node_named(items, source), node_named(items, target)
+        outs, ins = ports_of(items, a, "output"), ports_of(items, b, "input")
+        if a is not None and b is not None and outs and ins:
+            break
+        time.sleep(0.05)
+    else:
+        raise Problem(code, f"no connection from {source} to {target}")
+    # One of the two is ours, with as many ports as it has channels.
+    for k, (i, channel) in enumerate(outs if ours == source else ins):
+        other = ins if ours == source else outs
+        same = next((o for o, c in other if c and c == channel), None)
+        j = same if same is not None else other[min(k, len(other) - 1)][0]
+        pair = [str(i), str(j)] if ours == source else [str(j), str(i)]
+        done = subprocess.run(["pw-link", *pair], capture_output=True, timeout=5)
+        if done.returncode != 0:
+            raise Problem(code, done.stderr.decode("utf-8", "replace").strip()[-200:])
+
+
+def wired_only(ours, other):
+    """Is node `ours` linked to node `other` and nothing else?"""
+    items = graph()
+    a, b = node_named(items, ours), node_named(items, other)
+    ends = set()
+    for n in items:
+        info = n.get("info") or {}
+        if kind_of(n) == "Link" and a in (info.get("output-node-id"), info.get("input-node-id")):
+            ends.add(info["input-node-id"] if info["output-node-id"] == a else info["output-node-id"])
+    return ends == {b}
+
+
+def start(argv):
+    try:
+        p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    except OSError as e:
+        raise Problem("noTools", str(e))
+    children.append(p)
+    return p
+
+
+def why(p):
+    try:
+        return (p.stderr.read() or b"").decode("utf-8", "replace").strip()[-300:]
+    except (OSError, ValueError):
+        return ""
+
+
+def play_and_record(source, sink, samples, a, listen=None):
+    """samples: one column per output channel. -> the recording, one channel.
+    listen: called with the recording so far, many times a second."""
+    if PORTAUDIO:
+        return portaudio_play_and_record(source, sink, samples, a, listen)
+    rate = int(a["sampleRate"])
+    # Unconnected, with a name of their own, and without a volume that was
+    # remembered from an earlier pw-play.
+    names = [f"kef-now-{what}-{os.getpid()}" for what in ("recorder", "sweep")]
+    options = [["-P", "{ node.name = %s, state.restore-props = false, state.restore-target = false }" % n, "--target", "0"] for n in names]
+    with tempfile.TemporaryDirectory(prefix="kef-now-") as d:
+        out, rec = os.path.join(d, "sweep.wav"), os.path.join(d, "recording.wav")
+        write_wav(out, samples, rate)
+        recorder = start(["pw-record", *options[0], "--rate", str(rate), "--channels", "1", "--format", "f32", rec])
+        wire(source, names[0], names[0], "record")
+        # The recording must run before the sweep starts.
+        began = time.monotonic()
+        while time.monotonic() - began < 5:
+            if recorder.poll() is not None:
+                raise Problem("record", why(recorder) or "pw-record stopped")
+            if os.path.exists(rec) and os.path.getsize(rec) > 4096:
+                break
+            time.sleep(0.05)
+        else:
+            recorder.terminate()
+            raise Problem("record", "the mic gives no sound")
+        player = start(["pw-play", *options[1], out])
+        wire(names[1], sink, names[1], "play")
+        if not wired_only(names[1], sink) or not wired_only(names[0], source):
+            player.terminate()
+            recorder.terminate()
+            raise Problem("rerouted", "")
+        deadline = time.monotonic() + len(samples) / rate + 10
+        while True:
+            try:
+                code = player.wait(timeout=0.04 if listen else max(0, deadline - time.monotonic()))
+                break
+            except subprocess.TimeoutExpired:
+                if time.monotonic() > deadline:
+                    player.terminate()
+                    recorder.terminate()
+                    raise Problem("play", "the sweep did not finish playing")
+            listen(read_wav(rec, growing=True)[0][:, 0])
+        if code != 0:
+            recorder.terminate()
+            raise Problem("play", why(player) or f"pw-play stopped ({code})")
+        if listen:
+            # The end of the sweep is still on its way.
+            time.sleep(0.25)
+            listen(read_wav(rec, growing=True)[0][:, 0])
+        time.sleep(a["sweepTailSeconds"] - (0.25 if listen else 0))
+        recorder.send_signal(signal.SIGINT)
+        try:
+            recorder.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            recorder.kill()
+            recorder.wait()
+        x, got = read_wav(rec)
+    if got != rate:
+        raise Problem("rate", f"the recording has {got} samples per second, not {rate}")
+    return x[:, 0]
+
+
+def keep_recording(recording, a, info):
+    """A copy for `analyze`, with how it was made next to it."""
+    keep = int(a["keepRecordings"])
+    if keep <= 0:
+        return ""
+    os.makedirs(SWEEPS_DIR, mode=0o700, exist_ok=True)
+    label = re.sub(r"[^\w.+-]+", "-", info.get("label") or "sweep")[:60]
+    base = os.path.join(SWEEPS_DIR, time.strftime("%Y%m%d-%H%M%S-") + label)
+    write_wav(base + ".wav", recording.reshape(-1, 1).astype(np.float32), int(a["sampleRate"]))
+    with open(base + ".json", "w", encoding="utf-8") as f:
+        json.dump(info, f)
+    old = sorted(n for n in os.listdir(SWEEPS_DIR) if n.endswith(".wav"))[:-keep]
+    for n in old:
+        for path in (n, n[:-4] + ".json"):
+            try:
+                os.unlink(os.path.join(SWEEPS_DIR, path))
+            except OSError:
+                pass
+    return base + ".wav"
+
+
+def forget_recordings():
+    """Only what keep_recording made: by its names."""
+    deleted = 0
+    for n in os.listdir(SWEEPS_DIR) if os.path.isdir(SWEEPS_DIR) else []:
+        if re.fullmatch(r"\d{8}-\d{6}-[\w.+-]+\.(wav|json)", n):
+            os.unlink(os.path.join(SWEEPS_DIR, n))
+            deleted += n.endswith(".wav")
+    return {"ok": True, "deleted": deleted}
+
+
+def write_file(path, text):
+    """Whole or not at all: a new file takes the place of one with that name."""
+    path = os.path.realpath(os.path.expanduser(path))
+    new = f"{path}.{os.getpid()}.new"
+    try:
+        json.loads(text)
+        with open(new, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(new, path)
+    except (OSError, ValueError) as e:
+        if os.path.exists(new):
+            os.unlink(new)
+        raise Problem("write", str(e))
+    return {"ok": True, "path": path}
+
+
+def read_file(path):
+    try:
+        if os.path.getsize(path) > 20 * 1024 * 1024:
+            raise Problem("notMeasurement", "too large")
+        with open(path, encoding="utf-8") as f:
+            return {"ok": True, "file": json.load(f)}
+    except OSError as e:
+        raise Problem("file", str(e))
+    except ValueError as e:
+        raise Problem("notMeasurement", str(e))
+
+
+def run_sweep(a, source, sink, channel="left", level=None, calibration=None, label="", live=False):
+    need_numpy()
+    if not PORTAUDIO:
+        need_tools("pw-play", "pw-record", "pw-link")
+    # With an unknown target, PipeWire plays on the default output instead.
+    devices = list_devices(a)
+    out = next((d for d in devices["sinks"] if d["name"] == sink), None)
+    mic = next((d for d in devices["sources"] if d["name"] == source), None)
+    if not out:
+        raise Problem("noDevice", f"the sound output {sink} is gone")
+    if not mic:
+        raise Problem("noDevice", f"the mic {source} is gone")
+    if out["muted"] or mic["muted"]:
+        raise Problem("pcMuted", (mic if mic["muted"] else out)["label"])
+    if out["playing"]:
+        raise Problem("playing", ", ".join(out["playing"]))
+    level = a["sweepLevelsDb"]["first"] if level is None else level
+    # Whatever is asked for, never louder than the limit.
+    level = min(float(level), a["sweepLevelsDb"]["highest"])
+    sweep = make_sweep(a, level)
+    # First something too quiet to hear: an output that was asleep swallows the
+    # first moment, and some stay muted while they get pure silence.
+    lead = int(a["sampleRate"] * a["leadInMs"] / 1000)
+    samples = np.zeros((lead + len(sweep), 2), np.float32)
+    samples[:lead] = np.random.default_rng(1).uniform(-1, 1, (lead, 2)) * 10 ** (-85 / 20)
+    if channel in ("left", "both"):
+        samples[lead:, 0] = sweep
+    if channel in ("right", "both"):
+        samples[lead:, 1] = sweep
+    follow = Live(sweep, a, calibration)
+
+    def listen(x):
+        first, values = follow.feed(x)
+        if values:
+            print(json.dumps({"live": values, "from": first}, separators=(",", ":")), flush=True)
+
+    recording = play_and_record(source, sink, samples, a, listen if live else None)
+    info = {"label": label, "level": level, "channel": channel,
+            "sweep": {k: a[k] for k in ("sampleRate", "sweepSeconds", "sweepRangeHz")}}
+    kept = keep_recording(recording, a, info)
+    try:
+        answer = analyze(recording, sweep, a, calibration)
+        # How late the sound is, without our own lead-in.
+        answer["delayMs"] = max(0, answer["delayMs"] - a["leadInMs"])
+        return dict(answer, levelDb=level, file=kept, outputDb=out["volumeDb"], micDb=mic["volumeDb"])
+    except Problem as p:
+        p.answer.update(levelDb=level, file=kept)
+        raise
+
+
+def analyze_file(path, a, calibration=None):
+    need_numpy()
+    recording, rate = read_wav(path)
+    info = {}
+    try:
+        with open(re.sub(r"\.wav$", ".json", path), encoding="utf-8") as f:
+            info = json.load(f)
+    except (OSError, ValueError):
+        pass
+    b = dict(a, **(info.get("sweep") or {}))
+    if rate != b["sampleRate"]:
+        raise Problem("rate", f"{path} has {rate} samples per second")
+    level = info.get("level", a["sweepLevelsDb"]["first"])
+    answer = analyze(recording[:, 0], make_sweep(b, level), b, calibration)
+    return dict(answer, file=path, label=info.get("label", ""), channel=info.get("channel", ""))
+
+
+# ------------------------------------------------------------ check
+
+
+def signing():
+    """bin/kef-now-send, for speakers that want signed changes."""
+    sys.dont_write_bytecode = True  # no __pycache__ in the plugin folder
+    loader = importlib.machinery.SourceFileLoader("kef_now_send", os.path.join(HERE, "kef-now-send"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("kef_now_send", loader))
+    loader.exec_module(module)
+    return module
+
+
+class Speaker:
+    """Just enough of the speaker's API for `check`."""
+
+    def __init__(self, host, a):
+        self.host, self.base, self.a = host, f"http://{host}", a
+        self.signs = False      # a plain change was refused, a signed one was not
+        self.known = False      # the speaker knows our name
+
+    def change(self, target, body):
+        """A change, signed when the speaker wants that -> (status, JSON or text)"""
+        status, said = (401, "") if self.signs else self.call(target, body)
+        if status != 401:
+            return status, said
+        got = signing().answer({"host": self.host, "target": target, "body": body, "register": not self.known})
+        self.known = self.known or got["registered"]
+        if not got["status"]:
+            return 401, f"refused without a signature, and {got['text']}"
+        self.signs = got["ok"]
+        try:
+            return got["status"], json.loads(got["text"])
+        except ValueError:
+            return got["status"], got["text"]
+
+    def call(self, target, body=None):
+        """-> (status, JSON or text). Status 0: no answer."""
+        headers = {"Content-Type": "application/json"} if body is not None else {}
+        req = urllib.request.Request(self.base + target, body.encode() if body is not None else None, headers)
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=15) as r:
+                status, text = r.status, r.read(MAX_FILE).decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            status, text = e.code, e.read(4096).decode("utf-8", "replace")
+        except OSError as e:
+            return 0, str(getattr(e, "reason", e))
+        try:
+            return status, json.loads(text)
+        except ValueError:
+            return status, text
+
+    def get(self, path):
+        status, v = self.call("/api/getData?" + urllib.parse.urlencode({"path": path, "roles": "value"}))
+        return status, (v[0] if status == 200 and isinstance(v, list) and v else v)
+
+    def ranges(self):
+        q = urllib.parse.urlencode({"path": self.a["eqRangesPath"], "roles": "@all", "from": 0, "to": 100})
+        status, v = self.call("/api/getRows?" + q)
+        out = {}
+        for row in (v.get("rows") or [] if status == 200 and isinstance(v, dict) else []):
+            r = (row.get("descriptor") or {}).get("range") if isinstance(row, dict) else None
+            if isinstance(r, dict) and "min" in r and "max" in r:
+                out[str(row.get("name"))] = [r["min"], r["max"], r.get("step", 1)]
+        return status, out
+
+    def inputs(self):
+        """The KEF Connect profile of each input -> (status, {input: name})"""
+        path = self.a["eqInputsPath"]
+        status, v = self.call("/api/getRows?" + urllib.parse.urlencode({"path": path, "roles": "@all", "from": 0, "to": 100}))
+        out = {}
+        for row in (v.get("rows") or [] if status == 200 and isinstance(v, dict) else []):
+            value = row.get("value") if isinstance(row, dict) else None
+            fields = value.get(value.get("type")) if isinstance(value, dict) else None
+            if isinstance(fields, dict) and str(row.get("path")).startswith(path + "/"):
+                out[row["path"][len(path) + 1:]] = str(fields.get("profileName") or "(no name)")
+        return status, out
+
+    def eq(self):
+        """-> (path, envelope) or (None, why)"""
+        reasons = []
+        for name in ("eqPathV2", "eqPathV1"):
+            status, v = self.get(self.a[name])
+            if status == 200 and isinstance(v, dict) and isinstance(v.get(v.get("type")), dict):
+                return self.a[name], v
+            reasons.append(f"{self.a[name]}: {'HTTP %d' % status if status else 'no answer'}")
+            if not status:
+                break
+        return None, "; ".join(reasons)
+
+    def write_eq(self, path, envelope, decimals=None, nulls=None):
+        fields = dict({n: None for n in (self.a["eqNullFields"] if nulls is None else nulls)}, **envelope[envelope["type"]])
+        for n in self.a["eqDecimalFields"] if decimals is None else decimals:
+            if isinstance(fields.get(n), int) and not isinstance(fields[n], bool):
+                fields[n] = float(fields[n])
+        body = {"path": path, "roles": "value", "value": {"type": envelope["type"], envelope["type"]: fields}}
+        return self.change("/api/setData", json.dumps(body))
+
+    def wait_for(self, path, wanted, seconds):
+        """How long until the EQ has `wanted`: -> (ms or None, envelope)"""
+        began, v = time.monotonic(), None
+        while time.monotonic() - began < seconds:
+            time.sleep(0.03)
+            _, v = self.get(path)
+            now = v.get(v.get("type"), {}) if isinstance(v, dict) else {}
+            if all(now.get(k) == w for k, w in wanted.items()):
+                return round((time.monotonic() - began) * 1000), v
+        return None, v
+
+
+class Report:
+    def __init__(self):
+        self.fixes = {}
+        self.bad = 0
+
+    def head(self, text):
+        print(f"\n{text}")
+
+    def good(self, text):
+        print(f"  ok       {text}")
+
+    def wrong(self, text, **fix):
+        self.bad += 1
+        print(f"  WRONG    {text}")
+        self.fixes.update(fix)
+
+    def unsure(self, text):
+        print(f"  can't tell  {text}")
+
+    def note(self, text):
+        print(f"           {text}")
+
+    def end(self):
+        print()
+        if self.fixes:
+            print(f"Put this in {OVERRIDE} (it applies at once, no restart):")
+            print(json.dumps(self.fixes, indent=2))
+        elif not self.bad:
+            print("Nothing to change.")
+        return 1 if self.bad else 0
+
+
+def saved_host():
+    try:
+        with open(os.path.join(CONFIG_DIR, "settings.json"), encoding="utf-8") as f:
+            return str(json.load(f).get("host") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def saved_calibration():
+    try:
+        with open(os.path.join(CONFIG_DIR, "settings.json"), encoding="utf-8") as f:
+            path = str((json.load(f).get("calibration") or {}).get("file") or "")
+        return path if path and os.path.exists(path) else ""
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def check_write(speaker, path, envelope, a, rep):
+    """Treble up a step and back."""
+    kind = envelope["type"]
+    before = dict(envelope[kind])
+    if "trebleAmount" not in before:
+        rep.unsure("writing: only tried on the newer EQ format")
+        return False
+    value = 0.25 if before["trebleAmount"] != 0.25 else 0.5
+    changed = {"type": kind, kind: dict(before, trebleAmount=value)}
+    limit = max(a["eqConfirmMs"] / 1000, 5)
+    tries = [(None, None), ([], None), (None, ["subwooferOutHotfix", "isCalibrated"])]
+    for i, (decimals, nulls) in enumerate(tries):
+        plain = not speaker.signs
+        status, answer = speaker.write_eq(path, changed, decimals, nulls)
+        if plain and speaker.signs:
+            rep.good("this firmware takes only signed changes; KEF Now signs them (signUser, signPort)")
+        ms, now = speaker.wait_for(path, {"trebleAmount": value}, limit) if status == 200 else (None, None)
+        if ms is None:
+            said = answer if isinstance(answer, str) else json.dumps(answer)
+            rep.note(f"try {i + 1}: HTTP {status}, {said[:300]}" + (", but nothing changed" if status == 200 else ""))
+            if status == 401:
+                break
+            continue
+        after = now[kind]
+        fix = {}
+        if decimals is not None:
+            fix["eqDecimalFields"] = decimals
+        if nulls is not None:
+            fix["eqNullFields"] = nulls
+        if fix:
+            rep.wrong("changing the EQ works, but not the way it is set now", **fix)
+        else:
+            rep.good("changing the EQ works (eqDecimalFields, eqNullFields)")
+        if ms > a["eqConfirmMs"]:
+            rep.wrong(f"the speaker reports a change after {ms} ms", eqConfirmMs=ms * 2)
+        else:
+            rep.good(f"the speaker reports a change after {ms} ms (eqConfirmMs)")
+        other = [k for k in before if k != "trebleAmount" and after.get(k) != before[k]]
+        if other:
+            rep.wrong("changing the treble also changed " + ", ".join(other))
+        else:
+            rep.good("nothing else in the EQ changed")
+        speaker.write_eq(path, envelope, decimals, nulls)
+        ms, _ = speaker.wait_for(path, {"trebleAmount": before["trebleAmount"]}, limit)
+        if ms is None:
+            rep.wrong(f"the treble was not put back: set it to {before['trebleAmount']} in KEF Connect")
+        else:
+            rep.good("the treble is back as it was")
+        return ms is not None
+    if status == 401:
+        rep.wrong("the speaker refuses changes (HTTP 401), signed ones too: see signUser and signPort in assumptions.json")
+    else:
+        rep.wrong("the speaker does not take EQ changes")
+    return False
+
+
+def difference(a, b, low=0.0, high=1e9):
+    """RMS difference in dB of two responses within a range."""
+    d = [x - y for x, y, f in zip(a, b, FREQS) if low <= f <= high]
+    return math.sqrt(sum(v * v for v in d) / len(d))
+
+
+def check_sound(speaker, path, envelope, a, rep, source, sink, calibration):
+    """Sweeps from the left speaker: level, repeat, settling, and "0 dB is off"."""
+
+    def sweep(level, label):
+        return run_sweep(a, source, sink, "left", level, calibration, "check-" + label)
+
+    level, first = a["sweepLevelsDb"]["first"], None
+    while first is None:
+        try:
+            first = sweep(level, "level")
+        except Problem as p:
+            if p.answer["error"] != "notHeard" or level >= a["sweepLevelsDb"]["highest"]:
+                raise
+        if first is None or (first["snrDb"] or 0) < a["sweepMinSnrDb"] + 10 and level < a["sweepLevelsDb"]["highest"]:
+            level, first = min(level + 10, a["sweepLevelsDb"]["highest"]), None
+    if first["snrDb"] is None:
+        rep.wrong(f"the sound arrives {first['delayMs']} ms late: too late to hear the background",
+                  sweepTailSeconds=a["sweepTailSeconds"] + 1)
+    else:
+        rep.good(f"a sweep at {level} dB is {first['snrDb']} dB over the background, peak {first['peakDb']} dB, "
+                 f"{first['delayMs']} ms late")
+        if first["snrDb"] < a["sweepMinSnrDb"]:
+            rep.wrong(f"that is noisier than sweepMinSnrDb ({a['sweepMinSnrDb']}): turn the speaker up and try again")
+    if envelope is None:
+        return
+    kind = envelope["type"]
+    plain = dict(envelope[kind], deskMode=False, wallMode=False, trebleAmount=0)
+
+    def put(fields):
+        want = dict(plain, **fields)
+        speaker.write_eq(path, {"type": kind, kind: want})
+        speaker.wait_for(path, fields or {"trebleAmount": 0, "deskMode": False}, 5)
+        time.sleep(a["eqSettleMs"] / 1000)
+
+    put({})
+    flat = sweep(level, "plain")["db"]
+    repeat = difference(flat, sweep(level, "plain-again")["db"], 40, 12000)
+    rep.good(f"two sweeps of the same differ by {repeat:.2f} dB; less than {a['movedWarnDb']} is steady (movedWarnDb)") \
+        if repeat < a["movedWarnDb"] / 2 else rep.wrong(f"two sweeps of the same differ by {repeat:.2f} dB: "
+                                                       "a noisy room, or something moved")
+    put({"trebleAmount": 3})
+    early = sweep(level, "treble-early")["db"]
+    late = sweep(level, "treble-late")["db"]
+    gain = sum(x - y for x, y, f in zip(late, flat, FREQS) if 8000 <= f <= 14000) / sum(8000 <= f <= 14000 for f in FREQS)
+    if gain < 1:
+        rep.wrong(f"treble +3 dB changed the treble by only {gain:+.1f} dB: is the sound going to this speaker?")
+    else:
+        rep.good(f"treble +3 dB measures {gain:+.1f} dB from 8 to 14 kHz")
+    if difference(early, late, 2000, 14000) > max(2 * repeat, 0.3):
+        rep.wrong("a change is still settling when the sweep starts", eqSettleMs=int(a["eqSettleMs"] * 3))
+    else:
+        rep.good("a change has settled when the sweep starts (eqSettleMs)")
+    for axis, on, amount in (("desk", "deskMode", "deskModeSetting"), ("wall", "wallMode", "wallModeSetting")):
+        if on not in plain or amount not in plain:
+            continue
+        put({on: True, amount: 0})
+        off = difference(sweep(level, axis + "-0")["db"], flat, 40, 12000)
+        levels = a["testLevels"][axis]
+        if off > max(2 * repeat, 0.4) and 0 not in levels:
+            rep.wrong(f"{axis} mode at 0 dB is not the same as off ({off:.2f} dB)",
+                      testLevels=dict(rep.fixes.get("testLevels", {}), **{axis: [0] + levels}))
+        else:
+            rep.good(f"{axis} mode at 0 dB is the same as off ({off:.2f} dB)")
+
+
+def check(args, a, problems):
+    rep = Report()
+    rep.head("Assumptions")
+    for p in problems:
+        rep.wrong(p)
+    if not problems:
+        rep.good(f"{'changed by ' + OVERRIDE if os.path.exists(OVERRIDE) else 'all as shipped'}")
+
+    host = args.host or saved_host()
+    speaker, path, envelope = None, None, None
+    rep.head(f"Speaker {host or '(none set)'}")
+    if not host:
+        rep.unsure("no speaker set: pick one in KEF Now's Settings, or give --host")
+    else:
+        speaker = Speaker(host, a)
+        status, version = speaker.get("settings:/version")
+        if not status:
+            rep.wrong(f"no answer: {version}")
+        else:
+            _, model = speaker.get("settings:/kef/host/modelName")
+            text = lambda v: v.get("string_", "?") if isinstance(v, dict) else "?"
+            rep.good(f"model {text(model)}, firmware {text(version)}")
+            path, found = speaker.eq()
+            if path is None:
+                rep.wrong(f"no EQ found ({found}); see docs/capture/capture-workflow.md")
+            else:
+                envelope = found
+                rep.good(f"the EQ is at {path} (eqPathV2, eqPathV1)")
+                rep.note(json.dumps(envelope[envelope["type"]]))
+                status, ranges = speaker.ranges()
+                if ranges:
+                    rep.good("the speaker lists its ranges (eqRangesPath)")
+                    for k, r in ranges.items():
+                        mine = a["eqRanges"].get(k)
+                        rep.note(f"{k}: {r}" + (f" (assumed {mine})" if mine and mine != r else ""))
+                else:
+                    rep.unsure(f"the speaker does not list its ranges (HTTP {status}); compare eqRanges with KEF Connect")
+                status, inputs = speaker.inputs()
+                if inputs:
+                    rep.good("the speaker keeps a KEF Connect profile for each input (eqInputsPath)")
+                    rep.note(", ".join(f"{k}: {v}" for k, v in inputs.items()))
+                else:
+                    rep.unsure(f"the speaker does not list the profiles of its inputs (HTTP {status}); KEF Now shows only its own")
+            _, source = speaker.get("settings:/kef/play/physicalSource")
+            now = source.get("kefPhysicalSource") if isinstance(source, dict) else None
+            if now == a["sweepInput"]:
+                rep.good(f"the speaker is on {now} (sweepInput)")
+            else:
+                rep.unsure(f"the speaker is on {now}; calibration would select {a['sweepInput']} (sweepInput)")
+    if envelope is not None and args.write:
+        rep.head("Changing the EQ (treble, and back)")
+        if not check_write(speaker, path, envelope, a, rep):
+            envelope = None
+    elif envelope is not None and not args.sound:
+        rep.note("Run again with --write to try a change.")
+
+    rep.head("Sound")
+    rep.good("NumPy is installed") if np is not None else rep.wrong("NumPy is missing: sudo pacman -S python-numpy")
+    picked = {}
+    try:
+        devices = list_devices(a)
+        for key, name, what in (("sources", "micMatch", "mic"), ("sinks", "outputMatch", "speaker output")):
+            hits = [d for d in devices[key] if d["match"]]
+            if len(hits) >= 1:
+                rep.good(f"{what}: {hits[0]['label']} ({name})")
+                picked[key] = hits[0]["name"]
+                if hits[0]["muted"]:
+                    rep.wrong(f"the {what} is muted on this PC")
+                elif hits[0]["volumeDb"] is not None and hits[0]["volumeDb"] < -1:
+                    rep.note(f"its volume on this PC is {hits[0]['volumeDb']} dB; at 100% (0 dB) there is the most room")
+                if hits[0].get("playing"):
+                    rep.wrong("something plays on it: " + ", ".join(hits[0]["playing"]))
+                if len(hits) > 1:
+                    rep.note("also matches: " + ", ".join(d["label"] for d in hits[1:]))
+            else:
+                rep.wrong(f"no {what} matches {name} = {a[name]!r}; set it to a part of one of these names:")
+                for d in devices[key]:
+                    rep.note(f"{d['label']}  [{d['name']}]")
+        out = next((d for d in devices["sinks"] if d["name"] == picked.get("sinks")), {})
+        active = out.get("filters") or []
+        for name in active:
+            rep.wrong(f"{name} changes the sound on its way to the speaker: sweeps go around it, your music does not")
+        for name in devices.get("effects") or []:
+            if name not in active:
+                rep.note(f"{name} is running: if it handles the speaker's sound, turn it off for the KEF")
+    except Problem as p:
+        rep.wrong(str(p))
+    if args.sound and len(picked) == 2 and np is not None:
+        rep.head("Sweeps (about a minute; the left speaker)")
+        original = envelope
+        try:
+            cal = args.cal or saved_calibration()
+            check_sound(speaker, path, envelope, a, rep, picked["sources"], picked["sinks"],
+                        read_calibration(cal) if cal else None)
+        except Problem as p:
+            rep.wrong(f"{p.answer['error']}: {p}")
+        finally:
+            if original is not None:
+                speaker.write_eq(path, original)
+                kind = original["type"]
+                want = {k: original[kind][k] for k in ("deskMode", "wallMode", "trebleAmount") if k in original[kind]}
+                ms, _ = speaker.wait_for(path, want, 5)
+                rep.good("your EQ is back") if ms is not None else rep.wrong(
+                    "your EQ was not put back; it was: " + json.dumps(original[kind]))
+    elif not args.sound:
+        rep.note("Run again with --sound to try sweeps (quiet at first).")
+    return rep.end()
+
+
+# ------------------------------------------------------------ commands
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="kef-now-measure", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("devices")
+    p = sub.add_parser("cal")
+    p.add_argument("file")
+    p.add_argument("--keep-in", default="")
+    sub.add_parser("target").add_argument("file")
+    sub.add_parser("write").add_argument("file")
+    sub.add_parser("read").add_argument("file")
+    sub.add_parser("forget")
+    p = sub.add_parser("sweep")
+    p.add_argument("--source", required=True)
+    p.add_argument("--sink", required=True)
+    p.add_argument("--channel", choices=["left", "right", "both"], default="left")
+    p.add_argument("--level", type=float)
+    p.add_argument("--cal", default="")
+    p.add_argument("--label", default="")
+    p.add_argument("--live", action="store_true")
+    p.add_argument("--range", type=float, nargs=2)
+    p.add_argument("--seconds", type=float)
+    p = sub.add_parser("analyze")
+    p.add_argument("wav", nargs="+")
+    p.add_argument("--cal", default="")
+    p = sub.add_parser("check")
+    p.add_argument("--host", default="")
+    p.add_argument("--write", action="store_true", help="change the treble a little, and back")
+    p.add_argument("--sound", action="store_true", help="play sweeps and record them")
+    p.add_argument("--cal", default="")
+    args = parser.parse_args(argv)
+    a, problems = load_assumptions()
+
+    if args.command == "check":
+        # Ctrl+C must still put the EQ back (check's finally).
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+        return check(args, a, problems)
+
+    signal.signal(signal.SIGTERM, stop_children)
+    signal.signal(signal.SIGINT, stop_children)
+    try:
+        if args.command == "devices":
+            answers = [dict(list_devices(a), numpy=np is not None)]
+        elif args.command == "cal":
+            cal = read_calibration(args.file)
+            path = os.path.realpath(args.file)
+            if args.keep_in:
+                os.makedirs(args.keep_in, exist_ok=True)
+                kept = os.path.join(os.path.realpath(args.keep_in), cal["name"])
+                if kept != path:
+                    shutil.copyfile(path, kept)
+                path = kept
+            cal.pop("points")
+            answers = [dict({"ok": True, "path": path}, **cal)]
+        elif args.command == "target":
+            points, _ = read_curve(args.file)
+            answers = [{"ok": True, "name": os.path.splitext(os.path.basename(args.file))[0][:60],
+                        "db": [round(v, 2) for v in on_grid(points)]}]
+        elif args.command == "write":
+            answers = [write_file(args.file, sys.stdin.read())]
+        elif args.command == "read":
+            answers = [read_file(args.file)]
+        elif args.command == "forget":
+            answers = [forget_recordings()]
+        else:
+            cal = read_calibration(args.cal) if args.cal else None
+            if args.command == "sweep":
+                if args.range and 1 <= args.range[0] < args.range[1]:
+                    a["sweepRangeHz"] = args.range
+                if args.seconds and 0.5 <= args.seconds <= 30:
+                    a["sweepSeconds"] = args.seconds
+                answers = [run_sweep(a, args.source, args.sink, args.channel, args.level, cal, args.label, args.live)]
+            else:
+                answers = [analyze_file(w, a, cal) for w in args.wav]
+    except Problem as p:
+        answers = [p.answer]
+    for answer in answers:
+        print(json.dumps(answer, separators=(",", ":")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

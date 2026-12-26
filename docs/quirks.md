@@ -26,6 +26,17 @@
 entries here when something the 2.x docs claim doesn't hold on 1.6 — or
 vice versa.)*
 
+### 2026-12-26 — EQ changes refused over plain HTTP
+
+**Observed:** `POST /api/setData` for `kef:eqProfile/v2` answers HTTP 401,
+`{"error": {"message": "Forbidden", "title": "Error", "name": "error"}}`. `GET /api/getData` and `/api/getRows` answer as before.
+**Where:** `kef-now check --write`, LSX II LT, firmware 2.2.91.
+**Mental model said:** On 2.1.86 the volume and the input take plain writes; the EQ had not been tried.
+**Cause:** this firmware takes EQ changes only signed, over HTTPS (`docs/api/overview.md`, "Signed changes"). The same change
+sent that way was taken on the same day. Not known: which firmware brought it, and whether it is so for every path.
+**Clean repro:** `kef-now check --write` with a KEF Now from before `bin/kef-now-send`.
+**Status:** explained. KEF Now signs what is refused.
+
 ---
 
 ## Response shape inconsistencies
@@ -206,3 +217,35 @@ Two more facts about the same shell JS engine, found in the same spike:
 
 - It has no `setTimeout`, `setInterval` or `globalThis`. RxJS needs timers, so the bundle has a timer shim (`core/timers.js`, injected by esbuild) that sends all timers to a host that `Service.qml` installs with `KefCore.installTimers`. Core code takes a `scheduler` argument and never calls timers directly.
 - The IIFE bundle printed seven `qt.qml.usedbeforedeclared` warnings. Each names a variable that is used before its `var` declaration later in the file. A `var` declaration of the name before its first use silences the warning (verified), so `tools/bundle.mjs` (with `tools/hoist-vars.mjs`) hoists the `var` declarations and moves the export block to the end of the IIFE. `make omarchy-test-shell` fails if any such warning comes back. Why Qt warns about this is not known.
+
+### 2026-12-26 — A repeating QML `Timer` with interval 0 never fires
+
+**Observed:** `kef-now profile` and `kef-now eq-all` never got an answer in the shell; the same core did in node. The request for the inputs' profiles never went out: it waits for `Rx.timer(0, 30000)`.
+**Where:** Quickshell 0.3.2, Qt 6.12.1.
+**Mental model said:** Interval 0 fires as soon as possible, repeating or not, as `setInterval(fn, 0)` does.
+**Possible cause (unverified):** Not known; it is inside Qt's `Timer`.
+**Clean repro:** Five `Timer`s in a `ShellRoot`, counted for a second, run twice: interval 0 without repeat fired once, **interval 0 with repeat 0 times**, interval 1 with repeat 941 times.
+**Status:** explained (worked around). RxJS starts every timer as a repeating one, `timer(0)` too. `core/timers.js` asks for at least 1 ms when it repeats; `tests/rx-shell.sh` checks `timer(0)` in the shell.
+
+### 2026-12-26 — Qt's messages are missing when there is no terminal (Arch)
+
+**Observed:** `tests/qml/render.sh` failed without a word: `console.log` of Qt's `qml` program was not in the redirected output. With `QT_FORCE_STDERR_LOGGING=1` it was.
+**Where:** Qt 6.12.1 from Arch's packages.
+**Possible cause (unverified):** Qt built with journald support writes there when stderr is not a terminal.
+**Status:** worked around: the scripts in `tests/qml` set that variable.
+
+### 2026-12-26 — A list inside a Repeater's `modelData` is not an `Array`
+
+**Observed:** The Profiles tab showed "Used by undefined". For a list inside `modelData`, `Array.isArray` is false, while `length` and `map` are there; for the same list read directly from the property it is true.
+**Where:** Quickshell 0.3.2 and the `qml` program, Qt 6.12.1. The same window test did not report it in the cloud container (Qt 6.4).
+**Clean repro:** A `Repeater` over `[{ detail: { args: [["a", "b"]] } }]`; log `Array.isArray(modelData.detail.args[0])`.
+**Status:** explained (worked around): `tr` in `EqWindow.qml` goes by `length`.
+
+### 2026-12-26 — Many EQ fields in one write: the speaker loses some of them again
+
+**Observed:** `kef-now profile apply` failed with "the speaker did not take wallMode, trebleAmount, …". The signed write of `kef:eqProfile/v2` was answered with 200. All new values were there after about 65 ms; 60 to 170 ms later up to seven of nine had their old value again, not the same ones each time, and it stayed so.
+**Where:** LSX II LT, firmware 2.2.91. Seen in most writes that changed 5 to 9 fields; writes that changed 1 or 2 held.
+**Mental model said:** The block is taken as a whole.
+**Possible cause (unverified):** The speaker applies the fields one by one and each step writes the block back with old values of the others.
+**Clean repro:** Write a block with nine changed fields and read it every 50 ms for 2 seconds.
+**Status:** worked around in `writeEq` (`core/effects/eq.js`): what was lost is sent again until it holds. In 7 of 7 tries it held after 2 to 5 writes, 0.6 to 1.2 s. One field per write also held in 7 of 7, in up to 1.6 s.

@@ -72,7 +72,64 @@ var E = {
   COVER_LOADING: "cover/loading",             // { url } — a new cover is wanted
   COVER_LOADED: "cover/loaded",               // { url, file } — file is what the views show (file://...)
   COVER_FAILED: "cover/failed",               // { url, attempt } — attempt 1..3: a retry follows; 4: given up
-  COVER_CLEARED: "cover/cleared"              // no cover is wanted
+  COVER_CLEARED: "cover/cleared",             // no cover is wanted
+  ASSUMPTIONS_READ: "assumptions/read",       // { text } — the user's assumptions.json ("" if none)
+  // The speaker's EQ (effects/eq.js). values: EQ fields by their v2 names.
+  UI_EQ_OPEN: "ui/eqOpen",
+  UI_EQ_CLOSE: "ui/eqClose",
+  UI_EQ_ASK: "ui/eqAsk",                      // a command wants the EQ: it is read as with the window open, for a while
+  EQ_ASK_ENDED: "eq/askEnded",
+  UI_EQ_SET: "ui/eqSet",                      // { values, byHand } — shown at once, written coalesced; ignored while calibrating; byHand: one control, which can bring others with it (a sub preset)
+  UI_EQ_LOAD: "ui/eqLoad",                    // { raw } — a whole KEF Connect profile for this input, with its name
+  UI_EQ_SAME: "ui/eqSame",                    // copies the EQ that is on to the other inputs, now
+  EQ_COPYING: "eq/copying",                   // { inputs } — that has begun
+  EQ_COPIED: "eq/copied",                     // { ok, inputs, text }
+  UI_EQ_RESET: "ui/eqReset",                  // back to the EQ from when the window opened
+  EQ_LOADING: "eq/loading",                   // { key } — the speaker's address and input; the window opened, or another speaker or input: read it all again
+  EQ_READ: "eq/read",                         // { profile, writes } — writes: eq.writes when it was asked for
+  EQ_READ_FAILED: "eq/readFailed",            // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
+  EQ_INPUTS: "eq/inputs",                     // { list: [{ input, raw, values }] or null } — the profile of each input
+  EQ_RANGES: "eq/ranges",                     // { ranges, model } — what the speaker says each control accepts, and its model
+  EQ_WRITING: "eq/writing",                   // { values }
+  EQ_WRITTEN: "eq/written",                   // { ok, values, profile, text } — profile: what the speaker has now (null: unknown)
+  // Calibration (effects/tune.js runs it; effects/tune-files.js: files and devices).
+  // answer: one JSON line of bin/kef-now-measure, { ok, … } or { ok: false, error, text }.
+  TUNE_LOADED: "tune/loaded",                 // { text } — calibration.json ("" if none)
+  UI_TUNE_DEVICES: "ui/tuneDevices",          // look for mics and outputs again
+  TUNE_DEVICES: "tune/devices",               // { answer }
+  UI_TUNE_CAL_FILE: "ui/tuneCalFile",         // { path } — "" removes it
+  TUNE_CAL_FILE: "tune/calFile",              // { answer }
+  UI_TUNE_TARGET_FILE: "ui/tuneTargetFile",   // { path }
+  TUNE_TARGET_FILE: "tune/targetFile",        // { answer }
+  UI_TUNE_CALIBRATE: "ui/tuneCalibrate",      // the whole chain, unattended
+  UI_TUNE_MEASURE: "ui/tuneMeasure",          // sweep the EQ as it is now
+  UI_TUNE_GO: "ui/tuneGo",                    // skip the countdown
+  UI_TUNE_CANCEL: "ui/tuneCancel",
+  UI_TUNE_PUT_BACK: "ui/tunePutBack",         // the calibrated settings go back to the user's own from before
+  UI_TUNE_COPY: "ui/tuneCopy",                // the chart as text, to the clipboard
+  TUNE_STARTED: "tune/started",               // { kind } — calibrate | measure
+  TUNE_RESTORE: "tune/restore",               // { restore } — the user's EQ and volume to put back, { values, tests, volume }; null: nothing to put back
+  TUNE_PROGRESS: "tune/progress",             // { run } — fields to change in tune.run
+  TUNE_LIVE: "tune/live",                     // { channel, from, db } — what is heard while a sweep plays, part by part; from 0: a new sweep
+  TUNE_HEARD: "tune/heard",                   // { what, db, rms } — one part of the run is done: its response
+  UI_TUNE_SELECT: "ui/tuneSelect",            // { id } — a sweep to look at, by its place in the session's results
+  UI_TUNE_DELETE: "ui/tuneDelete",            // { id } — one sweep, by its place in the results
+  UI_TUNE_DELETE_ALL: "ui/tuneDeleteAll",     // the measurement and its recordings
+  UI_TUNE_EXPORT: "ui/tuneExport",            // { path } — the measurement to a file
+  UI_TUNE_IMPORT: "ui/tuneImport",            // { path } — from a file, in place of the one there is
+  TUNE_FILE: "tune/file",                     // { what: export | import, answer, file } — how that went; file: what was read
+  TUNE_SESSION: "tune/session",               // { session } — a new or longer measurement
+  TUNE_ENDED: "tune/ended",                   // { failure, restored } — failure: null | { error, text, … }; restored: the user's EQ is back, or need not be
+  // Profiles (effects/profiles.js).
+  PROFILES_READ: "profiles/read",             // { text } — eq-profiles.json ("" if none)
+  PROFILE_ADDED: "profiles/added",            // { profile }
+  UI_PROFILE_SAVE: "ui/profileSave",          // { name } — the EQ as it is now
+  UI_PROFILE_APPLY: "ui/profileApply",        // { id }
+  UI_PROFILE_COPY: "ui/profileCopy",          // { name, values } — keeps a KEF Connect profile in KEF Now
+  UI_PROFILE_RENAME: "ui/profileRename",      // { id, name }
+  UI_PROFILE_DELETE: "ui/profileDelete",      // { id }
+  PROFILE_SEEN: "profiles/seen",              // { raw, at } — a KEF Connect profile the speaker had: remembered whole
+  UI_PROFILE_FORGET: "ui/profileForget"       // { id } — its profileId
 }
 
 module.exports = { E: E }

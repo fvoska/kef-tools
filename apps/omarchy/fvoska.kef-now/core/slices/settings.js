@@ -16,6 +16,14 @@ function initial() {
     cliamp: true, barCover: true,
     mass: { url: "", player: "" },
     roon: { enabled: false, address: "", zone: "", mediaZone: "" },
+    // Room calibration: mic and output by their sound names ("": found by
+    // assumptions.json's micMatch and outputMatch), the mic's file, the target;
+    // sub: the subwoofer is calibrated too, when there is one; volume: the
+    // speaker's while it is measured (-1: as it is, turned up when too quiet).
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
+    // What is set here goes to all of the speaker's inputs, which each have an
+    // EQ of their own.
+    sameEq: true,
     savedText: ""
   }
 }
@@ -29,13 +37,18 @@ function limit(v) { return typeof v === "number" && v >= 0 ? Math.round(v) : -1 
 function onUnlessFalse(v) { return v !== false }
 function massUrl(v) { return orUndefined(validate.massUrl(v)) }
 function id200(v) { return typeof v === "string" ? v.slice(0, 200) : undefined }
+function name300(v) { return typeof v === "string" ? v.slice(0, 300) : undefined }
+function path(v) { return typeof v === "string" && (v === "" || (v.charAt(0) === "/" && v.length <= 1000)) ? v : undefined }
+function target(v) { return ["flat", "harman", "bk", "file"].indexOf(v) >= 0 ? v : undefined }
 function onIfTrue(v) { return v === true }
 function roonAddress(v) { return orUndefined(validate.roonAddress(v)) }
 
 var rules = {
   host: host, volumeStep: step, limitMin: limit, limitMax: limit, cliamp: onUnlessFalse, barCover: onUnlessFalse,
   mass: { url: massUrl, player: id200 },
-  roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 }
+  roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 },
+  calibration: { mic: name300, output: name300, file: path, target: target, sub: onUnlessFalse, volume: limit },
+  sameEq: onUnlessFalse
 }
 
 function isObject(v) { return !!v && typeof v === "object" && !Array.isArray(v) }
@@ -66,7 +79,7 @@ function parse(text) {
   if (!isObject(s)) s = {}
   var fields = {
     host: s.host, volumeStep: s.volumeStep, limitMin: s.limitMin, limitMax: s.limitMax,
-    cliamp: s.cliamp, barCover: s.barCover, mass: s.musicAssistant, roon: s.roon
+    cliamp: s.cliamp, barCover: s.barCover, mass: s.musicAssistant, roon: s.roon, calibration: s.calibration, sameEq: s.sameEq
   }
   // Every key is present, so a missing field gets its rule's value for
   // undefined (-1 for a limit, the default step), else the default.
@@ -82,7 +95,10 @@ function toFileText(st) {
     host: st.host, volumeStep: st.volumeStep, limitMin: st.limitMin, limitMax: st.limitMax,
     cliamp: st.cliamp, barCover: st.barCover,
     musicAssistant: { url: st.mass.url, player: st.mass.player },
-    roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone }
+    roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone },
+    calibration: { mic: st.calibration.mic, output: st.calibration.output, file: st.calibration.file, target: st.calibration.target,
+      sub: st.calibration.sub, volume: st.calibration.volume },
+    sameEq: st.sameEq
   }
   return JSON.stringify(file, null, 2) + "\n"
 }

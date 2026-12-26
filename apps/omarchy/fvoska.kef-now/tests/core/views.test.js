@@ -368,9 +368,9 @@ function storeWith(events) {
   return { store, seen, sub }
 }
 
-test("views$: { bar, card, settings }, with the store's paths in settings", () => {
+test("views$: { bar, card, settings, eq, live }, with the store's paths in settings", () => {
   const t = storeWith(airplayEvents())
-  assert.deepEqual(Object.keys(t.seen[0]).sort(), ["bar", "card", "settings"])
+  assert.deepEqual(Object.keys(t.seen[0]).sort(), ["bar", "card", "eq", "live", "settings"])
   assert.equal(t.seen[0].settings.logPath, "/state/kef-now/kef-now.log")
   assert.deepEqual(t.seen[0].card, sel.cardView(t.store.getState()))
 })

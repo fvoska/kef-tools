@@ -156,4 +156,4 @@ function writesEffect(event$, state$, ports, scheduler) {
   })
 }
 
-module.exports = { writesEffect: writesEffect, write: write, VOLUME_GAP_MS: VOLUME_GAP_MS, SOURCE_COOLDOWN_MS: SOURCE_COOLDOWN_MS }
+module.exports = { writesEffect: writesEffect, write: write, coalesce: coalesce, VOLUME_GAP_MS: VOLUME_GAP_MS, SOURCE_COOLDOWN_MS: SOURCE_COOLDOWN_MS }

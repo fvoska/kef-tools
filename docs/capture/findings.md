@@ -115,4 +115,28 @@
 - Google Cast from Roon carries no track metadata, only `serviceNameOverride: "Casting Roon"`; AirPlay carries title/artist/album/cover.
 - Own `setData` writes echo back as events: yes — a write from the same client that holds the queue subscription produces an `itemType: "update"` event indistinguishable from an external change; KEF Now suppresses it by matching echoed values against a short-lived record of its own in-flight writes. See `docs/api/events.md`.
 
+---
+
+## 2026-12-26 — EQ over the API (`kef-now check --write`)
+
+- Flow file: none (direct API exercise)
+- App version: none
+- Firmware: 2.2.91 (`settings:/version` → `2.2.91.0xee64ab7`), model `SP4077`
+
+### New paths
+
+- `kef:dsp/editValue` — R by `/api/getRows`, the range and step of each EQ control.
+
+### Confirmed-as-claimed paths
+
+- `kef:eqProfile/v2` — R: the format pykefcontrol describes, with its ranges. The crossovers go by 2.5 Hz, not 5.
+- `settings:/kef/dedicatedEqProfiles` — RW: a profile for each of seven inputs. Written (signed) for six, and in force when the input was selected. See
+  `docs/api/paths/eq-inputs.md`.
+
+### Surprises / quirks
+
+- Writing `kef:eqProfile/v2` over plain HTTP: 401 `Forbidden`, in three forms. See `docs/quirks.md`.
+- The same change signed, over HTTPS on port 4430: taken, and reported 40 ms later. See `docs/api/overview.md`, "Signed changes".
+- Inputs can have a profile without id and name, and these are not all the same EQ.
+
 <!-- Append new sessions above this line -->

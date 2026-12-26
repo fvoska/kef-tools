@@ -14,7 +14,8 @@ const read = (obj) => reduce(initialState(), { type: E.SETTINGS_READ, text: type
 
 const defaults = {
   loaded: true, host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
-  mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" }, savedText: ""
+  mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
+  calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 }, sameEq: true, savedText: ""
 }
 
 test("initial settings are the defaults, not loaded", () => {
@@ -163,11 +164,13 @@ test("ui/settingsChanged saves once, 200 ms later, in today's file format", () =
   assert.equal(text, JSON.stringify({
     host: "kef.local", volumeStep: 4, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
     musicAssistant: { url: "", player: "" },
-    roon: { enabled: false, address: "", zone: "z9", mediaZone: "" }
+    roon: { enabled: false, address: "", zone: "z9", mediaZone: "" },
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
+    sameEq: true
   }, null, 2) + "\n")
   // Key order is today's, exactly.
   assert.deepEqual(Object.keys(JSON.parse(text)),
-    ["host", "volumeStep", "limitMin", "limitMax", "cliamp", "barCover", "musicAssistant", "roon"])
+    ["host", "volumeStep", "limitMin", "limitMax", "cliamp", "barCover", "musicAssistant", "roon", "calibration", "sameEq"])
 })
 
 test("a save result comes back as settings/saved", () => {
@@ -190,7 +193,9 @@ test("settings/missing: defaults, loaded, and one save of the defaults", () => {
   scheduler.flush()
   assert.deepEqual(savedTexts(ports).map((t) => JSON.parse(t)), [{
     host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
-    musicAssistant: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" }
+    musicAssistant: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
+    sameEq: true
   }])
 })
 
@@ -319,4 +324,11 @@ test("ui/limitEdited is saved as a UI change is", () => {
   scheduler.flush()
   assert.equal(savedTexts(ports).length, 1)
   assert.equal(JSON.parse(savedTexts(ports)[0]).limitMax, 60)
+})
+
+test("settings/read: calibration keeps a full path and a known target only", () => {
+  for (const [given, kept] of [[35, 35], [35.4, 35], [-3, -1], ["loud", -1], [undefined, -1]]) assert.equal(read({ calibration: { volume: given } }).calibration.volume, kept)
+  const c = read({ calibration: { mic: "umik", output: 3, file: "relative.txt", target: "loud" } }).calibration
+  assert.deepEqual(c, { mic: "umik", output: "", file: "", target: "harman", sub: true, volume: -1 })
+  assert.equal(read({ calibration: { file: "/home/me/x.txt", target: "bk" } }).calibration.file, "/home/me/x.txt")
 })

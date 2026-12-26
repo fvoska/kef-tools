@@ -1,0 +1,374 @@
+[
+ {
+  "id": 29,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "Dummy-Driver"
+   },
+   "params": {
+    "Props": []
+   }
+  }
+ },
+ {
+  "id": 30,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "suspended",
+   "props": {
+    "node.name": "Freewheel-Driver"
+   },
+   "params": {
+    "Props": []
+   }
+  }
+ },
+ {
+  "id": 31,
+  "type": "PipeWire:Interface:Metadata",
+  "props": {
+   "metadata.name": "settings"
+  },
+  "metadata": []
+ },
+ {
+  "id": 35,
+  "type": "PipeWire:Interface:Metadata",
+  "props": {
+   "metadata.name": "default"
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "default.audio.sink",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "easyeffects_sink"
+    }
+   },
+   {
+    "subject": 0,
+    "key": "default.audio.source",
+    "type": "Spa:String:JSON",
+    "value": {
+     "name": "easyeffects_source"
+    }
+   }
+  ]
+ },
+ {
+  "id": 39,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Audio/Sink",
+    "node.description": "KEF LSX II LT",
+    "node.name": "alsa_output.usb-KEF_LSX_II_LT"
+   },
+   "params": {
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0,
+       1.0
+      ],
+      "mute": false
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 44,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Audio/Source/Virtual",
+    "node.description": "Umik-1",
+    "node.name": "alsa_input.usb-miniDSP_Umik-1"
+   },
+   "params": {
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0
+      ],
+      "mute": false
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 47,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 39,
+   "input-node-id": 44,
+   "state": "active"
+  }
+ },
+ {
+  "id": 48,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "application.id": "com.github.wwmm.easyeffects",
+    "media.class": "Audio/Sink",
+    "node.description": "Easy Effects Sink",
+    "node.name": "easyeffects_sink",
+    "node.virtual": true
+   },
+   "params": {
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0,
+       1.0
+      ],
+      "mute": false
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 49,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "application.id": "com.github.wwmm.easyeffects",
+    "media.class": "Audio/Source/Virtual",
+    "node.description": "Easy Effects Source",
+    "node.name": "easyeffects_source",
+    "node.virtual": true
+   },
+   "params": {
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0,
+       1.0
+      ],
+      "mute": false
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 58,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "application.id": "com.github.wwmm.easyeffects",
+    "media.category": "Filter",
+    "node.description": "Output Level Meter",
+    "node.name": "ee_soe_output_level",
+    "node.nick": "output_level"
+   },
+   "params": {
+    "Props": []
+   }
+  }
+ },
+ {
+  "id": 63,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "application.id": "com.github.wwmm.easyeffects",
+    "media.category": "Filter",
+    "node.description": "Spectrum",
+    "node.name": "ee_soe_spectrum",
+    "node.nick": "spectrum"
+   },
+   "params": {
+    "Props": []
+   }
+  }
+ },
+ {
+  "id": 68,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "application.id": "com.github.wwmm.easyeffects",
+    "media.category": "Filter",
+    "node.description": "Output Level Meter",
+    "node.name": "ee_sie_output_level",
+    "node.nick": "output_level"
+   },
+   "params": {
+    "Props": []
+   }
+  }
+ },
+ {
+  "id": 73,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "application.id": "com.github.wwmm.easyeffects",
+    "media.category": "Filter",
+    "node.description": "Spectrum",
+    "node.name": "ee_sie_spectrum",
+    "node.nick": "spectrum"
+   },
+   "params": {
+    "Props": []
+   }
+  }
+ },
+ {
+  "id": 78,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 48,
+   "input-node-id": 63,
+   "state": "active"
+  }
+ },
+ {
+  "id": 79,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 48,
+   "input-node-id": 63,
+   "state": "active"
+  }
+ },
+ {
+  "id": 80,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 63,
+   "input-node-id": 58,
+   "state": "active"
+  }
+ },
+ {
+  "id": 81,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 63,
+   "input-node-id": 58,
+   "state": "active"
+  }
+ },
+ {
+  "id": 82,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 58,
+   "input-node-id": 39,
+   "state": "active"
+  }
+ },
+ {
+  "id": 83,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 58,
+   "input-node-id": 39,
+   "state": "active"
+  }
+ },
+ {
+  "id": 84,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 44,
+   "input-node-id": 73,
+   "state": "active"
+  }
+ },
+ {
+  "id": 85,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 73,
+   "input-node-id": 68,
+   "state": "active"
+  }
+ },
+ {
+  "id": 86,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 73,
+   "input-node-id": 68,
+   "state": "active"
+  }
+ },
+ {
+  "id": 87,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 68,
+   "input-node-id": 49,
+   "state": "active"
+  }
+ },
+ {
+  "id": 88,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 68,
+   "input-node-id": 49,
+   "state": "active"
+  }
+ },
+ {
+  "id": 90,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "application.name": "pw-play",
+    "media.category": "Playback",
+    "media.class": "Stream/Output/Audio",
+    "node.name": "pw-play"
+   },
+   "params": {
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0,
+       1.0
+      ],
+      "mute": false
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 93,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 90,
+   "input-node-id": 48,
+   "state": "active"
+  }
+ },
+ {
+  "id": 94,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 90,
+   "input-node-id": 48,
+   "state": "active"
+  }
+ }
+]

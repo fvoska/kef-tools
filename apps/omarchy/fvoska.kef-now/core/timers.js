@@ -11,10 +11,12 @@ function need() {
   return host
 }
 
+// QML's Timer never fires with interval 0 and repeat on (Qt 6.12), and RxJS
+// starts every timer as a repeating one, timer(0) too: so at least 1 ms.
 function start(repeat) {
   return function (fn, ms) {
     var args = Array.prototype.slice.call(arguments, 2)
-    return need().start(function () { return fn.apply(null, args) }, ms || 0, repeat)
+    return need().start(function () { return fn.apply(null, args) }, Math.max(repeat ? 1 : 0, ms || 0), repeat)
   }
 }
 
