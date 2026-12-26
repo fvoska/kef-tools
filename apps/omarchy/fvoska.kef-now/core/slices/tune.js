@@ -29,7 +29,9 @@ var MAX_RESULTS = 80
 function initial() {
   return {
     loaded: false,
-    devices: { status: "idle", sources: [], sinks: [], numpy: true, error: null },   // status: idle | looking | ok | failed
+    // status: idle | looking | ok | failed; effects: apps that are on and can
+    // change what plays (EasyEffects …). A sink's own filters are in its entry.
+    devices: { status: "idle", sources: [], sinks: [], effects: [], numpy: true, error: null },
     cal: { status: "none", info: null, error: null },                                // status: none | reading | ok | failed
     ownTarget: null,                                                                 // { name, db }
     targetError: null,
@@ -40,6 +42,8 @@ function initial() {
 function set(slice, patch) { return Object.assign({}, slice, patch) }
 function isObject(v) { return !!v && typeof v === "object" && !Array.isArray(v) }
 function objects(list, most) { return Array.isArray(list) ? list.filter(isObject).slice(0, most) : [] }
+
+function texts(list) { return Array.isArray(list) ? list.filter(function (x) { return typeof x === "string" }).slice(0, 10) : [] }
 
 function problem(answer) {
   return Object.assign({}, answer, { error: String(answer.error || "failed"), text: String(answer.text || "").slice(0, 400) })
@@ -104,8 +108,9 @@ function reduce(slice, event) {
     return set(slice, { devices: set(slice.devices, { status: "looking" }) })
   case E.TUNE_DEVICES:
     return set(slice, { devices: a.ok
-      ? { status: "ok", sources: objects(a.sources, 50), sinks: objects(a.sinks, 50), numpy: a.numpy !== false, error: null }
-      : { status: "failed", sources: [], sinks: [], numpy: true, error: problem(a) } })
+      ? { status: "ok", sources: objects(a.sources, 50), sinks: objects(a.sinks, 50), effects: texts(a.effects),
+        numpy: a.numpy !== false, error: null }
+      : { status: "failed", sources: [], sinks: [], effects: [], numpy: true, error: problem(a) } })
   case E.UI_TUNE_CAL_FILE:
     return set(slice, { cal: event.path === "" ? { status: "none", info: null, error: null } : set(slice.cal, { status: "reading", error: null }) })
   case E.TUNE_CAL_FILE:

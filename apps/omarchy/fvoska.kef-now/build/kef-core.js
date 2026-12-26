@@ -10972,8 +10972,9 @@ var E, curves, MAX_POSITIONS, MAX_RESULTS;
       function initial() {
         return {
           loaded: false,
-          devices: { status: "idle", sources: [], sinks: [], numpy: true, error: null },
-          // status: idle | looking | ok | failed
+          // status: idle | looking | ok | failed; effects: apps that are on and can
+          // change what plays (EasyEffects …). A sink's own filters are in its entry.
+          devices: { status: "idle", sources: [], sinks: [], effects: [], numpy: true, error: null },
           cal: { status: "none", info: null, error: null },
           // status: none | reading | ok | failed
           ownTarget: null,
@@ -10994,6 +10995,11 @@ var E, curves, MAX_POSITIONS, MAX_RESULTS;
       }
       function objects(list, most) {
         return Array.isArray(list) ? list.filter(isObject).slice(0, most) : [];
+      }
+      function texts(list) {
+        return Array.isArray(list) ? list.filter(function(x) {
+          return typeof x === "string";
+        }).slice(0, 10) : [];
       }
       function problem(answer) {
         return Object.assign({}, answer, { error: String(answer.error || "failed"), text: String(answer.text || "").slice(0, 400) });
@@ -11064,7 +11070,14 @@ var a;
           case E.UI_TUNE_DEVICES:
             return set(slice, { devices: set(slice.devices, { status: "looking" }) });
           case E.TUNE_DEVICES:
-            return set(slice, { devices: a.ok ? { status: "ok", sources: objects(a.sources, 50), sinks: objects(a.sinks, 50), numpy: a.numpy !== false, error: null } : { status: "failed", sources: [], sinks: [], numpy: true, error: problem(a) } });
+            return set(slice, { devices: a.ok ? {
+              status: "ok",
+              sources: objects(a.sources, 50),
+              sinks: objects(a.sinks, 50),
+              effects: texts(a.effects),
+              numpy: a.numpy !== false,
+              error: null
+            } : { status: "failed", sources: [], sinks: [], effects: [], numpy: true, error: problem(a) } });
           case E.UI_TUNE_CAL_FILE:
             return set(slice, { cal: event.path === "" ? { status: "none", info: null, error: null } : set(slice.cal, { status: "reading", error: null }) });
           case E.TUNE_CAL_FILE:
@@ -12053,6 +12066,7 @@ var r, s, line, offset;
         muted: false,
         pcMuted: true,
         playing: true,
+        rerouted: false,
         eq: true,
         silent: false,
         clipped: false,
@@ -12092,6 +12106,19 @@ var auto, out;
         })) out.push({ value: chosen, label: t("tune.gone", [chosen]) });
         return out;
       }
+      function filtersView(devices, chosen) {
+var out, sure, likely;
+
+        out = devices.sinks.filter(function(d) {
+          return chosen !== "" ? d.name === chosen : d.match;
+        })[0];
+        sure = out && Array.isArray(out.filters) ? out.filters.map(String) : [];
+        likely = devices.effects.filter(function(name) {
+          return sure.indexOf(name) < 0;
+        });
+        if (sure.length > 0) return t("tune.filterOn", [sure.join(", ")]);
+        return likely.length > 0 ? t("tune.filterRunning", [likely.join(", ")]) : null;
+      }
       function tuneView(state, values, ready) {
 var u, c, s, info, d, best, moved, hasSub;
 
@@ -12111,6 +12138,7 @@ var u, c, s, info, d, best, moved, hasSub;
           mic: { value: c.mic, options: deviceOptions(d.sources, c.mic) },
           output: { value: c.output, options: deviceOptions(d.sinks, c.output) },
           looking: d.status === "looking",
+          filters: filtersView(d, c.output),
           devicesError: d.error ? errorText(d.error) : d.status === "ok" && !d.numpy ? t("tune.error.noNumpy") : null,
           cal: {
             name: info ? String(info.name) : "",
@@ -12145,6 +12173,7 @@ var u, c, s, info, d, best, moved, hasSub;
         chartText,
         tuneView,
         errorText,
+        filtersView,
         targetText,
         ERRORS
       };
@@ -14986,7 +15015,7 @@ var sum, k;
   // core/effects/tune-files.js
   require_tune_files = __commonJS({
     "core/effects/tune-files.js"(exports, module) {
-var Rx, E, tuneSlice, eqSlice, chartText, ANSWER_MS, SAVE_TIMEOUT_MS;
+var Rx, E, tuneSlice, eqSlice, chartText, ANSWER_MS, LOOK_EVERY_MS, SAVE_TIMEOUT_MS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -14995,6 +15024,7 @@ var Rx, E, tuneSlice, eqSlice, chartText, ANSWER_MS, SAVE_TIMEOUT_MS;
       eqSlice = require_eq();
       chartText = require_view().chartText;
       ANSWER_MS = 2e4;
+      LOOK_EVERY_MS = 1e4;
       SAVE_TIMEOUT_MS = 5e3;
       function helper(ports, scheduler, args, timeoutMs) {
         return Rx.defer(function() {
@@ -15023,7 +15053,7 @@ var a;
         return helper(ports, scheduler, ["devices"]);
       }
       function tuneFilesEffect(event$, state$, ports, scheduler) {
-var opened$, devices$, cal$, target$, save$, copy$;
+var opened$, devices$, watch$, cal$, target$, save$, copy$;
 
         function on(type) {
           return event$.pipe(Rx.filter(function(e) {
@@ -15042,6 +15072,20 @@ var s, out;
         devices$ = on(E.UI_TUNE_DEVICES).pipe(
           Rx.switchMap(function() {
             return devices(ports, scheduler);
+          }),
+          Rx.map(function(a) {
+            return { type: E.TUNE_DEVICES, answer: a };
+          })
+        );
+        watch$ = state$.pipe(
+          Rx.map(function(s) {
+            return s.eq.open && s.tune.run === null;
+          }),
+          Rx.distinctUntilChanged(),
+          Rx.switchMap(function(open) {
+            return open ? Rx.interval(LOOK_EVERY_MS, scheduler).pipe(Rx.exhaustMap(function() {
+              return devices(ports, scheduler);
+            })) : Rx.EMPTY;
           }),
           Rx.map(function(a) {
             return { type: E.TUNE_DEVICES, answer: a };
@@ -15096,7 +15140,7 @@ var done;
             return r.code === 0 ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "warn", text: "wl-copy failed (exit " + r.code + ")" });
           })
         );
-        return Rx.merge(opened$, devices$, cal$, target$, save$, copy$);
+        return Rx.merge(opened$, devices$, watch$, cal$, target$, save$, copy$);
       }
       module.exports = { tuneFilesEffect, helper, devices };
     }
@@ -15226,7 +15270,7 @@ var Rx, Model, E, sel, controls, eqProfile, eqSlice, curves, fit, plan, session,
       RESTORE_WAITS_S = [1, 3, 10];
       KEEP_AWAKE = ["systemd-inhibit", "--what=idle:sleep", "--who=KEF Now", "--why=Measuring the room", "sleep", "3600"];
       FINAL = ["noNumpy", "noTools", "file", "rate", "helper"];
-      FINAL_AT_START = FINAL.concat(["noDevice", "pcMuted", "playing", "play", "record"]);
+      FINAL_AT_START = FINAL.concat(["noDevice", "pcMuted", "playing", "rerouted", "play", "record"]);
       SUB_BASE = 0;
       SUB_ENDS_HZ = 400;
       SUB_SILENT_DB = 30;
@@ -15469,7 +15513,7 @@ var heard2;
 var find2, input, eqNow;
 
             find2 = files.devices(ports, scheduler).pipe(Rx.mergeMap(function(answer) {
-var found;
+var found, between;
 
               found = Rx.of({ type: E.TUNE_DEVICES, answer });
               if (!answer.ok) return Rx.concat(found, fail(answer.error, answer.text));
@@ -15478,7 +15522,14 @@ var found;
               c.output = pick(answer.sinks || [], c.wanted.output);
               if (!c.mic) return Rx.concat(found, fail("noMic"));
               if (!c.output) return Rx.concat(found, fail("noOutput"));
-              return Rx.concat(found, log("info", "mic " + c.mic.label + " (" + c.mic.volumeDb + " dB), output " + c.output.label + " (" + c.output.volumeDb + " dB), calibration file " + (c.calFile || "none")));
+              between = (c.output.filters || []).concat(answer.effects || []).filter(function(x, i, all) {
+                return all.indexOf(x) === i;
+              });
+              return Rx.concat(
+                found,
+                between.length > 0 ? log("warn", between.join(", ") + " can change what plays through the speaker; the sweeps go around it") : Rx.EMPTY,
+                log("info", "mic " + c.mic.label + " (" + c.mic.volumeDb + " dB), output " + c.output.label + " (" + c.output.volumeDb + " dB), calibration file " + (c.calFile || "none"))
+              );
             }));
             input = now(function(s) {
 var kind, wanted;

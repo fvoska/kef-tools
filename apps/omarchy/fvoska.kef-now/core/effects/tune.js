@@ -47,7 +47,7 @@ var RESTORE_WAITS_S = [1, 3, 10]
 var KEEP_AWAKE = ["systemd-inhibit", "--what=idle:sleep", "--who=KEF Now", "--why=Measuring the room", "sleep", "3600"]
 // Trying again does not help these; nor, while the user is there, the rest.
 var FINAL = ["noNumpy", "noTools", "file", "rate", "helper"]
-var FINAL_AT_START = FINAL.concat(["noDevice", "pcMuted", "playing", "play", "record"])
+var FINAL_AT_START = FINAL.concat(["noDevice", "pcMuted", "playing", "rerouted", "play", "record"])
 // The sub's sweeps are at this sub level (dB).
 var SUB_BASE = 0
 // Above this the sub plays nothing: its level changes nothing there.
@@ -226,7 +226,9 @@ function tuneEffect(event$, state$, ports, scheduler) {
         c.output = pick(answer.sinks || [], c.wanted.output)
         if (!c.mic) return Rx.concat(found, fail("noMic"))
         if (!c.output) return Rx.concat(found, fail("noOutput"))
-        return Rx.concat(found, log("info", "mic " + c.mic.label + " (" + c.mic.volumeDb + " dB), output " + c.output.label
+        var between = (c.output.filters || []).concat(answer.effects || []).filter(function (x, i, all) { return all.indexOf(x) === i })
+        return Rx.concat(found, between.length > 0 ? log("warn", between.join(", ") + " can change what plays through the speaker; the sweeps go around it") : Rx.EMPTY,
+          log("info", "mic " + c.mic.label + " (" + c.mic.volumeDb + " dB), output " + c.output.label
           + " (" + c.output.volumeDb + " dB), calibration file " + (c.calFile || "none")))
       }))
       var input = now(function (s) {

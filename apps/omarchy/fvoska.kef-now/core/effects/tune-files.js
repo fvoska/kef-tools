@@ -8,6 +8,9 @@ var eqSlice = require("../slices/eq.js")
 var chartText = require("../tune/view.js").chartText
 
 var ANSWER_MS = 20000
+// While the window is open: a mic that is plugged in, or an effects app that
+// is started or quit, shows by itself.
+var LOOK_EVERY_MS = 10000
 var SAVE_TIMEOUT_MS = 5000
 
 // Runs the helper → one answer. A helper that dies or says nothing is an
@@ -43,6 +46,13 @@ function tuneFilesEffect(event$, state$, ports, scheduler) {
   var devices$ = on(E.UI_TUNE_DEVICES).pipe(
     Rx.switchMap(function () { return devices(ports, scheduler) }),
     Rx.map(function (a) { return { type: E.TUNE_DEVICES, answer: a } }))
+  var watch$ = state$.pipe(
+    Rx.map(function (s) { return s.eq.open && s.tune.run === null }),
+    Rx.distinctUntilChanged(),
+    Rx.switchMap(function (open) {
+      return open ? Rx.interval(LOOK_EVERY_MS, scheduler).pipe(Rx.exhaustMap(function () { return devices(ports, scheduler) })) : Rx.EMPTY
+    }),
+    Rx.map(function (a) { return { type: E.TUNE_DEVICES, answer: a } }))
   var cal$ = on(E.UI_TUNE_CAL_FILE).pipe(Rx.switchMap(function (pair) {
     var path = String(pair[0].path || "").trim()
     if (path === "") return Rx.of({ type: E.UI_SETTINGS_CHANGED, patch: { calibration: { file: "" } } })
@@ -76,7 +86,7 @@ function tuneFilesEffect(event$, state$, ports, scheduler) {
     Rx.mergeMap(function (r) {
       return r.code === 0 ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "warn", text: "wl-copy failed (exit " + r.code + ")" })
     }))
-  return Rx.merge(opened$, devices$, cal$, target$, save$, copy$)
+  return Rx.merge(opened$, devices$, watch$, cal$, target$, save$, copy$)
 }
 
 module.exports = { tuneFilesEffect: tuneFilesEffect, helper: helper, devices: devices }

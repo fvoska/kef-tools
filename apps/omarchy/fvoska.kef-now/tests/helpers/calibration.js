@@ -56,12 +56,14 @@ function setup(options) {
     saveTune: (text) => { saved.tune = text; return answer() }, saveProfiles: (text) => { saved.profiles = text; return answer() },
     saveSettings: answer, saveLog: answer
   })
-  const store = createStore(ports, { scheduler: scheduler, effects: defaultEffects.filter((f) => f !== logEffect) })
+  const listeners = []
+  const recorder = (event$) => event$.pipe(Rx.tap((e) => listeners.forEach((f) => f(e))), Rx.ignoreElements())
+  const store = createStore(ports, { scheduler: scheduler, effects: [recorder].concat(defaultEffects.filter((f) => f !== logEffect)) })
   const seen = []
   store.state$.subscribe(() => {})
   const send = (type, payload) => store.dispatch(Object.assign({ type: type }, payload))
   const state = () => store.getState()
-  const api = { speaker, store, ports, send, wait, state, sweeps, saved, seen, awake: () => awake, tune: () => state().tune, scheduler, hear }
+  const api = { onEvent: (f) => listeners.push(f), speaker, store, ports, send, wait, state, sweeps, saved, seen, awake: () => awake, tune: () => state().tune, scheduler, hear }
   if (o.assumptions) send(E.ASSUMPTIONS_READ, { text: JSON.stringify(o.assumptions) })
   send(E.SETTINGS_READ, { text: JSON.stringify(Object.assign({ host: "kef.local" }, o.settings)) })
   send(E.TUNE_LOADED, { text: o.saved || "" })

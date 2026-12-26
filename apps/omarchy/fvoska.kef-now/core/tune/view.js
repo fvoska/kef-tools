@@ -315,7 +315,7 @@ function liveView(state) {
 // The errors with a text of their own; true: it has the details in it.
 var ERRORS = {
   noNumpy: false, noTools: true, noMic: false, noOutput: false, noDevice: true, offline: false, input: true, muted: false,
-  pcMuted: true, playing: true, eq: true, silent: false, clipped: false, notHeard: false, noRight: false, quiet: false,
+  pcMuted: true, playing: true, rerouted: false, eq: true, silent: false, clipped: false, notHeard: false, noRight: false, quiet: false,
   subSilent: false, subUp: true, subDown: true, noisy: false, volume: false, pcVolume: false,
   rate: true, record: true, play: true, timeout: false, cancelled: false, file: true
 }
@@ -336,6 +336,17 @@ function deviceOptions(list, chosen) {
   return out
 }
 
+// What stands between music and the speaker: sweeps go around it, so what is
+// heard later is not what was measured. filters: seen on the way to the chosen
+// output (sure); effects: apps that are on and could be (likely).
+function filtersView(devices, chosen) {
+  var out = devices.sinks.filter(function (d) { return chosen !== "" ? d.name === chosen : d.match })[0]
+  var sure = out && Array.isArray(out.filters) ? out.filters.map(String) : []
+  var likely = devices.effects.filter(function (name) { return sure.indexOf(name) < 0 })
+  if (sure.length > 0) return t("tune.filterOn", [sure.join(", ")])
+  return likely.length > 0 ? t("tune.filterRunning", [likely.join(", ")]) : null
+}
+
 function tuneView(state, values, ready) {
   var u = state.tune
   var c = state.settings.calibration
@@ -353,6 +364,7 @@ function tuneView(state, values, ready) {
     mic: { value: c.mic, options: deviceOptions(d.sources, c.mic) },
     output: { value: c.output, options: deviceOptions(d.sinks, c.output) },
     looking: d.status === "looking",
+    filters: filtersView(d, c.output),
     devicesError: d.error ? errorText(d.error) : d.status === "ok" && !d.numpy ? t("tune.error.noNumpy") : null,
     cal: {
       name: info ? String(info.name) : "", reading: u.cal.status === "reading",
@@ -377,5 +389,5 @@ function tuneView(state, values, ready) {
 
 module.exports = {
   chart: chart, effects: effects, here: here, sweeps: sweeps, liveView: liveView, chartText: chartText, tuneView: tuneView,
-  errorText: errorText, targetText: targetText, ERRORS: ERRORS
+  errorText: errorText, filtersView: filtersView, targetText: targetText, ERRORS: ERRORS
 }

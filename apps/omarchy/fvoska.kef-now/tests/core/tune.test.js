@@ -489,3 +489,43 @@ test("the curve of a sweep grows while it plays, and what is done stays in the p
   assert.deepEqual(live, { on: false })
   sub.unsubscribe()
 })
+
+// ------------------------------------------------------------ effects apps
+
+const shownFilters = (t) => sel.views(t.state(), {}).eq.tune.filters
+
+test("EasyEffects on the way to the speaker: a warning, in the log too, and calibration still runs", () => {
+  const t = setup({ devices: { sinks: [{ name: "kef", label: "KEF", match: true, filters: ["EasyEffects"], playing: [] }], effects: ["EasyEffects"] } })
+  assert.deepEqual(shownFilters(t), { key: "tune.filterOn", args: ["EasyEffects"] })
+  const lines = []
+  t.onEvent((e) => { if (e.type === E.LOG_LINE) lines.push(e.level + " " + e.text) })
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(10 * MINUTE)
+  assert.equal(t.tune().failure, null)
+  assert.ok(lines.some((l) => /^warn .*EasyEffects can change what plays/.test(l)))
+})
+
+test("an effects app that is on but not seen on the way: a softer warning; none without one", () => {
+  const sinks = [{ name: "kef", label: "KEF", match: true, filters: [], playing: [] }, { name: "other", label: "Headphones", match: false, filters: ["My EQ"], playing: [] }]
+  assert.deepEqual(shownFilters(setup({ devices: { sinks, effects: ["JamesDSP"] } })), { key: "tune.filterRunning", args: ["JamesDSP"] })
+  assert.equal(shownFilters(setup({ devices: { sinks, effects: [] } })), null)
+  // For the chosen output, not the first.
+  assert.deepEqual(shownFilters(setup({ devices: { sinks, effects: [] }, settings: { calibration: { output: "other" } } })), { key: "tune.filterOn", args: ["My EQ"] })
+})
+
+test("the warning comes and goes by itself while the window is open", () => {
+  const devices = { sinks: [{ name: "kef", label: "KEF", match: true, filters: [], playing: [] }], effects: [] }
+  const t = setup({ devices })
+  assert.equal(shownFilters(t), null)
+  devices.effects = ["EasyEffects"]
+  t.wait(11000)
+  assert.equal(shownFilters(t).key, "tune.filterRunning")
+  devices.effects = []
+  t.wait(11000)
+  assert.equal(shownFilters(t), null)
+  // Not asked for with the window closed.
+  t.send(E.UI_EQ_CLOSE)
+  const asked = t.ports.callsTo("run").length
+  t.wait(60000)
+  assert.equal(t.ports.callsTo("run").length, asked)
+})

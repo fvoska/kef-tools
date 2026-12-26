@@ -155,6 +155,35 @@ FloatingWindow {
               color: root.isOpen && root.view.problem ? root.urgent : root.dim
             }
 
+            // EasyEffects or a filter between the music and the speaker: on every
+            // tab, as it matters for whatever is set here.
+            Rectangle {
+              visible: !!root.tune && root.tune.filters !== null
+              width: parent.width
+              height: filterText.implicitHeight + Style.space(20)
+              radius: Style.space(4)
+              color: "transparent"
+              border.width: 1
+              border.color: root.urgent
+              PlainLabel {
+                id: filterIcon
+                x: Style.space(10)
+                y: Style.space(8)
+                text: "\u{F0026}"  // md-alert
+                color: root.urgent
+              }
+              Caption {
+                id: filterText
+                anchors.left: filterIcon.right
+                anchors.leftMargin: Style.space(8)
+                anchors.right: parent.right
+                anchors.rightMargin: Style.space(10)
+                y: Style.space(10)
+                color: root.foreground
+                text: root.tune ? root.tr(root.tune.filters) : ""
+              }
+            }
+
             // ---------------- calibrate: a run
 
             Column {
