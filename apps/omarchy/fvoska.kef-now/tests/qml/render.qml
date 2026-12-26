@@ -1,4 +1,4 @@
-// Draws EqWindow.qml with the real core, scene by scene, and quits.
+// Draws EqWindow.qml (and SettingsWindow.qml, for scenes with settings) with the real core, scene by scene, and quits.
 // render.sh writes config.js: the folder for the pictures and the theme.
 import QtQuick
 import qs.Commons
@@ -17,10 +17,12 @@ Item {
     readonly property var ev: K.KefCore.E
     property var eqView: ({ open: false })
     property var liveView: ({ on: false })
+    property var settingsView: null
     property var store: null
     function dispatch(e) { if (store) store.dispatch(e) }
   }
   EqWindow { id: win; kef: kef }
+  SettingsWindow { id: settingsWin; kef: kef }
 
   function chartIn(item) {
     if (item.scaleY !== undefined && item.visible) return item
@@ -37,6 +39,8 @@ Item {
     var views = K.KefCore.selectors.views(kef.store.getState(), {})
     kef.liveView = views.live
     kef.eqView = views.eq
+    kef.settingsView = views.settings
+    settingsWin.openSections = scene.settings || {}
     console.log("SCENE " + scene.name + " view in " + (Date.now() - t) + " ms")
     win.tab = scene.tab
     win.mode = scene.mode || "room"
@@ -55,7 +59,7 @@ Item {
   Timer {
     id: shoot
     interval: 100
-    onTriggered: win.contentItem.grabToImage(function (r) {
+    onTriggered: (S.scenes[root.at].settings ? settingsWin : win).contentItem.grabToImage(function (r) {
       if (!r.saveToFile(Config.out + "/" + S.scenes[root.at].name + "-" + Config.theme + ".png")) console.warn("NOT SAVED")
       root.next()
     })

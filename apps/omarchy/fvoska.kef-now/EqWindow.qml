@@ -294,6 +294,8 @@ FloatingWindow {
               PlainLabel { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: root.tune ? root.tr(root.tune.result) : "" }
               PlainLabel { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: root.tune ? root.tr(root.tune.resultSub) : "" }
               Caption { visible: text !== ""; width: parent.width; text: root.tune ? root.tr(root.tune.warning) : ""; color: root.urgent }
+              Caption { visible: text !== ""; width: parent.width; text: root.tune ? root.tr(root.tune.fans.problem) : ""; color: root.urgent }
+              Caption { visible: text !== ""; width: parent.width; text: root.tune ? root.tr(root.tune.fans.note) : "" }
               PlainButton {
                 visible: !!root.tune && root.tune.canPutBack
                 text: strings.t("tune.putBack")

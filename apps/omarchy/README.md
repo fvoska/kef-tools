@@ -103,6 +103,25 @@ terminal (`kef-now-measure --help`). Everything about the speaker and the mic th
 [`assumptions.json`](fvoska.kef-now/assumptions.json); `~/.config/kef-now/assumptions.json` overrides it
 without a restart. How it works: [`docs/room-tuning.md`](../../docs/room-tuning.md).
 
+### Quiet PC fans
+
+KEF Now can stop or slow down the PC's fans while it measures. It works with motherboards whose fan
+chip the `nct6775` driver knows, and needs a small helper that runs as root:
+
+```bash
+make omarchy-fans-install     # asks for your password; make omarchy-fans-uninstall removes it
+```
+
+Then choose per fan in Settings, under PC fans: Do not change, Minimum (a power in percent) or Off. Everything is off until you do.
+A water cooler's pump can be on one of the connectors: leave it at Do not change.
+
+The fans come back when the calibration ends, stops or fails, when the shell dies, at a CPU temperature of 80 °C, and after
+30 minutes. The helper then compares their speeds with those from before.
+
+> **Automatic fan control may not always come back correctly after a calibration. To be sure, shut down the computer and turn it on again.**
+
+On the one PC this was measured on, quiet fans made little difference at the mic: about 3 dB around 125 to 250 Hz.
+
 ## Command line
 
 Everything the EQ window does, `kef-now` does too, with the window closed as well. Both go through the same rules in the
@@ -395,6 +414,7 @@ apps/omarchy/
     ├── bin/kef-now-cli   the command line: asks the plugin (core/cli.js), waits, prints
     ├── bin/kef-now-send  signs a change and sends it over HTTPS, for firmware that refuses plain ones (Python only)
     ├── bin/kef-now-measure  sound devices, mic files, one sweep (play, record, analyse), and `check` (Python + NumPy)
+    ├── bin/kef-now-fans  the PC's fans during a calibration; scripts/fans.sh installs a copy that runs as root (Python only)
     ├── bin/kef-now-roon  Roon helper
     ├── bin/roon-mpris    a Roon zone as an MPRIS player; loads kef-now-roon
     ├── systemd/roon-mpris.service  runs it; linked with systemctl enable

@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_tune, require_profiles, require_ui, require_reducer, require_typical, require_fit, require_plan, require_session, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_profiles2, require_eq_inputs, require_sub, require_tune_files, require_tune2, require_store, require_cli, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_tune, require_fans, require_profiles, require_ui, require_reducer, require_fans_view, require_typical, require_fit, require_plan, require_session, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_profiles2, require_eq_inputs, require_sub, require_fans2, require_tune_files, require_tune2, require_store, require_cli, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -9181,6 +9181,17 @@ var E;
         // { session } — a new or longer measurement
         TUNE_ENDED: "tune/ended",
         // { failure, restored } — failure: null | { error, text, … }; restored: the user's EQ is back, or need not be
+        // The PC's fans during a calibration (effects/fans.js, bin/kef-now-fans).
+        FANS_LISTED: "fans/listed",
+        // { answer } — { helper, fans: [{ id, connector, rpm }] }
+        FANS_HELD: "fans/held",
+        // { ids } — slowed down
+        FANS_PROBLEM: "fans/problem",
+        // { error } — they are not; the calibration goes on
+        FANS_RELEASED: "fans/released",
+        // { early } — on their way back; early: why before the end
+        FANS_RESTORED: "fans/restored",
+        // { ok, slow, full } — slow, full: the ids that did not come back
         // Profiles (effects/profiles.js).
         PROFILES_READ: "profiles/read",
         // { text } — eq-profiles.json ("" if none)
@@ -9265,6 +9276,9 @@ var Model, E, validate, rules;
           // What is set here goes to all of the speaker's inputs, which each have an
           // EQ of their own.
           sameEq: true,
+          // The PC's fans during a calibration: chosen: { "nct6797:3": { name, mode:
+          // keep | min | off, percent (of min) } }. A fan that is not in it is kept.
+          fans: { quiet: false, chosen: {} },
           savedText: ""
         };
       }
@@ -9301,6 +9315,21 @@ var Model, E, validate, rules;
       function onIfTrue(v) {
         return v === true;
       }
+      function chosenFans(v) {
+var out;
+
+        if (!isObject(v)) return void 0;
+        out = {};
+        Object.keys(v).slice(0, 20).forEach(function(id) {
+var f, p;
+
+          f = v[id];
+          if (!/^nct6[0-9a-z]{1,10}:[1-9]$/.test(id) || !isObject(f) || ["keep", "min", "off"].indexOf(f.mode) < 0) return;
+          p = typeof f.percent === "number" && f.percent >= 1 && f.percent <= 100 ? Math.round(f.percent) : 30;
+          out[id] = { name: typeof f.name === "string" ? f.name.slice(0, 60) : "", mode: f.mode, percent: p };
+        });
+        return out;
+      }
       function roonAddress(v) {
         return orUndefined(validate.roonAddress(v));
       }
@@ -9314,7 +9343,8 @@ var Model, E, validate, rules;
         mass: { url: massUrl, player: id200 },
         roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 },
         calibration: { mic: name300, output: name300, file: path, target, sub: onUnlessFalse, volume: limit },
-        sameEq: onUnlessFalse
+        sameEq: onUnlessFalse,
+        fans: { quiet: onIfTrue, chosen: chosenFans }
       };
       function isObject(v) {
         return !!v && typeof v === "object" && !Array.isArray(v);
@@ -9357,7 +9387,8 @@ var s, fields, out;
           mass: s.musicAssistant,
           roon: s.roon,
           calibration: s.calibration,
-          sameEq: s.sameEq
+          sameEq: s.sameEq,
+          fans: s.fans
         };
         out = merge3(initial(), fields, rules);
         out.loaded = true;
@@ -9383,7 +9414,8 @@ var file;
             sub: st.calibration.sub,
             volume: st.calibration.volume
           },
-          sameEq: st.sameEq
+          sameEq: st.sameEq,
+          fans: { quiet: st.fans.quiet, chosen: st.fans.chosen }
         };
         return JSON.stringify(file, null, 2) + "\n";
       }
@@ -11332,6 +11364,52 @@ var a;
     }
   });
 
+  // core/slices/fans.js
+  require_fans = __commonJS({
+    "core/slices/fans.js"(exports, module) {
+var E;
+
+      init_timers_inject();
+      E = require_events().E;
+      function initial() {
+        return { helper: "", list: [], held: [], last: null };
+      }
+      function set(slice, patch) {
+        return Object.assign({}, slice, patch);
+      }
+      function ids(v) {
+        return Array.isArray(v) ? v.filter(function(x) {
+          return typeof x === "string";
+        }).slice(0, 20) : [];
+      }
+      function reduce2(slice, event) {
+var a, list;
+
+        switch (event.type) {
+          case E.FANS_LISTED: {
+            a = event.answer || {};
+            list = (Array.isArray(a.fans) ? a.fans : []).filter(function(f) {
+              return f && typeof f.id === "string" && typeof f.rpm === "number";
+            });
+            return set(slice, { helper: String(a.helper || ""), list: list.slice(0, 20) });
+          }
+          case E.TUNE_STARTED:
+            return slice.last === null ? slice : set(slice, { last: null });
+          case E.FANS_HELD:
+            return set(slice, { held: ids(event.ids), last: { held: ids(event.ids), problem: "", early: "", back: null } });
+          case E.FANS_PROBLEM:
+            return set(slice, { last: { held: [], problem: String(event.error), early: "", back: null } });
+          case E.FANS_RELEASED:
+            return set(slice, { held: [], last: slice.last ? set(slice.last, { early: event.early || "" }) : null });
+          case E.FANS_RESTORED:
+            return slice.last ? set(slice, { last: set(slice.last, { back: { ok: event.ok === true, slow: ids(event.slow), full: ids(event.full) } }) }) : slice;
+        }
+        return slice;
+      }
+      module.exports = { key: "fans", initial, reduce: reduce2 };
+    }
+  });
+
   // core/slices/profiles.js
   require_profiles = __commonJS({
     "core/slices/profiles.js"(exports, module) {
@@ -11482,6 +11560,7 @@ var slices;
         require_assumptions3(),
         require_eq(),
         require_tune(),
+        require_fans(),
         require_profiles(),
         require_ui()
       ];
@@ -11510,6 +11589,90 @@ var value;
         return next || state;
       }
       module.exports = { initialState, reduce: reduce2, slices };
+    }
+  });
+
+  // core/tune/fans-view.js
+  require_fans_view = __commonJS({
+    "core/tune/fans-view.js"(exports, module) {
+var PROBLEMS;
+
+      init_timers_inject();
+      function t(key, args) {
+        return { key, args: args || [] };
+      }
+      PROBLEMS = ["missing", "refused", "none", "noTemperature", "hot", "time"];
+      function connector(id) {
+        return id.split(":")[1] || id;
+      }
+      function names(state, ids) {
+        return ids.map(function(id) {
+var c;
+
+          c = state.settings.fans.chosen[id];
+          return c && c.name !== "" ? c.name : "#" + connector(id);
+        }).join(", ");
+      }
+      function notBack(state, back) {
+var late;
+
+        if (!back || back.ok) return null;
+        late = back.slow.concat(back.full);
+        return late.length > 0 ? t("fans.notBack", [names(state, late)]) : t("fans.unknown");
+      }
+      function notice(state, back) {
+        return { title: notBack(state, back) || t("fans.backTitle"), body: t("fans.notice") };
+      }
+      function problemText(error) {
+        return PROBLEMS.indexOf(error) >= 0 ? t("fans.problem." + error) : t("fans.problem.other", [error]);
+      }
+      function lastView(state) {
+var last3, why;
+
+        last3 = state.fans.last;
+        if (!last3) return { note: null, problem: null };
+        why = last3.problem || last3.early;
+        return {
+          note: last3.held.length > 0 ? t("fans.notice") : null,
+          problem: notBack(state, last3.back) || (why !== "" ? problemText(why) : null)
+        };
+      }
+      function settingsView(state) {
+var f, chosen, rows;
+
+        f = state.fans;
+        chosen = state.settings.fans.chosen;
+        rows = f.list.map(function(x) {
+          return { id: x.id, rpm: x.rpm };
+        });
+        Object.keys(chosen).forEach(function(id) {
+          if (!rows.some(function(r) {
+            return r.id === id;
+          })) rows.push({ id, rpm: null });
+        });
+        rows.sort(function(a, b) {
+          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+        });
+        return {
+          shown: f.helper !== "" && (rows.length > 0 || f.helper === "missing"),
+          quiet: state.settings.fans.quiet,
+          helperText: f.helper === "missing" ? t("fans.install") : f.helper === "old" ? t("fans.reinstall") : null,
+          rows: rows.map(function(r) {
+var c;
+
+            c = chosen[r.id] || { name: "", mode: "keep", percent: 30 };
+            return {
+              id: r.id,
+              label: t("fans.connector", [connector(r.id)]),
+              speed: r.rpm === null ? t("fans.still") : t("fans.rpm", [r.rpm]),
+              name: c.name,
+              mode: c.mode,
+              percent: c.percent
+            };
+          })
+        };
+      }
+      module.exports = { notice, lastView, settingsView, PROBLEMS };
     }
   });
 
@@ -12052,7 +12215,7 @@ var s, i, t;
   // core/tune/view.js
   require_view = __commonJS({
     "core/tune/view.js"(exports, module) {
-var curves, Model, fit, plan, session, typical, controls, PRESETS, SMOOTH, SWEEP_OVERHEAD_S, EXAMPLES, kept, ERRORS;
+var curves, Model, fit, plan, session, fansView, typical, controls, PRESETS, SMOOTH, SWEEP_OVERHEAD_S, EXAMPLES, kept, ERRORS;
 
       init_timers_inject();
       curves = require_curves();
@@ -12060,6 +12223,7 @@ var curves, Model, fit, plan, session, typical, controls, PRESETS, SMOOTH, SWEEP
       fit = require_fit();
       plan = require_plan();
       session = require_session();
+      fansView = require_fans_view();
       typical = require_typical().typical;
       controls = require_controls();
       PRESETS = ["harman", "bk", "flat"];
@@ -12549,6 +12713,7 @@ var u, c, s, info, d, best, moved, hasSub;
             s.sub.inverted ? "tune.resultSubInverted" : "tune.resultSub",
             [s.sub.high > 0 ? s.sub.high + " Hz" : t("tune.everything"), s.sub.low, controls.number(best.levels.sub === void 0 ? s.sub.gain : best.levels.sub, 0)]
           ) : null,
+          fans: fansView.lastView(state),
           warning: moved ? t("tune.moved", [db1(s.moved)]) : null,
           canPutBack: ready && !u.run && !!s && !(fit.sameLevels(fit.levelsOf(values), fit.levelsOf(s.original)) && session.sameFixed(session.fixedOf(s.original), values))
         };
@@ -12732,10 +12897,11 @@ var ready, values, running, c;
   // core/selectors.js
   require_selectors = __commonJS({
     "core/selectors.js"(exports, module) {
-var Model, eqViews;
+var Model, fansView, eqViews;
 
       init_timers_inject();
       Model = require_Model();
+      fansView = require_fans_view();
       eqViews = require_view2();
       function connected(state) {
         return state.speaker.connection === "connected";
@@ -13283,6 +13449,7 @@ var name;
             )
           },
           logPath: String(e.logPath || ""),
+          fans: fansView.settingsView(state),
           roonHelper: String(e.roonHelper || "")
         };
       }
@@ -15846,6 +16013,153 @@ var sum, k;
     }
   });
 
+  // core/effects/fans.js
+  require_fans2 = __commonJS({
+    "core/effects/fans.js"(exports, module) {
+var Rx, E, view, HOLD_WAIT_MS, RESULT_WAIT_MS, LIST_WAIT_MS, LIST_EVERY_MS;
+
+      init_timers_inject();
+      Rx = (init_esm5(), __toCommonJS(esm5_exports));
+      E = require_events().E;
+      view = require_fans_view();
+      HOLD_WAIT_MS = 1e5;
+      RESULT_WAIT_MS = 1e5;
+      LIST_WAIT_MS = 5e3;
+      LIST_EVERY_MS = 3e3;
+      function log(level, text) {
+        return { type: E.LOG_LINE, level, text: "fans: " + text };
+      }
+      function parse(text) {
+var v;
+
+        try {
+          v = JSON.parse(text);
+          return v && typeof v === "object" ? v : null;
+        } catch (e) {
+          return null;
+        }
+      }
+      function wanted(fans) {
+        if (!fans.quiet) return [];
+        return Object.keys(fans.chosen).filter(function(id) {
+          return fans.chosen[id].mode !== "keep";
+        }).map(function(id) {
+          return id + "=" + (fans.chosen[id].mode === "off" ? 0 : fans.chosen[id].percent);
+        });
+      }
+      function hold(c, ports, scheduler, args) {
+        if (args.length === 0 || !ports.paths.fansHelper) return Rx.EMPTY;
+        return new Rx.Observable(function(out) {
+var fans, open, timer2;
+
+          fans = c.fans = { held: false, early: "", sub: null };
+          open = true;
+          timer2 = null;
+          function done() {
+            if (open) {
+              open = false;
+              if (timer2) timer2.unsubscribe();
+              out.complete();
+            }
+          }
+          function problem(error) {
+            if (!open) return;
+            if (!fans.held) out.next({ type: E.FANS_PROBLEM, error });
+            out.next(log("warn", "not quiet: " + error));
+            done();
+          }
+          out.next(log("info", "asking for " + args.join(", ")));
+          fans.sub = ports.lines(["python3", "-I", ports.paths.fansHelper, "quiet"].concat(args)).subscribe(function(x) {
+var v;
+
+            v = x.line === void 0 ? null : parse(x.line);
+            if (x.line === void 0) problem("helper");
+            else if (!v) return;
+            else if (Array.isArray(v.held)) {
+              fans.held = true;
+              if (open) out.next({ type: E.FANS_HELD, ids: v.held });
+            } else if (v.ready) done();
+            else if (v.early) {
+              fans.early = String(v.early);
+              problem(fans.early);
+            } else if (v.error) problem(String(v.error));
+          });
+          timer2 = Rx.timer(HOLD_WAIT_MS, scheduler).subscribe(function() {
+            problem("timeout");
+          });
+          return function() {
+            open = false;
+            timer2.unsubscribe();
+          };
+        });
+      }
+      function release(c) {
+        return Rx.defer(function() {
+var fans;
+
+          fans = c.fans;
+          if (!fans) return Rx.EMPTY;
+          c.fans = null;
+          fans.sub.unsubscribe();
+          return fans.held ? Rx.of({ type: E.FANS_RELEASED, early: fans.early }) : Rx.EMPTY;
+        });
+      }
+      function fansEffect(event$, state$, ports, scheduler) {
+var helper, back$, list$;
+
+        helper = ports.paths.fansHelper;
+        if (!helper) return Rx.EMPTY;
+        function ask(what, ms) {
+          return ports.run(["python3", "-I", helper, what], {}).pipe(
+            Rx.timeout({ first: ms, scheduler, with: function() {
+              return Rx.of({ code: -2, stdout: "" });
+            } }),
+            Rx.map(function(r) {
+              return parse(r.stdout);
+            })
+          );
+        }
+        back$ = event$.pipe(
+          Rx.filter(function(e) {
+            return e.type === E.FANS_RELEASED;
+          }),
+          Rx.mergeMap(function() {
+            return ask("result", RESULT_WAIT_MS);
+          }),
+          Rx.withLatestFrom(state$),
+          Rx.mergeMap(function(pair) {
+var r, e;
+
+            r = pair[0] || { ok: false };
+            e = { type: E.FANS_RESTORED, ok: r.ok === true, slow: r.slow || [], full: r.full || [] };
+            ports.notify(view.notice(pair[1], e));
+            return Rx.of(e, log(e.ok ? "info" : "error", e.ok ? "automatic again, at their speed" : "not all back: " + JSON.stringify(r)));
+          })
+        );
+        list$ = state$.pipe(
+          Rx.map(function(s) {
+            return s.ui.settingsOpen;
+          }),
+          Rx.distinctUntilChanged(),
+          Rx.switchMap(function(open) {
+            return open ? Rx.timer(0, LIST_EVERY_MS, scheduler) : Rx.EMPTY;
+          }),
+          Rx.exhaustMap(function() {
+            return ask("list", LIST_WAIT_MS);
+          }),
+          Rx.filter(function(answer) {
+            return answer !== null;
+          }),
+          Rx.map(function(answer) {
+            return { type: E.FANS_LISTED, answer };
+          })
+        );
+        return Rx.merge(back$, list$);
+      }
+      module.exports = { fansEffect, hold, release, wanted };
+    }
+  });
+
   // core/effects/tune-files.js
   require_tune_files = __commonJS({
     "core/effects/tune-files.js"(exports, module) {
@@ -15983,7 +16297,7 @@ var done;
   // core/effects/tune.js
   require_tune2 = __commonJS({
     "core/effects/tune.js"(exports, module) {
-var Rx, Model, E, sel, controls, eqProfile, eqSlice, curves, fit, plan, session, subwoofer, errorText, eq, files, http, write, makeProfile, INPUT_WAIT_MS, SWEEP_GRACE_MS, MAX_LEVEL_SWEEPS, RESTORE_AFTER_MS, RESTORE_WAITS_S, VOLUME_CONFIRM_MS, VOLUME_READS, KEEP_AWAKE, FINAL, FINAL_AT_START, SUB_BASE, SUB_ENDS_HZ, SUB_SILENT_DB;
+var Rx, Model, E, sel, controls, eqProfile, eqSlice, curves, fit, plan, session, subwoofer, errorText, eq, fans, files, http, write, makeProfile, INPUT_WAIT_MS, SWEEP_GRACE_MS, MAX_LEVEL_SWEEPS, RESTORE_AFTER_MS, RESTORE_WAITS_S, VOLUME_CONFIRM_MS, VOLUME_READS, KEEP_AWAKE, FINAL, FINAL_AT_START, SUB_BASE, SUB_ENDS_HZ, SUB_SILENT_DB;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -16000,6 +16314,7 @@ var Rx, Model, E, sel, controls, eqProfile, eqSlice, curves, fit, plan, session,
       subwoofer = require_sub();
       errorText = require_view().errorText;
       eq = require_eq2();
+      fans = require_fans2();
       files = require_tune_files();
       http = require_speaker_http();
       write = require_writes().write;
@@ -16409,6 +16724,14 @@ var states;
               return sum + plan.channels(x.kind).length;
             }, 0);
             return progress({ parts: c.parts, step: 0, total: c.total });
+          }
+          function quietFans(c) {
+            return now(function(s) {
+var args;
+
+              args = fans.wanted(s.settings.fans);
+              return args.length === 0 ? Rx.EMPTY : Rx.concat(progress({ phase: "fans" }), fans.hold(c, ports, scheduler, args));
+            });
           }
           function startVolume(c, s) {
 var limits, old, joins;
@@ -16833,9 +17156,10 @@ var c, parts, all;
               part: -1,
               parts: [],
               restore: null,
-              hasSub: false
+              hasSub: false,
+              fans: null
             };
-            parts = (kind === "calibrate" ? [ready, level, subCheck, countdown, subs, sweeps, verify, finish] : [ready, level, measureNow]).map(function(fn) {
+            parts = (kind === "calibrate" ? [ready, quietFans, level, subCheck, countdown, subs, sweeps, verify, finish] : [ready, quietFans, level, measureNow]).map(function(fn) {
               return then(function() {
                 return fn(c);
               });
@@ -16849,6 +17173,7 @@ var restored;
 
                 restored = true;
                 return Rx.concat(
+                  fans.release(c),
                   c.restore && c.restore.volume ? volumeBack(c.restore.volume, function(ok) {
                     restored = ok;
                   }) : Rx.EMPTY,
@@ -16882,6 +17207,7 @@ var eqBack, turned, volumeOk;
             turned = c.restore && c.restore.volume;
             volumeOk = !turned;
             return Rx.concat(
+              fans.release(c),
               log(failure.error === "cancelled" ? "info" : "error", "stopped: " + failure.error + (failure.text ? " (" + failure.text + ")" : "")),
               c.touched || turned ? progress({ phase: "restore" }) : Rx.EMPTY,
               turned ? Rx.concat(wait(RESTORE_AFTER_MS), volumeBack(turned, function(ok) {
@@ -16967,7 +17293,9 @@ var testing;
               });
             })
           );
-          return Rx.merge(commands$, recover$);
+          return Rx.merge(commands$, recover$).pipe(Rx.finalize(function() {
+            if (run && run.fans) run.fans.sub.unsubscribe();
+          }));
         });
       }
       module.exports = { tuneEffect };
@@ -17000,6 +17328,7 @@ var Rx, reducer, selectors, MAX_START_FAILURES, defaultEffects;
         require_eq_inputs().eqInputsEffect,
         require_tune2().tuneEffect,
         require_tune_files().tuneFilesEffect,
+        require_fans2().fansEffect,
         require_profiles2().profilesEffect
       ];
       function keepSameViews(views$) {
@@ -17376,7 +17705,7 @@ var values, c, u, lines;
         c = view.chart(state, values);
         u = view.tuneView(state, values, true);
         lines = [[t("chart.error"), " (", c.target.label, "): ", t("chart.before"), " " + c.before + " dB"].concat(c.now ? [", ", c.now.label, " " + c.now.rms + " dB"] : [])];
-        [u.result, u.resultSub, u.warning, u.filters, c.rough ? t("chart.roughHint") : null, c.fixedChanged ? t("chart.fixedChanged") : null].forEach(function(x) {
+        [u.result, u.resultSub, u.warning, u.fans.problem, u.fans.note, u.filters, c.rough ? t("chart.roughHint") : null, c.fixedChanged ? t("chart.fixedChanged") : null].forEach(function(x) {
           if (x) lines.push(x);
         });
         if (c.dips.length > 0) lines.push(t("chart.dips", [c.dips.map(function(d) {

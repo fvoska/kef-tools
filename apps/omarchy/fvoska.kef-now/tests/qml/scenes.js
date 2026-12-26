@@ -36,7 +36,15 @@ const inputs = ["wifi", "bluetooth", "tv", "usb"].map((input) => {
   return { input, raw, values: { trebleAmount: raw.trebleAmount, deskMode: raw.deskMode } }
 })
 const onUsb = { type: E.SPEAKER_READ, generation: 1, path: "settings:/kef/play/physicalSource", value: { type: "kefPhysicalSource", kefPhysicalSource: "usb" }, at: 0 }
+const fans = [
+  { type: E.UI_SETTINGS_CHANGED, patch: { fans: { quiet: true, chosen: { "nct6797:2": { name: "Water cooler", mode: "min", percent: 30 }, "nct6797:3": { name: "Case front", mode: "off", percent: 30 } } } } },
+  { type: E.FANS_LISTED, answer: { ok: true, helper: "ok", fans: [{ id: "nct6797:2", connector: 2, rpm: 1264 }, { id: "nct6797:3", connector: 3, rpm: 892 }, { id: "nct6797:4", connector: 4, rpm: 881 }] } }
+]
 const scenes = [
+  { name: "fans", tab: "calibrate", settings: { fans: true }, events: start.concat(fans, [{ type: E.UI_SETTINGS_OPEN }]) },
+  { name: "fans-missing", tab: "calibrate", settings: { fans: true }, events: start.concat([{ type: E.FANS_LISTED, answer: { ok: true, helper: "missing", fans: [] } }, { type: E.UI_SETTINGS_OPEN }]) },
+  { name: "fans-result", tab: "calibrate", events: start.concat(measured, best, fans, [{ type: E.FANS_HELD, ids: ["nct6797:2", "nct6797:3"] }, { type: E.FANS_RELEASED, early: "" },
+    { type: E.FANS_RESTORED, ok: false, slow: ["nct6797:3"], full: [] }]) },
   { name: "profiles", tab: "profiles", events: start.concat(onUsb, measured, best, [{ type: E.EQ_INPUTS, list: inputs }, { type: E.PROFILE_SEEN, at: 1, raw: Object.assign({}, inputs[0].raw, { profileId: "n1", profileName: "Night", trebleAmount: -1 }) }, { type: E.PROFILE_ADDED, profile: { id: "p8", name: "Late evening, with a name that is longer than the card is wide", at: 1, values: { trebleAmount: 1 } } }]) },
   { name: "inputs", tab: "controls", events: start.concat(onUsb, measured, best, [{ type: E.EQ_INPUTS, list: inputs }]) },
   { name: "first", tab: "calibrate", events: start.concat(eq({})) },
