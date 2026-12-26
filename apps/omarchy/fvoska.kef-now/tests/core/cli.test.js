@@ -192,6 +192,14 @@ test("mic, output, target, calibrate-sub", () => {
   assert.equal(t.type("target /m/no.txt").ok, false)
   assert.equal(t.type("calibrate-sub off").ok, true)
   assert.equal(t.type("calibrate-sub").data, false)
+  assert.match(t.type("calibrate-volume").text, /^automatic\nStarts at the volume you have.* to 60 at most/)
+  assert.equal(t.type("calibrate-volume 35").text, "35")
+  assert.equal(t.state().settings.calibration.volume, 35)
+  assert.match(t.type("calibrate-volume").text, /^35\nThe speaker plays the sweeps at this volume/)
+  assert.equal(t.type("calibrate-volume 300").text, "calibrate-volume goes from 0 to 100 or: auto")
+  assert.equal(t.type("calibrate-volume loud").ok, false)
+  assert.equal(t.type("calibrate-volume auto").ok, true)
+  assert.equal(t.state().settings.calibration.volume, -1)
 })
 
 test("volume, input and config follow the same rules as the windows", () => {

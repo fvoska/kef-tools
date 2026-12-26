@@ -16,27 +16,27 @@ owner's PC). Branch `claude/busy-euler-3sp2hy`.
 It was built in a cloud container. On the owner's PC so far (2026-12-26, LSX II LT, firmware 2.2.91):
 
 - `kef-now check` passes: the EQ is read in the assumed format, the speaker lists its ranges, and the mic and the output are found by name.
-- `kef-now check --write` was refused (HTTP 401). Signed changes (`bin/kef-now-send`) were built for that, and **not tried on the speaker yet**.
+- `kef-now check --write` was refused (HTTP 401) at first. With signed changes (`bin/kef-now-send`) it passes: the speaker takes a change in
+  40 ms, and nothing else in the EQ moves.
 - The EQ window opens and scrolls. The wheel moved the sliders; fixed.
 
 **No sweep and no calibration has run on the real speaker, mic and subwoofer.**
 
 | | How it was tested |
 |---|---|
-| Calibration, sub, profiles, commands | The real core against a simulated speaker, room and sub (445 tests, `tests/core`) |
+| Calibration, sub, profiles, commands | The real core against a simulated speaker, room and sub (over 450 tests, `tests/core`) |
 | Sweeps, live curve, sound routes | Real `pw-play` / `pw-record` / PipeWire 1.0.5 with virtual devices (`tests/measure-loopback.sh`) |
 | EasyEffects | The real app, 7.1.6, in the container. Its sound graph is kept in `tests/fixtures/pipewire` |
 | Mic files | The owner's two real UMIK-1 files, `tests/fixtures/umik-1` |
 | `Service.qml`, the windows, `kef-now` | Real files in Qt 6.4's engine, with stand-ins for the shell's modules (`tests/qml`) |
 | KEF's sub presets | Every combination compared with pykefcontrol's own code: the same |
 
-Not tested at all: a signed change on the real speaker, Quickshell itself (its `Process`, `FileView`, IPC), the look with the shell's
+Not tested at all: Quickshell itself (its `Process`, `FileView`, IPC), the look with the shell's
 real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `systemd-inhibit`, the file dialog.
 
 ## Most likely to need a fix
 
-1. **Signed EQ writes.** Built after pykefcontrol 1.0.2, tried by its author on an LS50 Wireless II only. The signatures are the same as its
-   own, and a test server checks them, but KEF's firmware has the last word.
+1. **The first real sweeps.** Levels, delays and noise are simulated so far. `kef-now check --write --sound` tells.
 2. **What else 2.2.91 refuses.** Any change that gets a 401 is signed, whatever it is. If all of them are, each volume step starts a process
    (about 50 ms, and the secure connection): then a helper that stays on would be better.
 3. **The shell's components.** Their properties were taken from how `SettingsWindow.qml` uses them.
@@ -51,6 +51,7 @@ real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `system
 - Both speakers together for the bass and for single settings, each alone for the treble.
 - Each setting shows what it typically does and what it does in this room; every swept configuration can be seen.
 - Sweeps are drawn live.
+- The level check sets the speaker's volume by itself when the sweeps are too quiet; the user can set a volume in its place.
 - A warning when EasyEffects or something similar changes the sound.
 - The mic files are committed for the tests; in the app the user picks their own.
 - What is only assumed must be easy to change after testing.
@@ -61,6 +62,8 @@ real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `system
 
 - **The user's EQ is never lost.** Before a test setting goes out, the user's EQ is saved to disk (`tune.restore` in
   `calibration.json`). Stop, an error, a closed window, a lost speaker and a dead shell all lead back to it. Every one of these has a test.
+- **The user's volume always comes back**, the same way, unless someone turned it since. The automatic volume only goes up, in steps, after
+  the loudest sweep was too quiet, and never over the highest volume set in Settings (or `autoVolume.highest`).
 - **The best *measured* EQ wins**, never the best predicted one, and the user's own EQ takes part.
 - **A write changes only its own fields.** The speaker takes the EQ as one block, so each write reads it first. Else it would undo what
   KEF Connect changed.

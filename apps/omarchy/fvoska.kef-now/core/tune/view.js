@@ -1,7 +1,9 @@
 // What the EQ window shows of calibration: the chart, what each setting does,
 // every sweep, the run as it goes, and the result.
 var curves = require("./curves.js")
+var Model = require("../../Model.js")
 var fit = require("./fit.js")
+var plan = require("./plan.js")
 var session = require("./session.js")
 var typical = require("./typical.js").typical
 var controls = require("../eq/controls.js")
@@ -250,6 +252,7 @@ function runView(state) {
     left: r.phase === "countdown" ? r.left : 0,
     detail: r.retry > 0 ? t("tune.retry", [r.retry]) : sweeping || (r.phase === "level" && part) ? whatText(part && part.what) : t("tune.hint." + r.phase),
     channel: sweeping || r.phase === "level" ? r.channel : "",
+    volume: r.phase === "level" && r.volume >= 0 ? t("tune.volumeNow", [r.volume]) : null,
     fraction: r.total > 0 ? r.step / r.total : 0,
     timeLeft: r.phase !== "sweep" || r.total === 0 ? null : seconds < 90 ? t("tune.leftOne") : t("tune.left", [Math.round(seconds / 60)]),
     canSkip: r.phase === "countdown"
@@ -318,10 +321,12 @@ var ERRORS = {
   noNumpy: false, noTools: true, noMic: false, noOutput: false, noDevice: true, offline: false, input: true, muted: false,
   pcMuted: true, playing: true, rerouted: false, eq: true, silent: false, clipped: false, notHeard: false, noRight: false, quiet: false,
   subSilent: false, subUp: true, subDown: true, noisy: false, volume: false, pcVolume: false,
-  rate: true, record: true, play: true, timeout: false, cancelled: false, file: true
+  volumeSet: true, rate: true, record: true, play: true, timeout: false, cancelled: false, file: true
 }
 function errorText(e) {
   if (!e) return null
+  // With the automatic volume there is nothing for the user to turn up.
+  if ((e.error === "quiet" || e.error === "notHeard") && typeof e.volume === "number") return t("tune.error." + e.error + "At", [e.volume])
   if (!has(ERRORS, e.error)) return t("tune.error.other", [e.error + (e.text ? ": " + e.text : "")])
   return t("tune.error." + e.error, ERRORS[e.error] ? [e.text] : [])
 }
@@ -346,6 +351,18 @@ function filtersView(devices, chosen) {
   var likely = devices.effects.filter(function (name) { return sure.indexOf(name) < 0 })
   if (sure.length > 0) return t("tune.filterOn", [sure.join(", ")])
   return likely.length > 0 ? t("tune.filterRunning", [likely.join(", ")]) : null
+}
+
+function volumeView(state) {
+  var set = state.settings.calibration.volume
+  var sp = state.speaker
+  var limits = Model.limitRange(sp.maxVolume, state.settings.limitMin >= 0 ? state.settings.limitMin : null,
+    state.settings.limitMax >= 0 ? state.settings.limitMax : null)
+  function within(v) { return Math.max(limits.min, Math.min(v, limits.max)) }
+  return {
+    auto: set < 0, value: set < 0 ? within(sp.volume) : within(set), from: limits.min, to: limits.max,
+    hint: set < 0 ? t("tune.volumeAutoHint", [plan.volumeCap(state.assumptions.values, state.settings.limitMax, sp.maxVolume)]) : t("tune.volumeHint")
+  }
 }
 
 function tuneView(state, values, ready) {
@@ -379,6 +396,7 @@ function tuneView(state, values, ready) {
       error: errorText(u.targetError)
     },
     sub: { shown: ready, on: hasSub && c.sub, hint: t(!hasSub ? "tune.subNone" : c.sub ? "tune.subHint" : "tune.subOff"), canChange: hasSub },
+    volume: volumeView(state),
     measuredAt: s ? s.at : 0,
     result: best ? (best.kind === "before" || s.best === 0 ? t("tune.resultSame", [db1(best.rms)]) : t("tune.result", [db1(s.results[0].rms), db1(best.rms)])) : null,
     resultSub: best && s.sub ? t(s.sub.inverted ? "tune.resultSubInverted" : "tune.resultSub",
@@ -391,5 +409,5 @@ function tuneView(state, values, ready) {
 module.exports = {
   runView: runView, whatText: whatText, levelsTexts: levelsTexts,
   chart: chart, effects: effects, here: here, sweeps: sweeps, liveView: liveView, chartText: chartText, tuneView: tuneView,
-  errorText: errorText, filtersView: filtersView, targetText: targetText, ERRORS: ERRORS
+  errorText: errorText, filtersView: filtersView, volumeView: volumeView, targetText: targetText, ERRORS: ERRORS
 }

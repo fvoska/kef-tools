@@ -98,7 +98,8 @@ What it does:
    the PC from sleeping until the run ends.
 2. **Level check, while the user is still there.** A quiet sweep first, then the
    sweep level is worked out from it: loud enough over the background, never
-   above a limit. Anything wrong (no mic, too quiet, clipping, something
+   above a limit. If the loudest sweep is still too quiet, the speaker is turned up in steps, to the highest volume set in Settings or
+   60; the user can set a volume in its place. Theirs comes back at the end, whatever happens. Anything wrong (no mic, too quiet, clipping, something
    playing) is said now, not after ten minutes.
 3. **Countdown** to leave the room.
 4. **Measure.** The user's own EQ, neutral (desk and wall off, treble 0, bass

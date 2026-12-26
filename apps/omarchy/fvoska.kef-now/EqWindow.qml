@@ -263,6 +263,7 @@ FloatingWindow {
                   Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
                 }
               }
+              Caption { width: parent.width; visible: text !== ""; text: root.run ? root.tr(root.run.volume) : "" }
               Caption { width: parent.width; visible: text !== ""; text: root.run ? root.tr(root.run.timeLeft) : "" }
               Row {
                 spacing: Style.space(8)
@@ -327,6 +328,42 @@ FloatingWindow {
                 }
               }
               Caption { width: parent.width; text: root.tune ? root.tr(root.tune.sub.hint) : "" }
+
+              Item {
+                width: parent.width
+                implicitHeight: Math.max(volumeLabel.implicitHeight, volumeSwitch.implicitHeight)
+                PlainLabel { id: volumeLabel; anchors.verticalCenter: parent.verticalCenter; text: strings.t("tune.volume") }
+                ToggleSwitch {
+                  id: volumeSwitch
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  checked: !!root.tune && root.tune.volume.auto
+                  foreground: root.foreground
+                  // Off: the volume as it is now, to go on from.
+                  onToggled: root.patch({ volume: root.tune.volume.auto ? root.tune.volume.value : -1 })
+                }
+              }
+              Item {
+                visible: !!root.tune && !root.tune.volume.auto
+                width: parent.width
+                implicitHeight: volumeFor.implicitHeight
+                PlainLabel { id: volumeFor; text: strings.t("tune.volumeFor") }
+                PlainLabel { anchors.right: parent.right; text: String(Math.round(volumeSlider.liveValue)) }
+              }
+              LimitSlider {
+                id: volumeSlider
+                visible: !!root.tune && !root.tune.volume.auto
+                width: parent.width
+                minimum: root.tune ? root.tune.volume.from : 0
+                maximum: root.tune ? root.tune.volume.to : 100
+                integer: true
+                step: 1
+                wheelMoves: false
+                value: root.tune ? root.tune.volume.value : 0
+                trackColor: root.selectedFill
+                onReleased: function(v) { root.patch({ volume: Math.round(v) }) }
+              }
+              Caption { width: parent.width; text: root.tune ? root.tr(root.tune.volume.hint) : "" }
 
               PanelSeparator { width: parent.width; foreground: root.foreground }
 

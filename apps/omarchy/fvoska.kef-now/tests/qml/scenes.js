@@ -42,6 +42,7 @@ const scenes = [
   { name: "running", tab: "calibrate", live: true, events: running({ phase: "sweep", step: 25, total: 40, channel: "right", part: 8 }, 150) },
   { name: "filter", tab: "controls", events: start.concat(measured, best, [{ type: E.TUNE_DEVICES, answer: { ok: true, numpy: true, effects: ["EasyEffects"],
     sources: [], sinks: [{ name: "kef", label: "KEF", match: true, filters: ["EasyEffects"], playing: [] }] } }]) },
+  { name: "volume", tab: "calibrate", events: start.concat(eq({}), [{ type: E.UI_SETTINGS_CHANGED, patch: { calibration: { volume: 42 } } }]) },
   { name: "problem", tab: "calibrate", events: start.concat(eq({}), [{ type: E.TUNE_STARTED, kind: "calibrate" }, { type: E.TUNE_ENDED, restored: true, failure: { error: "notHeard", text: "" } },
     { type: E.TUNE_CAL_FILE, answer: { ok: false, error: "file", text: "no lines with a frequency and a dB value" } }]) }
 ]

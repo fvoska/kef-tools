@@ -5,6 +5,7 @@
 //   kind: "calibrate" | "measure", phase: ready | level | countdown | sweep |
 //   verify | restore, step, total (sweeps), channel, left, retry,
 //   parts: [{ what, rms, done }], part (the one that is on, or -1),
+//   volume (the speaker's, in the level check),
 //   line: { channel, db } what the sweep that plays has shown so far,
 //   last: the sweep before it, heard: [{ what, db }] what is done }
 // what: { kind: before | neutral | axis | again | sub | suggestion | now,
@@ -17,8 +18,9 @@
 //   same, and rms] }, results: every swept EQ, the user's own first: [{ kind,
 //   axis, level, levels, values, fixed, db, predicted, rms }], best: an index }
 // selected: the result to look at, or -1 for the best.
-// restore: while test settings are on the speaker, { values, tests }: the
-//   user's EQ and the settings that are tested. It is saved, so a shell that
+// restore: while test settings are on the speaker, { values, tests, volume }:
+//   the user's EQ and the settings that are tested; volume: null or { mine,
+//   tests }, the same for the volume. It is saved, so a shell that
 //   dies during a run puts the EQ back at the next start (effects/tune.js).
 var E = require("../events.js").E
 var curves = require("../tune/curves.js")
@@ -72,6 +74,11 @@ function validSession(s) {
   })
 }
 
+function validVolume(v) {
+  function number(x) { return typeof x === "number" && x >= 0 && x <= 100 }
+  return isObject(v) && number(v.mine) && Array.isArray(v.tests) ? { mine: v.mine, tests: v.tests.filter(number) } : null
+}
+
 function load(slice, text) {
   var f = null
   try { f = JSON.parse(text || "{}") } catch (e) { f = null }
@@ -81,7 +88,8 @@ function load(slice, text) {
   var r = f.restore
   return set(slice, {
     loaded: true, ownTarget: own, session: validSession(f.session),
-    restore: isObject(r) && isObject(r.values) && Array.isArray(r.tests) ? { values: r.values, tests: r.tests.filter(isObject) } : null
+    restore: isObject(r) && isObject(r.values) && Array.isArray(r.tests)
+      ? { values: r.values, tests: r.tests.filter(isObject), volume: validVolume(r.volume) } : null
   })
 }
 
@@ -123,7 +131,7 @@ function reduce(slice, event) {
       : set(slice, { targetError: problem(a.ok ? { error: "file" } : a) })
   case E.TUNE_STARTED:
     return set(slice, {
-      run: { kind: event.kind, phase: "ready", step: 0, total: 0, channel: "", left: 0, retry: 0,
+      run: { kind: event.kind, phase: "ready", step: 0, total: 0, channel: "", left: 0, retry: 0, volume: -1,
         parts: [], part: -1, line: null, last: null, heard: [] },
       failure: null
     })

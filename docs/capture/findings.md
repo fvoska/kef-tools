@@ -134,5 +134,6 @@
 ### Surprises / quirks
 
 - Writing `kef:eqProfile/v2` over plain HTTP: 401 `Forbidden`, in three forms. See `docs/quirks.md`.
+- The same change signed, over HTTPS on port 4430: taken, and reported 40 ms later. See `docs/api/overview.md`, "Signed changes".
 
 <!-- Append new sessions above this line -->

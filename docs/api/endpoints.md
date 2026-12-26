@@ -50,7 +50,7 @@
 | `settings:/system/memory/availableMemory`     | R   | Diagnostic                       | rumored  | kefctl     | — |
 | `kef:speedTest/status`                        | R   | Speed test status                | verified | probe      | — |
 | `kef:speaker/regulationProfile`               | R   | Region                           | rumored  | homeseer   | — |
-| `kef:eqProfile/v2`                            | RW  | The whole EQ in one value; writes [signed](overview.md#signed-changes) | verified (read) | pkc 1.0.2  | [link](paths/eq-profile.md) |
+| `kef:eqProfile/v2`                            | RW  | The whole EQ in one value; writes [signed](overview.md#signed-changes) | verified | pkc 1.0.2  | [link](paths/eq-profile.md) |
 | `kef:eqProfile`                               | RW  | The same, older format           | rumored  | pkc 1.0.2  | [link](paths/eq-profile.md) |
 | `kef:dsp/editValue`                           | R   | Range of each EQ control (`getRows`) | rumored | pkc 1.0.2 | [link](paths/eq-profile.md) |
 | `kef:dsp/speakerMode`                         | RW  | Single / pair                    | rumored  | homeseer   | — |

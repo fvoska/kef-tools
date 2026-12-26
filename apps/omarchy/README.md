@@ -117,6 +117,7 @@ kef-now curves > room.tsv                # for a spreadsheet
 kef-now profile save "Late evening"; kef-now profile apply "Late evening"
 kef-now mic file ~/Downloads/7154737_90deg.txt
 kef-now target harman; kef-now output; kef-now calibrate-sub on
+kef-now calibrate-volume auto            # or a number: the speaker's volume while it measures
 kef-now check --write --sound            # test the assumptions on the real speaker and mic
 kef-now find; kef-now config host 192.168.1.22; kef-now volume 30; kef-now input usb
 ```

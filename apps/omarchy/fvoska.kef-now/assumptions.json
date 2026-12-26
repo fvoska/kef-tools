@@ -34,7 +34,7 @@
   "eqDecimalFields": {
     "value": ["deskModeSetting", "wallModeSetting", "trebleAmount", "subwooferGain"],
     "what": "EQ fields sent with a decimal point (-3.0, not -3), as KEF Connect does.",
-    "unsure": "The speaker may not care.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. It may take whole numbers too.",
     "tell": "If changing the treble fails and switching desk mode on works, try []."
   },
   "eqNullFields": {
@@ -46,13 +46,13 @@
   "signUser": {
     "value": "7f3c2a91-4d0b-4f65-9b3a-8e2f1c6d4a13",
     "what": "The name KEF Now gives the speaker when it has to sign its changes (firmware that refuses plain ones).",
-    "unsure": "The one KEF Connect uses for everyone without a KEF account, from pykefcontrol. The speaker takes any name.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26. It is the one KEF Connect uses for everyone without a KEF account, from pykefcontrol. The speaker takes any name.",
     "tell": "If check says signed changes are still refused, try a name of your own (letters, digits and dashes)."
   },
   "signPort": {
     "value": 4430,
     "what": "The port where the speaker takes signed changes (HTTPS).",
-    "unsure": "From pykefcontrol.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26.",
     "tell": "check says there is no secure connection."
   },
   "eqPollSeconds": {
@@ -64,7 +64,7 @@
   "eqConfirmMs": {
     "value": 2000,
     "what": "How long the speaker gets to report an EQ change after taking it.",
-    "unsure": "About 70 ms on an LS50 Wireless II.",
+    "unsure": "An LSX II LT with firmware 2.2.91 reported a change after 40 ms (2026-12-26). Other models may be slower.",
     "tell": "Raise it if changes work but the window says the speaker did not take them."
   },
   "eqSettleMs": {
@@ -156,6 +156,12 @@
     "what": "The loudest a recording may get before the sweep level is lowered.",
     "unsure": "The UMIK-1 has a lot of room; a clipped recording is always refused.",
     "tell": "The level check shows the peak."
+  },
+  "autoVolume": {
+    "value": { "step": 5, "highest": 60, "unheard": 30, "goodSnrDb": 30 },
+    "what": "The automatic volume of the level check. While the loudest sweep is less than goodSnrDb over the background, the speaker is turned up by step, to highest at most (or to the highest volume set in Settings). While the mic hears nothing at all, only to unheard: then something else is wrong.",
+    "unsure": "How much louder one step of KEF's volume is.",
+    "tell": "The log has the volume and what the mic heard. Lower highest if it gets uncomfortable."
   },
   "windowMs": {
     "value": 500,

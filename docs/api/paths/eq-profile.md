@@ -1,10 +1,10 @@
 # `kef:eqProfile/v2`
 
-**Status:** reading verified on the LSX II LT. Writing: refused over plain HTTP (401), see [Writing](#writing); signed
-writes are built but not yet tried on it. The format is from [pykefcontrol](https://github.com/N0ciple/pykefcontrol) 1.0.2,
+**Status:** verified on the LSX II LT, reading and writing. Writes over plain HTTP are refused (401), signed ones are taken,
+see [Writing](#writing). The format is from [pykefcontrol](https://github.com/N0ciple/pykefcontrol) 1.0.2,
 validated by its author on an LS50 Wireless II (firmware 4.1.192).
 
-**Last verified:** 2026-12-26, LSX II LT (`SP4077`), firmware 2.2.91 (`2.2.91.0xee64ab7`), with `kef-now check`
+**Last verified:** 2026-12-26, LSX II LT (`SP4077`), firmware 2.2.91 (`2.2.91.0xee64ab7`), with `kef-now check --write`
 
 ## What it is
 
@@ -48,7 +48,8 @@ LS50 Wireless II), so read it again to be sure.
 
 **Observed** (firmware 2.2.91, 2026-12-26): over plain HTTP every write of this path gets HTTP 401,
 `{"error": {"message": "Forbidden", "title": "Error", "name": "error"}}`, and changes nothing. Reading still works.
-It has to be [signed](../overview.md#signed-changes).
+It has to be [signed](../overview.md#signed-changes). Signed, with -3.0 in place of -3 for the dB fields, the treble was
+changed and reported 40 ms later, and no other field changed.
 
 `kef:dsp/editValue` (`/api/getRows`) lists the range of each control. **Observed** (firmware 2.2.91, 2026-12-26):
 

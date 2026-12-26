@@ -1,8 +1,9 @@
 // Calibration: one command, no one needed in the room.
 //
 //   ready      mic, output, speaker on and on the PC's input, its EQ read
-//   level      quiet sweeps until the level is right, and the subwoofer heard;
-//              what is wrong shows now, while the user is still there
+//   level      quiet sweeps until the level is right, the speaker turned up
+//              when the loudest is too quiet, and the subwoofer heard; what is
+//              wrong shows now, while the user is still there
 //   countdown  time to leave
 //   subs       the crossovers: three bass sweeps each (core/tune/sub.js)
 //   sweeps     core/tune/plan.js: each EQ state
@@ -15,11 +16,11 @@
 //
 // While a sweep plays, tune/live events carry what is heard so far.
 //
-// The user's EQ goes back after a failure, a cancel or a closed window. Before
-// any test setting goes to the speaker it is noted in tune.restore, with the
-// user's EQ (saved in calibration.json); if that could not be put back, or the
-// shell died, it is put back at the next connection, but only if a test
-// setting is still on.
+// The user's EQ goes back after a failure, a cancel or a closed window, and the
+// volume always. Before any test setting goes to the speaker it is noted in
+// tune.restore, with the user's own (saved in calibration.json); if that could
+// not be put back, or the shell died, it is put back at the next connection,
+// but only if a test setting is still on.
 var Rx = require("rxjs")
 var Model = require("../../Model.js")
 var E = require("../events.js").E
@@ -35,6 +36,7 @@ var subwoofer = require("../tune/sub.js")
 var errorText = require("../tune/view.js").errorText
 var eq = require("./eq.js")
 var files = require("./tune-files.js")
+var http = require("../speaker-http.js")
 var write = require("./writes.js").write
 var makeProfile = require("./profiles.js").make
 
@@ -44,6 +46,8 @@ var MAX_LEVEL_SWEEPS = 6
 // A write that was cut off may still land: wait before the user's EQ goes back.
 var RESTORE_AFTER_MS = 500
 var RESTORE_WAITS_S = [1, 3, 10]
+var VOLUME_CONFIRM_MS = 150
+var VOLUME_READS = 10
 var KEEP_AWAKE = ["systemd-inhibit", "--what=idle:sleep", "--who=KEF Now", "--why=Measuring the room", "sleep", "3600"]
 // Trying again does not help these; nor, while the user is there, the rest.
 var FINAL = ["noNumpy", "noTools", "file", "rate", "helper"]
@@ -91,12 +95,19 @@ function tuneEffect(event$, state$, ports, scheduler) {
 
     // ---------------------------------------------------------- the EQ
 
-    // Notes that `values` will be on the speaker, before they are.
-    function note(c, values) {
-      var known = c.restore && c.restore.tests.some(function (x) { return JSON.stringify(x) === JSON.stringify(values) })
-      if (known) return Rx.EMPTY
-      c.restore = { values: controls.changeable(c.original), tests: (c.restore ? c.restore.tests : []).concat([values]) }
+    // Notes what will be on the speaker, before it is: EQ values, or a volume.
+    function noted(c, patch) {
+      c.restore = Object.assign({ values: controls.changeable(c.original), tests: [], volume: null }, c.restore, patch)
       return Rx.of({ type: E.TUNE_RESTORE, restore: c.restore })
+    }
+    function note(c, values) {
+      var tests = c.restore ? c.restore.tests : []
+      var known = tests.some(function (x) { return JSON.stringify(x) === JSON.stringify(values) })
+      return known ? Rx.EMPTY : noted(c, { tests: tests.concat([values]) })
+    }
+    function noteVolume(c, v) {
+      var had = c.restore && c.restore.volume
+      return noted(c, { volume: { mine: c.mine, tests: (had ? had.tests : []).concat([v]) } })
     }
 
     // The EQ gets `values`, and time to settle. refused (optional): called in
@@ -128,6 +139,68 @@ function tuneEffect(event$, state$, ports, scheduler) {
         }))
       }
       return Rx.concat(wait(RESTORE_AFTER_MS), attempt(0))
+    }
+
+    // ---------------------------------------------------------- the volume
+
+    // The speaker's volume, asked for now → what fn(volume or null) gives.
+    function readVolume(fn) {
+      return now(function (s) {
+        return http.getData(ports, s.settings.host, Model.paths.volume).pipe(Rx.mergeMap(function (res) {
+          var v = res.ok ? Model.unwrap(res.json) : null
+          var known = v && typeof v.i32_ === "number"
+          return Rx.concat(
+            known ? Rx.of({ type: E.SPEAKER_READ, generation: s.speaker.generation, path: Model.paths.volume, value: v, at: ports.now() }) : Rx.EMPTY,
+            fn(known ? Math.round(v.i32_) : null))
+        }))
+      })
+    }
+
+    // Sets the volume and waits until the speaker has it → events; then what
+    // done(ok) gives.
+    function turn(to, done) {
+      function confirm(left) {
+        return readVolume(function (v) {
+          if (v === to) return done(true)
+          return left > 0 ? Rx.concat(wait(VOLUME_CONFIRM_MS), confirm(left - 1)) : done(false)
+        })
+      }
+      return Rx.concat(
+        now(function (s) { return write(s, ports, Model.paths.volume, "value", Model.i32(to), false) }),
+        then(function () { return confirm(VOLUME_READS) }))
+    }
+
+    // The speaker plays at `to` from here on.
+    function setVolume(c, to) {
+      return then(function () {
+        if (to === c.volume) return Rx.EMPTY
+        return Rx.concat(noteVolume(c, to), log("info", "speaker volume " + c.volume + " -> " + to), turn(to, function (ok) {
+          if (!ok) return fail("volumeSet", String(to))
+          c.volume = to
+          return progress({ volume: to })
+        }))
+      })
+    }
+
+    // The user's volume again (noted: { mine, tests }), unless someone set
+    // another one since → events; done(ok) says how it went.
+    function volumeBack(noted, done) {
+      function attempt(i) {
+        function again() {
+          if (i >= RESTORE_WAITS_S.length) { done(false); return log("error", "your volume (" + noted.mine + ") could not be put back") }
+          return Rx.concat(wait(RESTORE_WAITS_S[i] * 1000), attempt(i + 1))
+        }
+        return readVolume(function (v) {
+          if (v === null) return again()
+          if (v === noted.mine || noted.tests.indexOf(v) < 0) { done(true); return Rx.EMPTY }
+          return turn(noted.mine, function (ok) {
+            if (!ok) return again()
+            done(true)
+            return log("info", "speaker volume " + v + " -> " + noted.mine + ", as before")
+          })
+        })
+      }
+      return attempt(0)
     }
 
     // ---------------------------------------------------------- sweeps
@@ -251,7 +324,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
           if (!r.ok) return fail("eq", r.text)
           c.original = r.profile.values
           c.profile = r.profile
-          c.volume = s.speaker.volume
+          c.volume = c.mine = s.speaker.volume
           c.input = s.speaker.source
           c.ranges = eqSlice.ranges(s)
           var v = c.original
@@ -278,27 +351,50 @@ function tuneEffect(event$, state$, ports, scheduler) {
 
     // ---------------------------------------------------------- level
 
-    // Sets c.level.
+    // The volume to start with: the user's number, or as it is. Measuring once
+    // goes back to the last measurement's, so that the two can be compared.
+    function startVolume(c, s) {
+      var limits = sel.limitRange(s)
+      if (!c.auto) return Math.max(limits.min, Math.min(c.wanted.volume, limits.max))
+      var old = s.tune.session
+      var joins = c.kind === "measure" && old && typeof old.volume === "number" && session.sameFixed(old.fixed, c.original)
+      return joins && old.volume <= Math.max(c.cap, c.mine) ? old.volume : c.mine
+    }
+
+    // Sets c.level, and c.volume with it: the sweep gets louder first, then
+    // (when the volume is automatic) the speaker.
     function level(c) {
       function attempt(n, at) {
-        return Rx.concat(progress({ phase: "level", channel: "left" }), sweep(c, { channel: "left", level: at, label: "level" }, function (r) {
-          var line = log("info", "level " + at + " dB: " + heardText(r))
+        return Rx.concat(progress({ phase: "level", channel: "left", volume: c.volume }), sweep(c, { channel: "left", level: at, label: "level" }, function (r) {
+          var line = log("info", "level " + at + " dB, volume " + c.volume + ": " + heardText(r))
           if (FINAL_AT_START.indexOf(r.error) >= 0) return Rx.concat(line, fail(r.error, r.text))
-          var next = plan.nextLevel(at, r, c.a)
-          if (next !== at && n < MAX_LEVEL_SWEEPS) return Rx.concat(line, attempt(n + 1, next))
-          if (!r.ok) return Rx.concat(line, fail(r.error, r.text))
-          if (r.snrDb !== null && r.snrDb < c.a.sweepMinSnrDb + 5) return Rx.concat(line, fail("quiet", "", { snrDb: r.snrDb }))
-          c.level = at
-          return line
+          return Rx.concat(line, now(function (s) {
+            // Someone turned it: what was heard says nothing about the next sweep.
+            if (s.speaker.volume !== c.volume || s.speaker.muted) return fail("volume")
+            var next = plan.nextLevel(at, r, c.a)
+            if (next !== at && n < MAX_LEVEL_SWEEPS) return attempt(n + 1, next)
+            var louder = c.auto && at >= c.a.sweepLevelsDb.highest ? plan.nextVolume(c.volume, r, c.a, c.cap) : c.volume
+            if (louder !== c.volume) return Rx.concat(setVolume(c, louder), then(function () { return attempt(1, at) }))
+            var more = { snrDb: r.snrDb, volume: c.auto ? c.volume : null }
+            if (!r.ok) return fail(r.error, r.text, more)
+            if (r.snrDb !== null && r.snrDb < c.a.sweepMinSnrDb + 5) return fail("quiet", "", more)
+            c.level = at
+            return Rx.EMPTY
+          }))
         }))
       }
+      var volume = now(function (s) {
+        c.auto = c.wanted.volume < 0
+        c.cap = plan.volumeCap(c.a, s.settings.limitMax, s.speaker.maxVolume)
+        return setVolume(c, startVolume(c, s))
+      })
       var right = Rx.concat(progress({ channel: "right" }), then(function () {
         return sweep(c, { channel: "right", level: c.level, label: "level" }, function (r) {
           var line = log("info", "level " + c.level + " dB, right: " + heardText(r))
           return r.ok ? line : Rx.concat(line, fail(r.error === "notHeard" || r.error === "silent" ? "noRight" : r.error, r.text))
         })
       }))
-      return Rx.concat(attempt(1, c.a.sweepLevelsDb.first), right)
+      return Rx.concat(volume, attempt(1, c.a.sweepLevelsDb.first), right)
     }
 
     // ---------------------------------------------------------- the subwoofer
@@ -531,9 +627,11 @@ function tuneEffect(event$, state$, ports, scheduler) {
         var mine = won.kind === "before" || eqProfile.has(controls.changeable(c.original), won.values)
         return Rx.concat(
           put(c, won.values),
+          // The EQ is as it should be now; the volume is what is left.
+          then(function () { return c.restore.volume ? noted(c, { tests: [] }) : Rx.of({ type: E.TUNE_RESTORE, restore: null }) }),
           then(function () {
             return Rx.of(
-              { type: E.TUNE_SESSION, session: x }, { type: E.TUNE_RESTORE, restore: null }, { type: E.EQ_READ, profile: c.profile },
+              { type: E.TUNE_SESSION, session: x }, { type: E.EQ_READ, profile: c.profile },
               { type: E.LOG_LINE, level: "info", text: "calibration: done, " + levelsText(won.levels) + "; error " + db1(x.results[0].rms)
                 + " -> " + db1(won.rms) + " dB" })
           }),
@@ -574,7 +672,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
     function start(kind, s) {
       var c = run = {
         kind: kind, a: s.assumptions.values, wanted: s.settings.calibration, calFile: s.settings.calibration.file,
-        touched: false, stopping: false, step: 0, total: 0, level: 0, part: -1, parts: [], restore: null, hasSub: false
+        auto: true, cap: 0, volume: 0, mine: 0, touched: false, stopping: false, step: 0, total: 0, level: 0, part: -1, parts: [], restore: null, hasSub: false
       }
       // Each part starts when the one before is done: it needs what that found.
       var parts = (kind === "calibrate" ? [ready, level, subCheck, countdown, subs, sweeps, verify, finish] : [ready, level, measureNow])
@@ -582,7 +680,12 @@ function tuneEffect(event$, state$, ports, scheduler) {
       var all = Rx.concat(
         Rx.of({ type: E.TUNE_STARTED, kind: kind }), log("info", kind + " started"),
         seq(parts),
-        then(function () { run = null; return Rx.of({ type: E.TUNE_ENDED, failure: null, restored: true }) })
+        then(function () {
+          var restored = true
+          return Rx.concat(
+            c.restore && c.restore.volume ? volumeBack(c.restore.volume, function (ok) { restored = ok }) : Rx.EMPTY,
+            then(function () { run = null; return Rx.of({ type: E.TUNE_ENDED, failure: null, restored: restored }) }))
+        })
       ).pipe(Rx.catchError(function (err) {
         if (!err || !err.failure) ports.warn("kef-now: calibration failed: " + (err && err.stack ? err.stack : err))
         return end(c, err && err.failure ? err.failure : { error: "internal", text: String(err) })
@@ -595,14 +698,20 @@ function tuneEffect(event$, state$, ports, scheduler) {
       })
     }
 
-    // The run stops early: the user's EQ goes back, then the reason shows.
+    // The run stops early: the user's volume and EQ go back, then the reason
+    // shows. The volume first, the loud part.
     function end(c, failure) {
       c.stopping = true
-      var restored = !c.touched
+      var eqBack = !c.touched
+      var turned = c.restore && c.restore.volume
+      var volumeOk = !turned
       return Rx.concat(
         log(failure.error === "cancelled" ? "info" : "error", "stopped: " + failure.error + (failure.text ? " (" + failure.text + ")" : "")),
-        c.touched ? Rx.concat(progress({ phase: "restore" }), putBack(controls.changeable(c.original), function (ok) { restored = ok })) : Rx.EMPTY,
+        c.touched || turned ? progress({ phase: "restore" }) : Rx.EMPTY,
+        turned ? Rx.concat(wait(RESTORE_AFTER_MS), volumeBack(turned, function (ok) { volumeOk = ok })) : Rx.EMPTY,
+        c.touched ? putBack(controls.changeable(c.original), function (ok) { eqBack = ok }) : Rx.EMPTY,
         then(function () {
+          var restored = eqBack && volumeOk
           run = null
           if (c.kind === "calibrate" && failure.error !== "cancelled") ports.notify({ title: t("tune.failedTitle"), body: errorText(failure) })
           return Rx.of({ type: E.TUNE_ENDED, failure: failure, restored: restored })
@@ -631,20 +740,28 @@ function tuneEffect(event$, state$, ports, scheduler) {
         if (!due) return Rx.EMPTY
         return now(function (s) {
           var restore = s.tune.restore
-          return eq.readEq(ports, s).pipe(Rx.mergeMap(function (r) {
-            if (!r.ok) return Rx.EMPTY
+          var turned = restore.volume
+          var ok = true
+          // Something of the run was still on.
+          var was = false
+          var volume = turned ? Rx.concat(
+            readVolume(function (v) { was = v !== null && v !== turned.mine && turned.tests.indexOf(v) >= 0; return Rx.EMPTY }),
+            volumeBack(turned, function (x) { ok = x })) : Rx.EMPTY
+          var theEq = eq.readEq(ports, s).pipe(Rx.mergeMap(function (r) {
+            if (!r.ok) { ok = false; return Rx.EMPTY }
             var testing = restore.tests.some(function (x) { return eqProfile.has(r.profile.values, x) })
-            var forget = Rx.of({ type: E.TUNE_RESTORE, restore: null })
-            if (!testing) return Rx.concat(log("info", "the EQ was changed since the run that stopped; left as it is"), forget)
-            var ok = false
-            return Rx.concat(
-              putBack(restore.values, function (x) { ok = x }),
-              then(function () {
-                if (!ok) return Rx.EMPTY
-                ports.notify({ title: t("tune.failedTitle"), body: t("tune.restored") })
-                return Rx.concat(log("info", "your EQ from before the run that stopped is back"), forget)
-              }))
+            if (!testing) return log("info", "the EQ was changed since the run that stopped; left as it is")
+            was = true
+            return putBack(restore.values, function (x) { ok = ok && x })
           }))
+          return Rx.concat(
+            volume,
+            restore.tests.length > 0 ? theEq : Rx.EMPTY,
+            then(function () {
+              if (!ok) return Rx.EMPTY
+              if (was) ports.notify({ title: t("tune.failedTitle"), body: t("tune.restored") })
+              return Rx.concat(was ? log("info", "the speaker is as it was before the run that stopped") : Rx.EMPTY, Rx.of({ type: E.TUNE_RESTORE, restore: null }))
+            }))
         })
       }))
 

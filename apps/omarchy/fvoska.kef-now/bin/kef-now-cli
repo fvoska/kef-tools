@@ -29,6 +29,8 @@ What calibration uses:
   kef-now output [NAME | auto]       the sound outputs, * is used
   kef-now target [harman | bk | flat | PATH]
   kef-now calibrate-sub [on | off]   the subwoofer too
+  kef-now calibrate-volume [auto | N]  the speaker's volume while it measures;
+                                     yours comes back afterwards
   kef-now check [--write] [--sound]  test it all on the real speaker and mic
 
 The rest:

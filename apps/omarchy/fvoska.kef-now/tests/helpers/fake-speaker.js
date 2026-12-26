@@ -25,7 +25,7 @@ const plainRows = () => Object.entries({
 
 // options: eq (fields), limits ({ field: [from, to] }: a value beyond is taken
 // as the nearest allowed), applyMs, replyMs, source, status, version (2 | 1 | 0: no EQ), refuse (HTTP status for EQ writes),
-// signed: "eq" | "all": plain changes of the EQ, or all of them, are refused with 401; signedAnswer: what
+// stuckVolume: takes a volume and does nothing with it, signed: "eq" | "all": plain changes of the EQ, or all of them, are refused with 401; signedAnswer: what
 // kef-now-send answers in place of doing it
 function fakeSpeaker(scheduler, options) {
   const s = Object.assign({ applyMs: 70, replyMs: 10, source: "usb", status: "powerOn", version: 2, refuse: 0, down: false, volume: 30, signed: "" }, options)
@@ -76,8 +76,9 @@ function fakeSpeaker(scheduler, options) {
       scheduler.schedule(() => { s.eq = next }, s.applyMs)
     }
     if (body.path === "player:volume") {
-      s.volume = body.value.i32_
+      if (!s.stuckVolume) s.volume = body.value.i32_
       s.volumes = (s.volumes || []).concat([s.volume])
+      scheduler.schedule(() => s.push("player:volume", value("player:volume")), 20)
     }
     if (body.path === "settings:/kef/play/physicalSource") {
       s.source = body.value.kefPhysicalSource

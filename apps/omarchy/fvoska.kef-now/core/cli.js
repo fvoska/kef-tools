@@ -140,6 +140,7 @@ function progressLine(state) {
   if (r.phase === "countdown") parts.push(" ", String(r.left))
   if (r.detail) parts.push(" · ", r.detail)
   if (r.channel) parts.push(" · ", t("tune.channel." + r.channel))
+  if (r.volume) parts.push(" · ", r.volume)
   if (r.fraction > 0) parts.push(" · " + Math.round(r.fraction * 100) + "%")
   if (r.timeLeft) parts.push(" · ", r.timeLeft)
   return { line: parts, data: { phase: r.phase, step: state.tune.run.step, total: state.tune.run.total, fraction: r.fraction, left: r.left } }
@@ -350,6 +351,16 @@ function subToo(state, args) {
   return good(t("cli." + args[0]), { events: [calibrationPatch({ sub: args[0] === "on" })] })
 }
 
+// The speaker's volume for the sweeps: automatic, or a number.
+function sweepVolume(state, args) {
+  var v = view.volumeView(state)
+  if (args[0] === undefined) return good([v.auto ? t("cli.volumeAuto") : String(v.value), v.hint], { data: v.auto ? "auto" : v.value })
+  if (args[0] === "auto") return good(t("cli.volumeAuto"), { events: [calibrationPatch({ volume: -1 })] })
+  var n = args[0] === "" ? NaN : Number(args[0])
+  if (!isFinite(n) || n < v.from || n > v.to) return bad(t("cli.range", ["calibrate-volume", v.from, v.to, t("cli.orAuto")]))
+  return good(String(Math.round(n)), { events: [calibrationPatch({ volume: Math.round(n) })] })
+}
+
 // ------------------------------------------------------------ the rest of KEF Now
 
 function volume(state, args) {
@@ -416,6 +427,7 @@ var COMMANDS = {
   output: function (state, args) { return device(state, args, "sinks", "output") },
   target: target,
   "calibrate-sub": subToo,
+  "calibrate-volume": sweepVolume,
   // What avahi-browse saw (kef-now find runs it).
   found: function (state, args) {
     var list = Model.parseAvahi(String(args[0] || "").slice(0, 256 * 1024))

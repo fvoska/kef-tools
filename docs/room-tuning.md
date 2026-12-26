@@ -47,6 +47,8 @@ see whether it is true.
   resolves 2 Hz, enough for bass modes; 50 ms would blur them.
 - **Sweep level.** Too quiet drowns in the background, too loud wakes the limiter and the
   neighbours. The level is worked out from a first quiet sweep.
+- **The sweep gets louder first, then the speaker.** The level check raises the sweep (digitally) to -12 dB; only when that is still less than
+  30 dB over the background is the speaker turned up. So the measurement stays as near as possible to the volume the user listens at.
 - **The volume is part of the measurement.** Changing it between two sweeps looks like an
   EQ effect, so a run stops when it changes.
 - **Firmware updates** can change the speaker's undocumented API without notice.

@@ -103,7 +103,7 @@ var E = {
   UI_TUNE_PUT_BACK: "ui/tunePutBack",         // the calibrated settings go back to the user's own from before
   UI_TUNE_COPY: "ui/tuneCopy",                // the chart as text, to the clipboard
   TUNE_STARTED: "tune/started",               // { kind } — calibrate | measure
-  TUNE_RESTORE: "tune/restore",               // { restore } — the user's EQ to put back, { values, tests }; null: nothing to put back
+  TUNE_RESTORE: "tune/restore",               // { restore } — the user's EQ and volume to put back, { values, tests, volume }; null: nothing to put back
   TUNE_PROGRESS: "tune/progress",             // { run } — fields to change in tune.run
   TUNE_LIVE: "tune/live",                     // { channel, from, db } — what is heard while a sweep plays, part by part; from 0: a new sweep
   TUNE_HEARD: "tune/heard",                   // { what, db, rms } — one part of the run is done: its response

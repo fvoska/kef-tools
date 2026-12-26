@@ -45,7 +45,8 @@ hyprctl reload             # the EQ window floats
 ```
 
 Connect the UMIK-1 to the PC. Set the PC's volume for the KEF output to 100% (over
-USB that is the speaker's input gain) and the speaker to a normal listening volume. Turn
+USB that is the speaker's input gain) and the speaker to a normal listening volume. (Calibration turns the speaker up by itself if that is too
+quiet for the sweeps, and back afterwards; `check` does not.) Turn
 EasyEffects off for the KEF if you use it.
 
 For the PreSonus Sub8 (or any sub that is not KEF's): on the sub itself, turn the low-pass to its highest
@@ -125,6 +126,10 @@ Press **Calibrate** and stay until the countdown. Leave, and come back at the
 notification (about 5 minutes, 7 with the sub). Or stay very quiet and watch: the curve grows with each
 sweep.
 
+The volume: leave "Set the volume automatically" on. While it checks the level, the window shows the speaker's volume. It should only
+rise when the sweeps are too quiet, and be back where it was at the end. To choose it yourself, turn the switch off and move the slider, or
+`kef-now calibrate-volume 40` (`auto` to go back).
+
 First without the sub ("Calibrate the subwoofer too" off), then with it.
 
 - "Distance to the target" should be smaller than before.
@@ -136,7 +141,7 @@ First without the sub ("Calibrate the subwoofer too" off), then with it.
   one in frequency, add one beyond it in `subCrossovers`.
 - If it asks you to turn the sub's knob, does the number of dB fit? A second run tells.
 - Do it twice without touching anything. The two results should be nearly the same.
-- Try **Stop** halfway: your EQ must come back within a few seconds.
+- Try **Stop** halfway: your EQ and volume must come back within a few seconds.
 - Try `omarchy restart shell` halfway: your EQ must come back once the shell is up.
 
 # Fixing what turns up
@@ -174,6 +179,7 @@ Try the override file first: most of these are one value. The names are explaine
 | The mic or the output is not found | `micMatch`, `outputMatch` | `list_devices` in `bin/kef-now-measure` |
 | "no connection from … to kef-now-…" | | `wire`, `ports_of` in the helper. Take a `pw-dump` while it fails |
 | "Another app took over the sweep's sound" | | `wired_only`; `pw-link -l` during the sweep says who |
+| The speaker gets too loud, or not loud enough | `autoVolume` | `nextVolume` in `core/tune/plan.js`. The log has each volume and what was heard at it |
 | The mic does not hear the speaker | `sweepInput`, `inputSettleMs`, `sweepLevelsDb` | Is the PC's output volume up? Does music play through the KEF? |
 | Sweeps are often repeated | `sweepMinSnrDb`, `sweepSeconds` | The log has each one's distance to the background |
 | The result is right but no line is drawn while a sweep plays | | `pw-record` writes its file in big pieces: `Live` and `play_and_record` in the helper |

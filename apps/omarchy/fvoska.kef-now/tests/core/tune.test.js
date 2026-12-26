@@ -7,6 +7,7 @@ const curves = require("../../core/tune/curves.js")
 const sel = require("../../core/selectors.js")
 const fit = require("../../core/tune/fit.js")
 const { plainRows } = require("../helpers/fake-speaker.js")
+const { errorText } = require("../../core/tune/view.js")
 const { setup, MINUTE } = require("../helpers/calibration.js")
 const { whole } = require("../helpers/room.js")
 
@@ -546,3 +547,189 @@ for (const signed of ["eq", "all"]) {
     assert.equal(t.speaker.signedBodies.filter((b) => b.register).length, 1)
   })
 }
+
+// ------------------------------------------------------------ the volume
+
+const calibrated = (options, minutes) => {
+  const t = setup(options)
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait((minutes || 12) * MINUTE)
+  assert.equal(t.tune().run, null)
+  return t
+}
+// The volumes that counted sweeps were made at.
+const sweptAt = (t) => Array.from(new Set(t.sweeps.filter((s) => s.label !== "level").map((s) => s.volume)))
+
+test("loud enough at the user's volume: it is left alone", () => {
+  const t = calibrated({})
+  assert.equal(t.tune().failure, null)
+  assert.equal(t.speaker.volumes, undefined)
+  assert.equal(t.tune().session.volume, 30)
+})
+
+test("too quiet: the speaker is turned up step by step before the countdown, and back at the end", () => {
+  const t = setup({ quiet: 40 })
+  t.send(E.UI_TUNE_CALIBRATE)
+  while (t.tune().run.phase !== "countdown") t.wait(500)
+  assert.deepEqual(t.speaker.volumes, [35, 40, 45, 50])
+  t.wait(12 * MINUTE)
+  assert.equal(t.tune().failure, null)
+  assert.deepEqual(t.speaker.volumes, [35, 40, 45, 50, 30])
+  assert.deepEqual(sweptAt(t), [50])
+  assert.equal(t.tune().session.volume, 50)
+  assert.equal(t.tune().restore, null)
+  assert.equal(t.state().speaker.volume, 30)
+  // Louder only after the loudest sweep was too quiet.
+  const first = t.sweeps.findIndex((s) => s.volume > 30)
+  assert.equal(t.sweeps[first - 1].level, -12)
+})
+
+test("it goes no higher than the cap, or the user's own highest volume; good enough there is good", () => {
+  for (const [volume, options, top, error] of [
+    [40, { quiet: 57 }, 60, undefined], [40, { quiet: 60 }, 60, "quiet"], [40, { quiet: 57, settings: { limitMax: 42 } }, 42, "quiet"],
+    [40, { quiet: 57, assumptions: { autoVolume: { highest: 45 } } }, 45, "quiet"], [60, { quiet: 73, settings: { limitMax: 80 } }, 80, undefined]]) {
+    options.speaker = { volume }
+    const t = calibrated(options)
+    assert.equal(t.tune().failure ? t.tune().failure.error : undefined, error, JSON.stringify(options))
+    assert.equal(Math.max.apply(null, t.speaker.volumes), top)
+    assert.equal(t.speaker.volume, volume)
+    if (error) assert.deepEqual(errorText(t.tune().failure), { key: "tune.error.quietAt", args: [top] })
+  }
+})
+
+test("a user who listens louder than the cap is never turned up, nor down", () => {
+  const t = calibrated({ quiet: 90, speaker: { volume: 72 } })
+  assert.equal(t.tune().failure.error, "quiet")
+  assert.equal(t.speaker.volumes, undefined)
+})
+
+test("nothing heard at all: not turned up far, as something else is wrong", () => {
+  const t = calibrated({ quiet: 300, speaker: { volume: 12 } })
+  assert.deepEqual(t.speaker.volumes, [17, 22, 27, 30, 12])
+  assert.deepEqual(errorText(t.tune().failure), { key: "tune.error.notHeardAt", args: [30] })
+  const loud = calibrated({ quiet: 300, speaker: { volume: 35 } })
+  assert.equal(loud.speaker.volumes, undefined)
+})
+
+test("a silent or overloaded mic does not turn the speaker up", () => {
+  for (const error of ["silent", "clipped", "rate"])
+    assert.equal(calibrated({ sweep: () => ({ ok: false, error, text: "" }) }).speaker.volumes, undefined)
+})
+
+test("a volume the user set: used as it is, within the limits, and back at the end", () => {
+  const t = calibrated({ settings: { calibration: { volume: 44 } } })
+  assert.equal(t.tune().failure, null)
+  assert.deepEqual(t.speaker.volumes, [44, 30])
+  assert.deepEqual(sweptAt(t), [44])
+  assert.deepEqual(calibrated({ settings: { limitMax: 40, calibration: { volume: 44 } } }).speaker.volumes, [40, 30])
+  assert.equal(calibrated({ settings: { calibration: { volume: 30 } } }).speaker.volumes, undefined)
+  // Too quiet is the user's to change.
+  const quiet = calibrated({ quiet: 50, settings: { calibration: { volume: 44 } } })
+  assert.deepEqual(quiet.speaker.volumes, [44, 30])
+  assert.deepEqual(errorText(quiet.tune().failure), { key: "tune.error.quiet", args: [] })
+})
+
+for (const [what, stop] of [["stop", E.UI_TUNE_CANCEL], ["closing the window", E.UI_EQ_CLOSE]]) {
+  test(what + " at any moment puts the volume back, with the EQ", () => {
+    for (let at = 8000; at < 90000; at += 3700) {
+      const t = setup({ quiet: 40, speaker: { eq: { trebleAmount: 1.25 } }, assumptions: { leaveSeconds: 5 } })
+      t.send(E.UI_TUNE_CALIBRATE)
+      t.wait(at)
+      t.send(stop)
+      t.wait(8000)
+      assert.deepEqual([t.speaker.volume, t.speaker.eq.trebleAmount, t.tune().restore], [30, 1.25, null], "at " + at)
+    }
+  })
+}
+
+test("stop while the volume is on its way: the user's still wins", () => {
+  for (let at = 20000; at < 40000; at += 110) {
+    const t = setup({ quiet: 40, speaker: { replyMs: 90 } })
+    t.send(E.UI_TUNE_CALIBRATE)
+    t.wait(at)
+    t.send(E.UI_TUNE_CANCEL)
+    t.wait(5000)
+    assert.equal(t.speaker.volume, 30, "stopped at " + at)
+  }
+})
+
+test("the shell died: the next start puts the volume back, also when the EQ was not touched yet", () => {
+  for (const at of [38000, 150000]) {
+    const a = setup({ quiet: 40, speaker: { eq: { trebleAmount: 1.25 } } })
+    a.send(E.UI_TUNE_CALIBRATE)
+    a.wait(at)
+    assert.ok(a.speaker.volume > 30)
+    const b = setup({ speaker: { eq: Object.assign({}, a.speaker.eq), volume: a.speaker.volume }, saved: a.saved.tune })
+    b.wait(4000)
+    assert.deepEqual([b.speaker.volume, b.speaker.eq.trebleAmount], [30, 1.25])
+    assert.equal(JSON.parse(b.saved.tune).restore, null)
+    assert.equal(notices(b)[0].body.key, "tune.restored")
+    // Turned to something else since: that stays.
+    const c = setup({ speaker: { eq: Object.assign({}, a.speaker.eq), volume: 21 }, saved: a.saved.tune })
+    c.wait(4000)
+    assert.equal(c.speaker.volume, 21)
+    assert.equal(c.tune().restore, null)
+  }
+})
+
+test("the speaker goes away while it is turned up: its volume is put back when it returns", () => {
+  const t = setup({ quiet: 40 })
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(120000)
+  t.speaker.down = true
+  t.wait(5 * MINUTE)
+  assert.equal(t.speaker.volume, 50)
+  t.speaker.down = false
+  t.wait(MINUTE)
+  assert.equal(t.speaker.volume, 30)
+  assert.equal(t.tune().restore, null)
+})
+
+test("someone turns the volume during the level check: it stops at once, and theirs stays", () => {
+  const t = calibrated({ quiet: 40, sweep: (c, api) => {
+    if (c.n === 4) { api.speaker.volume = 12; api.speaker.push("player:volume", { type: "i32_", i32_: 12 }) }
+  } })
+  assert.equal(t.tune().failure.error, "volume")
+  assert.equal(t.sweeps.length, 5)
+  assert.equal(t.speaker.volume, 12)
+  assert.equal(t.tune().restore, null)
+})
+
+test("a speaker that does not take the volume", () => {
+  const t = calibrated({ quiet: 40, speaker: { stuckVolume: true } })
+  assert.deepEqual(errorText(t.tune().failure), { key: "tune.error.volumeSet", args: ["35"] })
+  assert.equal(t.tune().restore, null)
+})
+
+test("measure once goes to the volume of the calibration, so the two can be compared", () => {
+  const t = calibrated({ quiet: 40 })
+  const results = t.tune().session.results.length
+  t.speaker.volume = 25
+  t.speaker.push("player:volume", { type: "i32_", i32_: 25 })
+  t.wait(200)
+  t.speaker.volumes = []
+  t.send(E.UI_TUNE_MEASURE)
+  t.wait(2 * MINUTE)
+  assert.deepEqual(t.speaker.volumes, [50, 25])
+  assert.equal(t.tune().session.results.length, results + 1)
+})
+
+test("the automatic volume works where every change must be signed", () => {
+  const t = calibrated({ quiet: 40, speaker: { signed: "all" } })
+  assert.equal(t.tune().failure, null)
+  assert.deepEqual(t.speaker.volumes, [35, 40, 45, 50, 30])
+})
+
+test("the window shows the volume setting, and the volume in the level check", () => {
+  const t = setup({ quiet: 40, settings: { limitMax: 55 } })
+  const shown = () => sel.views(t.state(), {}).eq.tune
+  assert.deepEqual(shown().volume, { auto: true, value: 30, from: 0, to: 55, hint: { key: "tune.volumeAutoHint", args: [55] } })
+  t.send(E.UI_SETTINGS_CHANGED, { patch: { calibration: { volume: 41 } } })
+  assert.deepEqual([shown().volume.auto, shown().volume.value], [false, 41])
+  t.send(E.UI_SETTINGS_CHANGED, { patch: { calibration: { volume: -1 } } })
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(32000)
+  assert.equal(shown().run.phase, "level")
+  assert.equal(shown().run.volume.key, "tune.volumeNow")
+  assert.ok(shown().run.volume.args[0] > 30)
+})

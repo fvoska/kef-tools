@@ -95,7 +95,22 @@ function nextLevel(level, heard, a) {
   return Math.round(Math.min(level + Math.max(more, 0), level + a.micPeakMaxDb - 6 - heard.peakDb, highest))
 }
 
+// The highest volume the automatic one may use.
+// limitMax: the user's own highest, or -1; most: the speaker's.
+function volumeCap(a, limitMax, most) { return Math.min(limitMax >= 0 ? limitMax : a.autoVolume.highest, most) }
+
+// The volume for the next sweep, after the loudest sweep at `volume` was heard
+// like this. The same: louder is not needed, or would not help.
+function nextVolume(volume, heard, a, cap) {
+  var v = a.autoVolume
+  if (heard.ok ? heard.snrDb === null || heard.snrDb >= v.goodSnrDb : heard.error !== "notHeard") return volume
+  // Nothing heard: the wrong mic or output is as likely as a low volume.
+  var top = heard.ok ? cap : Math.min(cap, v.unheard)
+  return Math.max(volume, Math.min(volume + v.step, top))
+}
+
 module.exports = {
   channels: channels, within: within, states: states, neutralLevels: neutralLevels, valuesFor: valuesFor,
-  crossovers: crossovers, crossoverValues: crossoverValues, nextLevel: nextLevel
+  crossovers: crossovers, crossoverValues: crossoverValues, nextLevel: nextLevel,
+  volumeCap: volumeCap, nextVolume: nextVolume
 }

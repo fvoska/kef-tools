@@ -14,7 +14,7 @@ const line = (o) => ({ code: 0, stdout: JSON.stringify(o) + "\n" })
 const UMIK = { name: "umik", label: "Umik-1", match: true, volumeDb: 0, muted: false }
 const KEF = { name: "kef", label: "KEF LSX II LT", match: true, volumeDb: 0, muted: false, playing: [] }
 
-// options: speaker (fakeSpeaker's), room (room.js's), settings, devices,
+// options: quiet (dB the sweeps are quieter than usual; a step of the volume is 1 dB), speaker (fakeSpeaker's), room (room.js's), settings, devices,
 // saved (calibration.json), profiles (eq-profiles.json), assumptions,
 // window: false to leave the EQ window closed, sweep(call) → an answer to give in place of the room's, or undefined.
 function setup(options) {
@@ -30,6 +30,11 @@ function setup(options) {
     if (argv[3] === "devices") return Rx.timer(50, scheduler).pipe(Rx.map(() => line(Object.assign({ ok: true, numpy: true, sources: [UMIK], sinks: [KEF] }, o.devices))))
     return Rx.timer(20, scheduler).pipe(Rx.map(() => o.file ? line(o.file(argv)) : { code: 1, stdout: "" }))
   }
+  const heard = (call, db) => {
+    const loud = call.level + call.volume - 30 - (o.quiet || 0)
+    return 65 + loud < 3 ? { ok: false, error: "notHeard", text: "" }
+      : { ok: true, db, snrDb: 65 + loud, peakDb: loud - 20, delayMs: 120, outputDb: 0, micDb: 0 }
+  }
   // A sweep: the curve in parts while it plays, then the answer.
   const lines = (argv) => {
     const arg = (name) => { const i = argv.findIndex((x) => x === name || x.startsWith(name + "=")); return i < 0 ? "" : argv[i].includes("=") ? argv[i].split("=")[1] : argv[i + 1] }
@@ -38,14 +43,14 @@ function setup(options) {
     // The room is heard as the EQ is in the middle of the sweep.
     return Rx.timer(700 + ms / 2, scheduler).pipe(Rx.mergeMap(() => {
       const call = { channel: arg("--channel"), level: Number(arg("--level")), label: arg("--label"), cal: arg("--cal"), bass,
-        eq: Object.assign({}, speaker.eq), at: scheduler.now(), n: sweeps.length }
+        volume: speaker.volume, eq: Object.assign({}, speaker.eq), at: scheduler.now(), n: sweeps.length }
       sweeps.push(call)
       const db = hear(call.eq, call.channel).map((v) => Math.round(v * 100) / 100)
       const parts = Rx.interval(ms / 24, scheduler).pipe(Rx.take(12),
         Rx.map((i) => ({ line: JSON.stringify({ live: db.slice(i * 20, i * 20 + 20), from: i * 20 }) })))
       const end = Rx.timer(1500, scheduler).pipe(Rx.mergeMap(() => {
         const own = o.sweep && o.sweep(call, api)
-        return Rx.of({ line: JSON.stringify(own || { ok: true, db, snrDb: 65 + call.level, peakDb: call.level - 20, delayMs: 120, outputDb: 0, micDb: 0 }) }, { code: 0 })
+        return Rx.of({ line: JSON.stringify(own || heard(call, db)) }, { code: 0 })
       }))
       return Rx.concat(parts, end)
     }))
