@@ -84,6 +84,24 @@ pw-cli set-param "$sink" Props '{ mute: false, channelVolumes: [ 0.064, 0.064 ] 
 expect "a low output volume is reported with the sweep" 'r["ok"] and abs(r["outputDb"] + 23.9) < 0.2' "$(m sweep "${io[@]}" --level -30)"
 pw-cli set-param "$sink" Props '{ channelVolumes: [ 1.0, 1.0 ] }' >/dev/null
 
+# A real filter in front of the speaker, as an EQ made with PipeWire itself.
+cat >"$tmp/eq.conf" <<'CONF'
+context.modules = [
+  { name = libpipewire-module-protocol-native } { name = libpipewire-module-client-node } { name = libpipewire-module-adapter }
+  { name = libpipewire-module-filter-chain args = {
+      node.description = "My EQ" media.name = "My EQ"
+      filter.graph = { nodes = [ { type = builtin name = eq label = bq_highshelf control = { Freq = 1000 Q = 0.7 Gain = 12 } } ] }
+      audio.channels = 2 audio.position = [ FL FR ]
+      capture.props = { node.name = "effect_input.eq" media.class = Audio/Sink }
+      playback.props = { node.name = "effect_output.eq" target.object = "alsa_output.usb-KEF_LSX_II_LT" } } } ]
+context.spa-libs = { audio.convert.* = audioconvert/libspa-audioconvert support.* = support/libspa-support }
+CONF
+pipewire -c "$tmp/eq.conf" >"$tmp/eq.log" 2>&1 & eq=$!
+for _ in $(seq 30); do pw-link -l | grep -q effect_output && break; sleep 0.1; done
+expect "a filter on the way to the speaker is noticed and named" 'next(d for d in r["sinks"] if "KEF" in d["name"])["filters"] == ["My EQ"]' "$(m devices)"
+expect "and the sweep goes around it" 'r["ok"] and max(abs(x) for x in r["db"][10:235]) < 0.2' "$(m sweep "${io[@]}" --level -30)"
+kill $eq 2>/dev/null; wait $eq 2>/dev/null
+
 # Stopping the helper stops the sound.
 python3 -I "$plugin/bin/kef-now-measure" sweep "${io[@]}" >/dev/null & p=$!
 sleep 2; kill -TERM $p; wait $p 2>/dev/null; sleep 0.3

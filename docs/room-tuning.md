@@ -70,8 +70,11 @@ Sweeping through PipeWire keeps other apps working, and is flat within 0.2 dB
 (`tests/measure-loopback.sh`). What to know:
 
 - New outputs often start at 40% volume, which is 24 dB down. KEF Now copes, but 100% leaves more room.
-- EasyEffects takes every stream it can. Sweeps are pinned to the KEF output and do not go through it, but your
-  *music* does: turn it off for the KEF, or its EQ comes on top of the calibrated one.
+- EasyEffects takes every stream it can, also one that names its output, and properties such as `node.dont-move` do not stop
+  it (tried with 7.1.6). So a sweep starts unconnected (`--target 0`) and is linked to the speaker's ports by
+  `kef-now-measure` itself, which then checks the links. Your *music* still goes through EasyEffects: turn it off for the KEF,
+  or its EQ comes on top of the calibrated one. KEF Now follows the sound back from the speaker's output, so it also names
+  filters it has never heard of.
 - An output sleeps after some seconds, so every sweep starts with a moment of near silence.
 - The KEF can be there twice, by cable and over AirPlay. Only the first is picked by itself.
 

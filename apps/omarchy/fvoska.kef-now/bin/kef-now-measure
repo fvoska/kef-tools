@@ -17,15 +17,15 @@ sound. `check` is for people and prints text.
   check [--write] [--sound]     test the assumptions on the real speaker and mic
 
 An answer is {"ok": true, ...} or {"ok": false, "error": CODE, "text": ...}.
-Codes: noNumpy, noTools, noDevice, pcMuted, playing, play, record, silent,
-clipped, notHeard, rate, file.
+Codes: noNumpy, noTools, noDevice, pcMuted, playing, rerouted, play, record,
+silent, clipped, notHeard, rate, file.
 
 The response is in dB at 240 frequencies, 24 per octave from 20 Hz. It does not
 depend on the sweep's level, so sweeps of different levels can be compared.
 
 Values that are guesses until tested come from ../assumptions.json and
-~/.config/kef-now/assumptions.json. Needs PipeWire's pw-play, pw-record and
-pw-dump, and NumPy (Arch: python-numpy) for sweep and analyze.
+~/.config/kef-now/assumptions.json. Needs PipeWire's pw-play, pw-record,
+pw-link and pw-dump, and NumPy (Arch: python-numpy) for sweep and analyze.
 """
 
 import argparse
@@ -425,24 +425,130 @@ def volume_of(node):
     return (round(db(max(levels)), 1) if levels else None), bool(p.get("mute")) or levels != [] and max(levels) == 0
 
 
-def list_devices(a):
+def parse_graph(text):
+    """pw-dump's output -> its items. When something changes while it reads,
+    it adds further lists with the changes: an item again, or its id with no
+    info for one that is gone."""
+    items, decoder, at = {}, json.JSONDecoder(), 0
+    while True:
+        while at < len(text) and text[at].isspace():
+            at += 1
+        if at >= len(text):
+            return list(items.values())
+        part, at = decoder.raw_decode(text, at)
+        for n in part if isinstance(part, list) else []:
+            if not isinstance(n, dict) or "id" not in n:
+                continue
+            if n.get("type") is None and n.get("info") is None:
+                items.pop(n["id"], None)
+            else:
+                items[n["id"]] = dict(items.get(n["id"], {}), **n)
+
+
+def graph():
+    """What PipeWire has now: nodes, ports, links, metadata."""
     need_tools("pw-dump")
     try:
         out = subprocess.run(["pw-dump", "-N"], capture_output=True, timeout=10, check=True).stdout
-        nodes = [n for n in json.loads(out) if isinstance(n, dict)]
+        return parse_graph(out.decode("utf-8", "replace"))
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         raise Problem("noTools", f"pw-dump failed: {e}")
-    streams = {}
-    for n in nodes:
-        if props_of(n).get("media.class") == "Stream/Output/Audio" and (n.get("info") or {}).get("state") == "running":
-            streams[n.get("id")] = str(props_of(n).get("application.name") or props_of(n).get("node.name") or "?")[:80]
-    playing = {}
-    for n in nodes:
-        info = n.get("info") or {}
-        if str(n.get("type", "")).endswith(":Link") and info.get("output-node-id") in streams:
-            playing.setdefault(info.get("input-node-id"), set()).add(streams[info["output-node-id"]])
+
+
+def kind_of(item):
+    return str(item.get("type", "")).rsplit(":", 1)[-1]
+
+
+# Apps that change the sound of everything that plays, by the names their nodes
+# have. Others are found by where the sound goes (Routes.behind).
+EFFECT_APPS = [
+    (r"easyeffects|easy effects|^ee_s[oi]e_", "EasyEffects"),
+    (r"pulseeffects", "PulseEffects"),
+    (r"jamesdsp|jdsp", "JamesDSP"),
+    (r"viper4linux", "ViPER4Linux"),
+]
+
+
+class Routes:
+    """Where the sound goes, from one look at the graph."""
+
+    def __init__(self, items):
+        self.nodes = {n.get("id"): n for n in items if kind_of(n) == "Node" or (props_of(n).get("node.name") and kind_of(n) not in ("Port", "Link"))}
+        self.into = {}
+        for n in items:
+            info = n.get("info") or {}
+            if kind_of(n) == "Link" and "output-node-id" in info:
+                self.into.setdefault(info.get("input-node-id"), set()).add(info["output-node-id"])
+        self.groups = {}
+        for i, n in self.nodes.items():
+            group = props_of(n).get("node.link-group")
+            if group:
+                self.groups.setdefault(group, set()).add(i)
+        self.default = ""
+        for n in items:
+            for m in n.get("metadata") or [] if kind_of(n) == "Metadata" else []:
+                if m.get("key") == "default.audio.sink" and isinstance(m.get("value"), dict):
+                    self.default = str(m["value"].get("name") or "")
+
+    def app(self, i):
+        p = props_of(self.nodes[i])
+        names = " ".join(str(p.get(k) or "") for k in ("node.name", "application.id", "application.name", "application.process.binary"))
+        return next((app for pattern, app in EFFECT_APPS if re.search(pattern, names, re.I)), None)
+
+    def label(self, i):
+        p = props_of(self.nodes[i])
+        return str(p.get("application.name") or p.get("node.description") or p.get("node.name") or "?")[:80]
+
+    def is_filter(self, i):
+        """Takes sound in and gives it on: an effects app, or one half of a
+        filter or loopback (its halves share a link group)."""
+        return self.app(i) is not None or bool(props_of(self.nodes[i]).get("node.link-group"))
+
+    def filter_name(self, i):
+        """An app's name, or what the half that shows up as an output is called."""
+        halves = self.groups.get(props_of(self.nodes[i]).get("node.link-group"), {i})
+        sinks = [h for h in halves if props_of(self.nodes[h]).get("media.class") == "Audio/Sink"]
+        return self.app(i) or self.label((sinks or [i])[0])
+
+    def behind(self, sink):
+        """-> (apps that play, filters on the way) for what reaches a sink."""
+        playing, filters, seen, todo = set(), [], set(), [sink]
+        while todo:
+            at = todo.pop()
+            for i in self.into.get(at, ()):
+                if i in seen or i not in self.nodes:
+                    continue
+                seen.add(i)
+                if self.is_filter(i):
+                    name = self.filter_name(i)
+                    if name not in filters:
+                        filters.append(name)
+                    # Its other half, and what goes into that.
+                    for half in self.groups.get(props_of(self.nodes[i]).get("node.link-group"), ()):
+                        if half not in seen:
+                            seen.add(half)
+                            todo.append(half)
+                    todo.append(i)
+                elif props_of(self.nodes[i]).get("media.class") == "Audio/Sink":
+                    todo.append(i)
+                elif (self.nodes[i].get("info") or {}).get("state") == "running":
+                    playing.add(self.label(i))
+        return sorted(playing), filters
+
+    def running_apps(self):
+        found = []
+        for i in self.nodes:
+            app = self.app(i)
+            if app and app not in found:
+                found.append(app)
+        return found
+
+
+def list_devices(a):
+    items = graph()
+    routes = Routes(items)
     found = {"Audio/Source": [], "Audio/Sink": []}
-    for n in nodes:
+    for i, n in routes.nodes.items():
         props = props_of(n)
         kind = str(props.get("media.class", "")).replace("/Virtual", "")
         if kind not in found or not props.get("node.name"):
@@ -455,15 +561,73 @@ def list_devices(a):
         except re.error:
             match = pattern.lower() in (name + " " + label).lower()
         # The same speaker over AirPlay or Bluetooth has the same name, is
-        # seconds late and may be compressed: only by choice.
-        if re.match(r"raop|bluez", name):
+        # seconds late and may be compressed; a filter's own output ("KEF with
+        # EQ") is not the speaker: only by choice.
+        if re.match(r"raop|bluez", name) or routes.is_filter(i):
             match = False
         volume, muted = volume_of(n)
         d = {"name": name, "label": label, "match": match, "volumeDb": volume, "muted": muted}
         if kind == "Audio/Sink":
-            d["playing"] = sorted(playing.get(n.get("id"), ()))
+            d["playing"], d["filters"] = routes.behind(i)
         found[kind].append(d)
-    return {"ok": True, "sources": found["Audio/Source"], "sinks": found["Audio/Sink"]}
+    return {"ok": True, "sources": found["Audio/Source"], "sinks": found["Audio/Sink"], "effects": routes.running_apps()}
+
+
+# ------------------------------------------------------------ our own wiring
+
+
+def ports_of(items, node_id, direction):
+    """The ports of a node, in order: [(id, channel)]. A virtual source has
+    only monitor ports; elsewhere they are left out."""
+    out = []
+    for n in items:
+        p = props_of(n)
+        if kind_of(n) == "Port" and p.get("node.id") == node_id and (n.get("info") or {}).get("direction") == direction:
+            out.append((bool(p.get("port.monitor")), p.get("port.id", 0), n.get("id"), str(p.get("audio.channel") or "")))
+    plain = [x for x in out if not x[0]] or out
+    return [(i, channel) for _, _, i, channel in sorted(plain)]
+
+
+def node_named(items, name):
+    return next((n.get("id") for n in items if kind_of(n) == "Node" and props_of(n).get("node.name") == name), None)
+
+
+def wire(source, target, ours, code):
+    """Links the outputs of node `source` to the inputs of node `target`,
+    channel by channel. Our stream is started unconnected (--target 0), so
+    neither the session manager nor an effects app that takes every stream
+    (EasyEffects does, also from a stream with a target) can lead it elsewhere."""
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        items = graph()
+        a, b = node_named(items, source), node_named(items, target)
+        outs, ins = ports_of(items, a, "output"), ports_of(items, b, "input")
+        if a is not None and b is not None and outs and ins:
+            break
+        time.sleep(0.05)
+    else:
+        raise Problem(code, f"no connection from {source} to {target}")
+    # One of the two is ours, with as many ports as it has channels.
+    for k, (i, channel) in enumerate(outs if ours == source else ins):
+        other = ins if ours == source else outs
+        same = next((o for o, c in other if c and c == channel), None)
+        j = same if same is not None else other[min(k, len(other) - 1)][0]
+        pair = [str(i), str(j)] if ours == source else [str(j), str(i)]
+        done = subprocess.run(["pw-link", *pair], capture_output=True, timeout=5)
+        if done.returncode != 0:
+            raise Problem(code, done.stderr.decode("utf-8", "replace").strip()[-200:])
+
+
+def wired_only(ours, other):
+    """Is node `ours` linked to node `other` and nothing else?"""
+    items = graph()
+    a, b = node_named(items, ours), node_named(items, other)
+    ends = set()
+    for n in items:
+        info = n.get("info") or {}
+        if kind_of(n) == "Link" and a in (info.get("output-node-id"), info.get("input-node-id")):
+            ends.add(info["input-node-id"] if info["output-node-id"] == a else info["output-node-id"])
+    return ends == {b}
 
 
 def start(argv):
@@ -482,19 +646,19 @@ def why(p):
         return ""
 
 
-# Nothing may move the two streams (EasyEffects takes every stream it can) or
-# give them a volume remembered from an earlier pw-play.
-PINNED = "{ node.dont-move = true, node.dont-reconnect = true, state.restore-target = false, state.restore-props = false }"
-
-
 def play_and_record(source, sink, samples, a, listen=None):
     """samples: one column per output channel. -> the recording, one channel.
     listen: called with the recording so far, many times a second."""
     rate = int(a["sampleRate"])
+    # Unconnected, with a name of their own, and without a volume that was
+    # remembered from an earlier pw-play.
+    names = [f"kef-now-{what}-{os.getpid()}" for what in ("recorder", "sweep")]
+    options = [["-P", "{ node.name = %s, state.restore-props = false, state.restore-target = false }" % n, "--target", "0"] for n in names]
     with tempfile.TemporaryDirectory(prefix="kef-now-") as d:
         out, rec = os.path.join(d, "sweep.wav"), os.path.join(d, "recording.wav")
         write_wav(out, samples, rate)
-        recorder = start(["pw-record", "-P", PINNED, "--target", source, "--rate", str(rate), "--channels", "1", "--format", "f32", rec])
+        recorder = start(["pw-record", *options[0], "--rate", str(rate), "--channels", "1", "--format", "f32", rec])
+        wire(source, names[0], names[0], "record")
         # The recording must run before the sweep starts.
         began = time.monotonic()
         while time.monotonic() - began < 5:
@@ -506,7 +670,12 @@ def play_and_record(source, sink, samples, a, listen=None):
         else:
             recorder.terminate()
             raise Problem("record", "the mic gives no sound")
-        player = start(["pw-play", "-P", PINNED, "--target", sink, out])
+        player = start(["pw-play", *options[1], out])
+        wire(names[1], sink, names[1], "play")
+        if not wired_only(names[1], sink) or not wired_only(names[0], source):
+            player.terminate()
+            recorder.terminate()
+            raise Problem("rerouted", "")
         deadline = time.monotonic() + len(samples) / rate + 10
         while True:
             try:
@@ -561,7 +730,7 @@ def keep_recording(recording, a, info):
 
 def run_sweep(a, source, sink, channel="left", level=None, calibration=None, label="", live=False):
     need_numpy()
-    need_tools("pw-play", "pw-record")
+    need_tools("pw-play", "pw-record", "pw-link")
     # With an unknown target, PipeWire plays on the default output instead.
     devices = list_devices(a)
     out = next((d for d in devices["sinks"] if d["name"] == sink), None)
@@ -939,6 +1108,13 @@ def check(args, a, problems):
                 rep.wrong(f"no {what} matches {name} = {a[name]!r}; set it to a part of one of these names:")
                 for d in devices[key]:
                     rep.note(f"{d['label']}  [{d['name']}]")
+        out = next((d for d in devices["sinks"] if d["name"] == picked.get("sinks")), {})
+        active = out.get("filters") or []
+        for name in active:
+            rep.wrong(f"{name} changes the sound on its way to the speaker: sweeps go around it, your music does not")
+        for name in devices.get("effects") or []:
+            if name not in active:
+                rep.note(f"{name} is running: if it handles the speaker's sound, turn it off for the KEF")
     except Problem as p:
         rep.wrong(str(p))
     if args.sound and len(picked) == 2 and np is not None:

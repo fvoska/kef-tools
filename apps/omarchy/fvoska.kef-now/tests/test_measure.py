@@ -267,31 +267,77 @@ class Assumptions(unittest.TestCase):
 
 
 class Devices(unittest.TestCase):
-    def test_mics_and_outputs_are_found_by_name(self):
-        def node(kind, name, label, **more):
-            return dict({"info": {"props": {"media.class": kind, "node.name": name, "node.description": label}}}, **more)
-        dump = [node("Audio/Source", "alsa_input.usb-miniDSP_Umik-1", "Umik-1 Mono"), node("Audio/Source", "webcam", "Webcam"),
-                node("Audio/Sink", "alsa_output.usb-KEF_LSX_II_LT", "KEF LSX II LT"), node("Audio/Sink", "raop_sink.KEF", "KEF LSX II LT"), node("Stream/Output/Audio", "x", "x"), {"info": None}]
-        done = mock.Mock(stdout=json.dumps(dump).encode())
+    def look(self, dump):
+        done = mock.Mock(stdout=(dump if isinstance(dump, str) else json.dumps(dump)).encode())
         with mock.patch.object(measure.subprocess, "run", return_value=done), mock.patch.object(measure.shutil, "which", return_value="/x"):
-            r = measure.list_devices(A)
+            return measure.list_devices(A)
+
+    @staticmethod
+    def node(i, kind, name, label="", state="suspended", **props):
+        return {"id": i, "type": "PipeWire:Interface:Node", "info": {"state": state, "props": dict(
+            {"media.class": kind, "node.name": name, "node.description": label or name}, **{k.replace("_", "."): v for k, v in props.items()})}}
+
+    @staticmethod
+    def link(i, a, b):
+        return {"id": i, "type": "PipeWire:Interface:Link", "info": {"output-node-id": a, "input-node-id": b}}
+
+    def fixture(self, name):
+        with open(os.path.join(HERE, "fixtures", "pipewire", name), encoding="utf-8") as f:
+            return self.look(json.load(f))
+
+    def test_mics_and_outputs_are_found_by_name(self):
+        n = self.node
+        r = self.look([n(1, "Audio/Source", "alsa_input.usb-miniDSP_Umik-1", "Umik-1 Mono"), n(2, "Audio/Source", "webcam", "Webcam"),
+                       n(3, "Audio/Sink", "alsa_output.usb-KEF_LSX_II_LT", "KEF LSX II LT"), n(4, "Audio/Sink", "raop_sink.KEF", "KEF LSX II LT"),
+                       n(5, "Stream/Output/Audio", "x"), {"id": 6, "type": "PipeWire:Interface:Node", "info": None}])
         self.assertEqual([(d["label"], d["match"]) for d in r["sources"]], [("Umik-1 Mono", True), ("Webcam", False)])
         # The same speaker over AirPlay is there, but not picked.
         self.assertEqual([d["match"] for d in r["sinks"]], [True, False])
+        self.assertEqual(r["effects"], [])
 
     def test_volume_mute_and_what_plays(self):
         def sink(i, volumes, mute):
-            return {"id": i, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink", "node.name": f"kef{i}"},
-                    "params": {"Props": [{"channelVolumes": volumes, "mute": mute}]}}}
-        dump = [sink(1, [0.064, 0.064], False), sink(2, [1.0, 1.0], True), sink(3, [], False),
-                {"id": 9, "info": {"state": "running", "props": {"media.class": "Stream/Output/Audio", "application.name": "Firefox"}}},
-                {"id": 8, "info": {"state": "idle", "props": {"media.class": "Stream/Output/Audio", "application.name": "Quiet"}}},
-                {"id": 5, "type": "PipeWire:Interface:Link", "info": {"output-node-id": 9, "input-node-id": 1}},
-                {"id": 6, "type": "PipeWire:Interface:Link", "info": {"output-node-id": 8, "input-node-id": 2}}]
-        done = mock.Mock(stdout=json.dumps(dump).encode())
-        with mock.patch.object(measure.subprocess, "run", return_value=done), mock.patch.object(measure.shutil, "which", return_value="/x"):
-            sinks = measure.list_devices(A)["sinks"]
+            s = self.node(i, "Audio/Sink", f"kef{i}")
+            s["info"]["params"] = {"Props": [{"channelVolumes": volumes, "mute": mute}]}
+            return s
+        sinks = self.look([sink(1, [0.064, 0.064], False), sink(2, [1.0, 1.0], True), sink(3, [], False),
+                           self.node(9, "Stream/Output/Audio", "ff", state="running", application_name="Firefox"),
+                           self.node(8, "Stream/Output/Audio", "q", state="idle", application_name="Quiet"), self.link(5, 9, 1), self.link(6, 8, 2)])["sinks"]
         self.assertEqual([(d["volumeDb"], d["muted"], d["playing"]) for d in sinks], [(-23.9, False, ["Firefox"]), (0.0, True, []), (None, False, [])])
+
+    def test_the_real_easyeffects(self):
+        """Dumps of EasyEffects 7.1.6 on PipeWire 1.0.5, with and without music."""
+        idle, music = self.fixture("easyeffects-idle.json"), self.fixture("easyeffects-music.json")
+        kef = [next(d for d in r["sinks"] if "KEF" in d["name"]) for r in (idle, music)]
+        self.assertEqual([d["filters"] for d in kef], [["EasyEffects"], ["EasyEffects"]])
+        self.assertEqual([r["effects"] for r in (idle, music)], [["EasyEffects"], ["EasyEffects"]])
+        # The player is found behind it.
+        self.assertEqual([d["playing"] for d in kef], [[], ["pw-play"]])
+        self.assertTrue(all(d["match"] for d in kef))
+
+    def test_a_filter_without_a_known_name(self):
+        """PipeWire's own filter-chain, called "KEF EQ" by its user: it is on the
+        way to the speaker, and its output is not taken for the speaker."""
+        n = self.node
+        r = self.look([n(1, "Audio/Sink", "alsa_output.usb-KEF", "KEF LSX II LT", "running"),
+                       n(2, "Audio/Sink", "effect_input.eq", "KEF EQ", "running", **{"node_link-group": "filter-chain-7"}),
+                       n(3, "Stream/Output/Audio", "effect_output.eq", "KEF EQ output", "running", **{"node_link-group": "filter-chain-7"}),
+                       n(4, "Stream/Output/Audio", "spotify", state="running", application_name="Spotify"), self.link(10, 3, 1), self.link(11, 4, 2)])
+        kef, own = r["sinks"]
+        self.assertEqual((kef["filters"], kef["playing"], kef["match"], own["match"]), (["KEF EQ"], ["Spotify"], True, False))
+        self.assertEqual(r["effects"], [])
+
+    def test_a_graph_that_changes_while_it_is_read(self):
+        n = self.node
+        first = [n(1, "Audio/Sink", "alsa_output.usb-KEF"), n(2, "Audio/Sink", "gone"), n(3, "Stream/Output/Audio", "p", state="idle")]
+        text = json.dumps(first) + "\n" + json.dumps([{"id": 2, "info": None}, n(3, "Stream/Output/Audio", "p", state="running"), self.link(4, 3, 1)]) + "\n[ ]\n"
+        r = self.look(text)
+        self.assertEqual([(d["name"], d["playing"]) for d in r["sinks"]], [("alsa_output.usb-KEF", ["p"])])
+
+    def test_garbage_is_an_answer_not_a_crash(self):
+        with self.assertRaises(measure.Problem) as c:
+            self.look("[{")
+        self.assertEqual(c.exception.answer["error"], "noTools")
 
 
 class FakeSpeaker(http.server.BaseHTTPRequestHandler):

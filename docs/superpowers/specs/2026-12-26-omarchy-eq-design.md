@@ -169,7 +169,7 @@ only) so an analysis can be redone without sweeping again.
 ### The Linux sound path
 
 Sweeps go through PipeWire, which holds the devices (ALSA under it is the driver layer).
-What that needs: streams pinned so that EasyEffects or a remembered volume cannot change them;
+What that needs: streams linked by hand to the speaker and the mic, and checked, as EasyEffects takes over any stream the session manager connects;
 a near-silent lead-in, as a sleeping output swallows the first moment; the volumes on
 the PC read with every sweep, as another app can change them; the same speaker over AirPlay never picked by
 itself; anything else that plays on the output named.
