@@ -344,6 +344,28 @@ class Devices(unittest.TestCase):
         self.assertEqual(c.exception.answer["error"], "noTools")
 
 
+class Measurements(unittest.TestCase):
+    def test_a_file_is_written_whole_and_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "room.json")
+            self.assertEqual(measure.write_file(path, '{"a": 1}'), {"ok": True, "path": os.path.realpath(path)})
+            self.assertEqual(measure.read_file(path), {"ok": True, "file": {"a": 1}})
+            for bad in (lambda: measure.write_file(path, "half {"), lambda: measure.write_file(os.path.join(d, "no", "x.json"), "{}"),
+                        lambda: measure.read_file(os.path.join(d, "none.json"))):
+                self.assertRaises(measure.Problem, bad)
+            self.assertEqual(measure.read_file(path)["file"], {"a": 1})
+            self.assertEqual(os.listdir(d), ["room.json"])
+
+    def test_forget_deletes_the_recordings_and_nothing_else(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(measure, "SWEEPS_DIR", d):
+            for n in ("20261226-234318-sub-80-80-normal.wav", "20261226-234318-sub-80-80-normal.json", "mine.wav", "notes.txt"):
+                open(os.path.join(d, n), "w").close()
+            self.assertEqual(measure.forget_recordings(), {"ok": True, "deleted": 1})
+            self.assertEqual(sorted(os.listdir(d)), ["mine.wav", "notes.txt"])
+        with mock.patch.object(measure, "SWEEPS_DIR", "/does/not/exist"):
+            self.assertEqual(measure.forget_recordings()["deleted"], 0)
+
+
 class PortAudio(unittest.TestCase):
     """Playing and recording as on a Mac, with the pretend devices in host/fake."""
 

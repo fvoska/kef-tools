@@ -15,8 +15,8 @@ var SAVE_TIMEOUT_MS = 5000
 
 // Runs the helper → one answer. A helper that dies or says nothing is an
 // answer that is not ok.
-function helper(ports, scheduler, args, timeoutMs) {
-  return Rx.defer(function () { return ports.run(["python3", "-I", ports.paths.measureHelper].concat(args), {}) }).pipe(
+function helper(ports, scheduler, args, timeoutMs, stdin) {
+  return Rx.defer(function () { return ports.run(["python3", "-I", ports.paths.measureHelper].concat(args), typeof stdin === "string" ? { stdin: stdin } : {}) }).pipe(
     Rx.take(1),
     Rx.defaultIfEmpty({ code: -1, stdout: "" }),
     Rx.timeout({ first: timeoutMs || ANSWER_MS, scheduler: scheduler, with: function () { return Rx.of({ code: -2, stdout: "" }) } }),
@@ -86,7 +86,30 @@ function tuneFilesEffect(event$, state$, ports, scheduler) {
     Rx.mergeMap(function (r) {
       return r.code === 0 ? Rx.EMPTY : Rx.of({ type: E.LOG_LINE, level: "warn", text: "wl-copy failed (exit " + r.code + ")" })
     }))
-  return Rx.merge(opened$, devices$, watch$, cal$, target$, save$, copy$)
+  var export$ = on(E.UI_TUNE_EXPORT).pipe(Rx.mergeMap(function (pair) {
+    var u = pair[1].tune
+    if (u.run) return Rx.EMPTY
+    if (!u.session) return Rx.of({ type: E.TUNE_FILE, what: "export", answer: { ok: false, error: "notMeasurement", text: "" } })
+    return helper(ports, scheduler, ["write", "--", String(pair[0].path || "").trim()], 0, tuneSlice.toExportText(u)).pipe(
+      Rx.map(function (a) { return { type: E.TUNE_FILE, what: "export", answer: a } }))
+  }))
+  // The measurement that is replaced stays next to it, once.
+  var import$ = on(E.UI_TUNE_IMPORT).pipe(Rx.mergeMap(function (pair) {
+    if (pair[1].tune.run) return Rx.EMPTY
+    var mine = ports.paths.state + "/calibration"
+    return helper(ports, scheduler, ["read", "--", String(pair[0].path || "").trim()]).pipe(Rx.mergeMap(function (a) {
+      var done = { type: E.TUNE_FILE, what: "import", answer: a, file: a.ok ? a.file : null }
+      if (!a.ok || !pair[1].tune.session) return Rx.of(done)
+      return ports.run(["cp", "--", mine + ".json", mine + ".before-import.json"], {}).pipe(Rx.take(1), Rx.map(function () { return done }))
+    }))
+  }))
+  var forget$ = on(E.UI_TUNE_DELETE_ALL).pipe(
+    Rx.filter(function (pair) { return !pair[1].tune.run }),
+    Rx.mergeMap(function () { return helper(ports, scheduler, ["forget"]) }),
+    Rx.map(function (a) {
+      return { type: E.LOG_LINE, level: a.ok ? "info" : "error", text: a.ok ? "the measurement is deleted, and " + a.deleted + " recordings" : "recordings not deleted: " + a.text }
+    }))
+  return Rx.merge(export$, import$, forget$, opened$, devices$, watch$, cal$, target$, save$, copy$)
 }
 
 module.exports = { tuneFilesEffect: tuneFilesEffect, helper: helper, devices: devices }

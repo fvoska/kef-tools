@@ -77,6 +77,11 @@ state "your EQ is back when the command ends" "json.dumps(s['eq'],sort_keys=True
 try "measures" 0 'Distance to the target' measure
 try "calibrates" 0 'Distance to the target' calibrate
 try "the result is there for the next command" 0 'Best' sweeps
+try "exports the sweeps" 0 'Exported to .*room.json' sweeps export "$tmp/room.json"
+try "deletes them all" 0 'deleted' sweeps delete all
+try "they are gone" 1 'ot measured|easure' sweeps
+try "imports them again" 0 'Imported from' sweeps import "$tmp/room.json"
+try "and there they are" 0 'Best' sweeps
 if pgrep -f "$plugin/host/kef-now-host.js" >/dev/null; then report 1 "nothing is left running"; else report 0 "nothing is left running"; fi
 [ $fail = 0 ] || tail -60 "$tmp/state/kef-now/kef-now.log" | cut -c1-200
 exit $fail

@@ -93,7 +93,22 @@ FloatingWindow {
   function browse(title, use) {
     picker.item.title = title
     picker.item.picked = use
-    picker.item.open()
+    picker.item.pick()
+  }
+  function exportSweeps() {
+    picker.item.title = strings.t("sweeps.export")
+    picker.item.picked = function(path) { root.send(root.ev.UI_TUNE_EXPORT, { path: path }) }
+    picker.item.save("kef-now-sweeps-" + new Date().toISOString().slice(0, 10) + ".json")
+  }
+  function importSweeps() { browse(strings.t("sweeps.import"), function(path) { root.send(root.ev.UI_TUNE_IMPORT, { path: path }) }) }
+  // The sweep whose Delete was clicked once; -2: that of all of them.
+  property int sweepToDelete: -1
+  Timer { id: sweepTimer; interval: 4000; onTriggered: root.sweepToDelete = -1 }
+  function deleteSweep(id) {
+    if (sweepToDelete !== id) { sweepToDelete = id; sweepTimer.restart(); return }
+    sweepToDelete = -1
+    if (id === -2) send(ev.UI_TUNE_DELETE_ALL)
+    else send(ev.UI_TUNE_DELETE, { id: id })
   }
 
   FocusScope {
@@ -674,11 +689,23 @@ FloatingWindow {
           }
 
           Caption {
+            id: emptyText
             visible: !root.run && ((root.mode === "room" && !root.chart) || (root.mode === "sweeps" && root.sweeps.rows.length === 0))
             anchors.centerIn: parent
             width: Math.min(parent.width, Style.space(360))
             horizontalAlignment: Text.AlignHCenter
             text: strings.t(root.mode === "sweeps" ? "chart.sweepsEmpty" : "chart.empty")
+          }
+
+          Column {
+            visible: !root.run && root.mode === "sweeps" && root.sweeps.rows.length === 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: emptyText.bottom
+            anchors.topMargin: Style.space(12)
+            width: emptyText.width
+            spacing: Style.space(8)
+            PlainButton { visible: root.canBrowse; anchors.horizontalCenter: parent.horizontalCenter; text: strings.t("sweeps.import"); onClicked: root.importSweeps() }
+            FileNote { width: parent.width; horizontalAlignment: Text.AlignHCenter }
           }
 
           // ---------------- the room
@@ -777,9 +804,20 @@ FloatingWindow {
             }
             Caption { id: sweepsHint; anchors.top: sweepChart.bottom; anchors.topMargin: Style.space(8); width: parent.width; text: strings.t("chart.sweepsHint") }
 
+            Row {
+              id: sweepButtons
+              anchors.top: sweepsHint.bottom
+              anchors.topMargin: Style.space(8)
+              spacing: Style.space(8)
+              PlainButton { visible: root.canBrowse; text: strings.t("sweeps.import"); onClicked: root.importSweeps() }
+              PlainButton { visible: root.canBrowse; text: strings.t("sweeps.export"); onClicked: root.exportSweeps() }
+              PlainButton { text: strings.t(root.sweepToDelete === -2 ? "sweeps.deleteAllSure" : "sweeps.deleteAll"); onClicked: root.deleteSweep(-2) }
+            }
+            FileNote { id: fileNote; anchors.top: sweepButtons.bottom; anchors.topMargin: text === "" ? 0 : Style.space(6); height: text === "" ? 0 : implicitHeight; width: parent.width }
+
             ScrollView {
               id: sweepList
-              anchors.top: sweepsHint.bottom
+              anchors.top: fileNote.bottom
               anchors.topMargin: Style.space(6)
               anchors.bottom: parent.bottom
               width: parent.width
@@ -798,7 +836,10 @@ FloatingWindow {
                     worst: root.sweeps.rows[root.sweeps.rows.length - 1].rms
                     mark: [modelData.best ? strings.t("chart.best") : "", modelData.now ? strings.t("chart.inUse") : ""].filter(function(x) { return x !== "" }).join(", ")
                     chosen: modelData.chosen
+                    canDelete: modelData.canDelete
+                    sure: root.sweepToDelete === modelData.id
                     onPicked: root.send(root.ev.UI_TUNE_SELECT, { id: modelData.id })
+                    onDeleted: root.deleteSweep(modelData.id)
                   }
                 }
                 Caption { visible: root.sweeps.sub !== null; width: parent.width; topPadding: Style.space(12); bottomPadding: Style.space(4); text: strings.t("chart.subTitle") }
@@ -888,7 +929,10 @@ FloatingWindow {
     property real worst: 1
     property bool chosen: false
     property bool canPick: true
+    property bool canDelete: false
+    property bool sure: false
     signal picked()
+    signal deleted()
     height: rowText.implicitHeight + Style.space(8)
     radius: Style.space(4)
     color: chosen ? root.selectedFill : (rowMouse.containsMouse && canPick ? Style.hoverFillFor(root.foreground, Commons.Color.accent) : "transparent")
@@ -907,12 +951,29 @@ FloatingWindow {
       anchors.verticalCenter: parent.verticalCenter
       height: Style.space(8)
       radius: Style.space(4)
-      width: Math.max(Style.space(3), (parent.width * 0.45 - Style.space(150)) * sweepRow.rms / Math.max(0.1, sweepRow.worst))
+      width: Math.max(Style.space(3), (parent.width * 0.45 - Style.space(230)) * sweepRow.rms / Math.max(0.1, sweepRow.worst))
       color: sweepRow.mark !== "" ? root.foreground : root.dim
     }
     PlainLabel { id: rowRms; anchors.left: rowBar.right; anchors.leftMargin: Style.space(8); anchors.verticalCenter: parent.verticalCenter; text: sweepRow.rms.toFixed(1) + " dB" }
     Caption { anchors.left: rowRms.right; anchors.leftMargin: Style.space(8); anchors.verticalCenter: parent.verticalCenter; text: sweepRow.mark; wrapMode: Text.NoWrap }
     MouseArea { id: rowMouse; anchors.fill: parent; enabled: sweepRow.canPick; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sweepRow.picked() }
+    // Above the row's own mouse area. In the same place in every row.
+    Caption {
+      visible: sweepRow.canDelete
+      anchors.right: parent.right
+      anchors.rightMargin: Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      wrapMode: Text.NoWrap
+      text: strings.t(sweepRow.sure ? "sweeps.deleteSure" : "sweeps.delete")
+      color: sweepRow.sure ? root.urgent : root.dim
+      MouseArea { anchors.fill: parent; anchors.margins: -Style.space(6); cursorShape: Qt.PointingHandCursor; onClicked: sweepRow.deleted() }
+    }
+  }
+  // How the last export or import went.
+  component FileNote: Caption {
+    visible: text !== ""
+    text: root.tune && root.tune.file ? root.tr(root.tune.file.text) : ""
+    color: root.tune && root.tune.file && root.tune.file.failed ? root.urgent : root.dim
   }
 
   // One EQ control: its name and value, a switch when it has one, and its

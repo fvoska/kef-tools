@@ -18,6 +18,8 @@ Everything the EQ window does:
   kef-now room                       how near the target is, before and now
   kef-now effects                    what each setting typically does, and does here
   kef-now sweeps [NUMBER]            every swept EQ, the nearest first
+  kef-now sweeps delete NUMBER | all  one sweep; or the measurement with its recordings
+  kef-now sweeps export | import FILE  the measurement, to look at it on another computer
   kef-now curves                     all curves as text, for a spreadsheet
   kef-now old-eq                     put back the EQ from before calibration
   kef-now profile                    the profiles: KEF Connect's on the speaker, * is on,
@@ -193,6 +195,8 @@ def with_paths(argv):
     """The plugin does not know the folder this runs in."""
     out = list(argv)
     if out[:2] == ["mic", "file"] and len(out) == 3 and out[2] != "none":
+        out[2] = full_path(out[2])
+    if len(out) == 3 and out[0] == "sweeps" and out[1] in ("export", "import"):
         out[2] = full_path(out[2])
     if out[:1] == ["target"] and len(out) >= 2 and out[-1] not in ("harman", "bk", "flat", "file"):
         out[-1] = full_path(out[-1])

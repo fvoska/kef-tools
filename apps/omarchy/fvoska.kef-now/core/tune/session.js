@@ -53,6 +53,31 @@ function measured(state, values) {
   return { target: { id: t.id, name: t.name }, before: of(s.results[0].db), after: of(s.results[i].db) }
 }
 
-module.exports = {
+// Can this sweep be deleted alone? Not the first, which the others are compared
+// with, nor neutral, which the prediction builds on.
+function deletable(session, id) {
+  var r = session.results[id]
+  return !!r && id > 0 && r.kind !== "neutral"
+}
+
+// The session without one sweep. That of a single setting is no longer in the
+// prediction either.
+function without(session, id) {
+  if (!deletable(session, id)) return session
+  var gone = session.results[id]
+  var results = session.results.filter(function (r, i) { return i !== id })
+  return Object.assign({}, session, {
+    results: results,
+    best: session.best === id ? best(results) : session.best > id ? session.best - 1 : session.best,
+    positions: gone.kind !== "axis" ? session.positions : session.positions.map(function (p) {
+      var effects = Object.assign({}, p.effects)
+      effects[gone.axis] = (effects[gone.axis] || []).filter(function (e) { return e.level !== gone.level })
+      if (effects[gone.axis].length === 0) delete effects[gone.axis]
+      return Object.assign({}, p, { effects: effects })
+    })
+  })
+}
+
+module.exports = { deletable: deletable, without: without,
   target: target, range: range, score: score, fixedOf: fixedOf, sameFixed: sameFixed, resultFor: resultFor, best: best, measured: measured
 }

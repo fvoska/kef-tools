@@ -192,7 +192,7 @@ function sweeps(state, values) {
     return {
       id: i, label: whatText(r), details: r.kind === "axis" || r.kind === "neutral" || r.kind === "again" ? [] : levelsTexts(r.levels),
       rms: Math.round(scores[i].rms * 10) / 10, change: Math.round((scores[i].rms - scores[0].rms) * 10) / 10,
-      best: i === s.best, now: i === now, chosen: i === chosen
+      best: i === s.best, now: i === now, chosen: i === chosen, canDelete: session.deletable(s, i)
     }
   }).sort(function (a, b) { return scores[a.id].rms - scores[b.id].rms || a.id - b.id })
   function line(id, i, label) { return { id: id, label: label, db: shift(curves.smooth(s.results[i].db, SMOOTH), scores[i].offset - target.zero) } }
@@ -317,7 +317,7 @@ function liveView(state) {
 }
 
 // The errors with a text of their own; true: it has the details in it.
-var ERRORS = {
+var ERRORS = { notMeasurement: true, write: true,
   noNumpy: false, noTools: true, noMic: false, noOutput: false, noDevice: true, offline: false, input: true, muted: false,
   pcMuted: true, playing: true, rerouted: false, eq: true, silent: false, clipped: false, notHeard: false, noRight: false, quiet: false,
   subSilent: false, subUp: true, subDown: true, noisy: false, volume: false, pcVolume: false,
@@ -365,6 +365,12 @@ function volumeView(state) {
   }
 }
 
+// How the last export or import went, or null.
+function fileView(f) {
+  if (!f || f.status === "busy") return null
+  return { failed: f.status === "failed", text: f.status === "failed" ? errorText(f.error) : t(f.what === "export" ? "sweeps.exported" : "sweeps.imported", [f.path]) }
+}
+
 function tuneView(state, values, ready) {
   var u = state.tune
   var c = state.settings.calibration
@@ -377,6 +383,7 @@ function tuneView(state, values, ready) {
   return {
     run: runView(state),
     failure: errorText(u.failure),
+    file: fileView(u.file),
     cancelled: !!u.failure && u.failure.error === "cancelled",
     canStart: ready && !u.run && !(d.status === "ok" && !d.numpy),
     mic: { value: c.mic, options: deviceOptions(d.sources, c.mic) },
@@ -406,7 +413,7 @@ function tuneView(state, values, ready) {
   }
 }
 
-module.exports = {
+module.exports = { fileView: fileView,
   runView: runView, whatText: whatText, levelsTexts: levelsTexts,
   chart: chart, effects: effects, here: here, sweeps: sweeps, liveView: liveView, chartText: chartText, tuneView: tuneView,
   errorText: errorText, filtersView: filtersView, volumeView: volumeView, targetText: targetText, ERRORS: ERRORS

@@ -92,6 +92,8 @@ the speaker's EQ controls, calibration and profiles, and a chart of the room.
 - **The room** (chart): before, predicted and measured against the target. The prediction follows the controls.
 - **Each setting:** what every setting typically does, and what it does here.
 - **All sweeps:** every EQ that was swept, the closest to the target first. Click one to see it.
+  Delete a single sweep, for example one with a noise in it, or all of them with their recordings. Export the measurement to a file and import it
+  on another computer; the one that an import replaces is kept as `calibration.before-import.json` next to `calibration.json`.
 - **Profiles:** `~/.config/kef-now/eq-profiles.json`.
 
 It needs a measuring mic with its calibration file (made for the UMIK-1), the PC connected to

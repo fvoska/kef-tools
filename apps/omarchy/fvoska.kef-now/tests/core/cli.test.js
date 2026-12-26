@@ -153,6 +153,53 @@ test("measure, room, effects, sweeps, curves, old-eq after a calibration", () =>
   assert.equal(t.speaker.eq.trebleAmount, 2)
 })
 
+test("sweeps: deleted one by one or all, exported and imported", () => {
+  const disk = {}
+  let forgotten = 0
+  const file = (argv, opts) => {
+    const [what, , path] = argv.slice(3)
+    if (what === "write") { disk[path] = opts.stdin; return { ok: true, path } }
+    if (what === "read") return path in disk ? { ok: true, file: JSON.parse(disk[path]) } : { ok: false, error: "file", text: "no such file" }
+    if (what === "forget") { forgotten++; return { ok: true, deleted: 3 } }
+    return { ok: false, error: "helper", text: "" }
+  }
+  const t = measured({ file, speaker: { eq: { trebleAmount: 2 } } })
+  const s = () => t.tune().session
+  const whole = s()
+  assert.match(t.type("sweeps export /x/room.json").text, /^Exported to \/x\/room\.json/)
+
+  // One of a single setting: gone from the list and from the prediction.
+  const id = whole.results.findIndex((r) => r.kind === "axis" && r.axis === "treble")
+  const level = whole.results[id].level
+  assert.ok(whole.positions[0].effects.treble.some((e) => e.level === level))
+  assert.equal(t.type("sweeps delete " + id).ok, true)
+  assert.equal(s().results.length, whole.results.length - 1)
+  assert.ok(!(s().positions[0].effects.treble || []).some((e) => e.level === level))
+  assert.deepEqual(s().results[s().best], whole.results[whole.best], "the best is still the best")
+  assert.equal(t.type("room").ok, true)
+  assert.equal(t.type("effects").ok, true)
+  // The best one: the next is the best then.
+  assert.equal(t.type("sweeps delete " + s().best).ok, true)
+  assert.ok(s().best >= 0 && s().results[s().best])
+  // The one the others are compared with, neutral, and nonsense: not alone.
+  for (const x of ["0", String(s().results.findIndex((r) => r.kind === "neutral")), "99", "-1", "x", ""]) assert.equal(t.type(["sweeps", "delete", x]).ok, false, x)
+
+  assert.equal(t.type("sweeps delete all").ok, true)
+  t.wait(1000)
+  assert.deepEqual([s(), forgotten], [null, 1])
+  assert.equal(t.type("sweeps").ok, false)
+  assert.equal(t.type("sweeps export /x/no.json").ok, false)
+
+  assert.match(t.type("sweeps import /x/room.json").text, /^Imported from/)
+  assert.deepEqual(s(), whole)
+  // What cannot be used leaves what there is.
+  Object.assign(disk, { "/x/other.json": "{}", "/x/half.json": JSON.stringify({ session: Object.assign({}, whole, { positions: [] }) }), "/x/list.json": "[1]" })
+  for (const f of ["other", "half", "list", "missing"]) assert.equal(t.type("sweeps import /x/" + f + ".json").ok, false, f)
+  assert.deepEqual(s(), whole)
+  // The one that is replaced is kept next to it.
+  assert.ok(t.ports.callsTo("run").some((c) => c.args[0][0] === "cp" && /calibration\.before-import\.json$/.test(c.args[0][3])))
+})
+
 test("effects before any measurement: what is typical", () => {
   const r = terminal().type("effects")
   assert.match(r.text, /Typical, not measured here yet/)

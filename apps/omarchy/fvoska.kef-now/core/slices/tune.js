@@ -24,6 +24,7 @@
 //   dies during a run puts the EQ back at the next start (effects/tune.js).
 var E = require("../events.js").E
 var curves = require("../tune/curves.js")
+var session = require("../tune/session.js")
 
 var MAX_POSITIONS = 20
 var MAX_RESULTS = 80
@@ -37,7 +38,8 @@ function initial() {
     cal: { status: "none", info: null, error: null },                                // status: none | reading | ok | failed
     ownTarget: null,                                                                 // { name, db }
     targetError: null,
-    run: null, failure: null, session: null, selected: -1, restore: null
+    run: null, failure: null, session: null, selected: -1, restore: null,
+    file: null                                    // the last export or import: { what, status: busy | ok | failed, path, error }
   }
 }
 
@@ -91,6 +93,20 @@ function load(slice, text) {
     restore: isObject(r) && isObject(r.values) && Array.isArray(r.tests)
       ? { values: r.values, tests: r.tests.filter(isObject), volume: validVolume(r.volume) } : null
   })
+}
+
+// What an export writes. calibration.json itself can be imported too.
+function toExportText(slice) {
+  return JSON.stringify({ kefNow: "measurement", version: 1, session: slice.session, ownTarget: slice.ownTarget }) + "\n"
+}
+
+function imported(slice, event) {
+  var f = isObject(event.file) ? event.file : {}
+  var s = validSession(f.session)
+  if (!s) return set(slice, { file: { what: "import", status: "failed", path: slice.file ? slice.file.path : "", error: { error: "notMeasurement", text: "" } } })
+  var own = !slice.ownTarget && isObject(f.ownTarget) && curves.isCurve(f.ownTarget.db)
+    ? { name: String(f.ownTarget.name || "").slice(0, 60), db: f.ownTarget.db } : slice.ownTarget
+  return set(slice, { session: s, selected: -1, ownTarget: own, failure: null, file: { what: "import", status: "ok", path: slice.file ? slice.file.path : "", error: null } })
 }
 
 function toFileText(slice) {
@@ -151,10 +167,24 @@ function reduce(slice, event) {
     return set(slice, { session: event.session, selected: -1 })
   case E.UI_TUNE_SELECT:
     return slice.session && slice.session.results[event.id] ? set(slice, { selected: event.id }) : slice
+  case E.UI_TUNE_DELETE:
+    var left = slice.session && !slice.run ? session.without(slice.session, event.id) : slice.session
+    return left === slice.session ? slice : set(slice, { session: left, selected: -1, file: null })
+  case E.UI_TUNE_DELETE_ALL:
+    return slice.run ? slice : set(slice, { session: null, selected: -1, failure: null, file: null })
+  case E.UI_TUNE_EXPORT:
+  case E.UI_TUNE_IMPORT:
+    if (slice.run) return slice
+    return set(slice, { file: { what: event.type === E.UI_TUNE_EXPORT ? "export" : "import", status: "busy", path: String(event.path || ""), error: null } })
+  case E.TUNE_FILE:
+    if (slice.run) return set(slice, { file: null })
+    if (!a.ok) return set(slice, { file: { what: event.what, status: "failed", path: slice.file ? slice.file.path : "", error: problem(a) } })
+    if (event.what === "import") return imported(slice, event)
+    return set(slice, { file: { what: "export", status: "ok", path: String(a.path || ""), error: null } })
   case E.TUNE_ENDED:
     return set(slice, { run: null, failure: event.failure ? problem(event.failure) : null, restore: event.restored ? null : slice.restore })
   }
   return slice
 }
 
-module.exports = { key: "tune", initial: initial, reduce: reduce, toFileText: toFileText }
+module.exports = { key: "tune", initial: initial, reduce: reduce, toFileText: toFileText, toExportText: toExportText }

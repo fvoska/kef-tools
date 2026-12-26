@@ -8,6 +8,8 @@ sound. `check` is for people and prints text.
   devices                       the sound inputs and outputs
   cal FILE [--keep-in DIR]      read a mic calibration file (and keep a copy)
   target FILE                   read a target curve: "frequency dB" lines
+  write FILE, read FILE         a measurement (JSON) from stdin to a file; from a file
+  forget                        delete the recordings that were kept
   sweep --source NODE --sink NODE [--channel left|right|both] [--level DB]
         [--cal FILE] [--label TEXT] [--live] [--range LOW HIGH --seconds S]
                                 play a sweep, record it, give the response;
@@ -851,6 +853,44 @@ def keep_recording(recording, a, info):
     return base + ".wav"
 
 
+def forget_recordings():
+    """Only what keep_recording made: by its names."""
+    deleted = 0
+    for n in os.listdir(SWEEPS_DIR) if os.path.isdir(SWEEPS_DIR) else []:
+        if re.fullmatch(r"\d{8}-\d{6}-[\w.+-]+\.(wav|json)", n):
+            os.unlink(os.path.join(SWEEPS_DIR, n))
+            deleted += n.endswith(".wav")
+    return {"ok": True, "deleted": deleted}
+
+
+def write_file(path, text):
+    """Whole or not at all: a new file takes the place of one with that name."""
+    path = os.path.realpath(os.path.expanduser(path))
+    new = f"{path}.{os.getpid()}.new"
+    try:
+        json.loads(text)
+        with open(new, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(new, path)
+    except (OSError, ValueError) as e:
+        if os.path.exists(new):
+            os.unlink(new)
+        raise Problem("write", str(e))
+    return {"ok": True, "path": path}
+
+
+def read_file(path):
+    try:
+        if os.path.getsize(path) > 20 * 1024 * 1024:
+            raise Problem("notMeasurement", "too large")
+        with open(path, encoding="utf-8") as f:
+            return {"ok": True, "file": json.load(f)}
+    except OSError as e:
+        raise Problem("file", str(e))
+    except ValueError as e:
+        raise Problem("notMeasurement", str(e))
+
+
 def run_sweep(a, source, sink, channel="left", level=None, calibration=None, label="", live=False):
     need_numpy()
     if not PORTAUDIO:
@@ -1324,6 +1364,9 @@ def main(argv=None):
     p.add_argument("file")
     p.add_argument("--keep-in", default="")
     sub.add_parser("target").add_argument("file")
+    sub.add_parser("write").add_argument("file")
+    sub.add_parser("read").add_argument("file")
+    sub.add_parser("forget")
     p = sub.add_parser("sweep")
     p.add_argument("--source", required=True)
     p.add_argument("--sink", required=True)
@@ -1370,6 +1413,12 @@ def main(argv=None):
             points, _ = read_curve(args.file)
             answers = [{"ok": True, "name": os.path.splitext(os.path.basename(args.file))[0][:60],
                         "db": [round(v, 2) for v in on_grid(points)]}]
+        elif args.command == "write":
+            answers = [write_file(args.file, sys.stdin.read())]
+        elif args.command == "read":
+            answers = [read_file(args.file)]
+        elif args.command == "forget":
+            answers = [forget_recordings()]
         else:
             cal = read_calibration(args.cal) if args.cal else None
             if args.command == "sweep":

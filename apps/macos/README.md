@@ -71,6 +71,7 @@ kef-now mic file ~/Downloads/7154737_90deg.txt
 kef-now check --write --sound --cal ~/Downloads/7154737_90deg.txt    # a minute of sweeps
 kef-now calibrate                       # Ctrl+C stops it and puts your EQ back
 kef-now profile; kef-now room; kef-now effects
+kef-now sweeps export ~/Desktop/room.json   # to look at it in the EQ window on Omarchy: Import, or kef-now sweeps import
 ```
 
 - One command at a time: a second terminal is told to wait.

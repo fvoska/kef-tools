@@ -113,6 +113,11 @@ var E = {
   TUNE_LIVE: "tune/live",                     // { channel, from, db } — what is heard while a sweep plays, part by part; from 0: a new sweep
   TUNE_HEARD: "tune/heard",                   // { what, db, rms } — one part of the run is done: its response
   UI_TUNE_SELECT: "ui/tuneSelect",            // { id } — a sweep to look at, by its place in the session's results
+  UI_TUNE_DELETE: "ui/tuneDelete",            // { id } — one sweep, by its place in the results
+  UI_TUNE_DELETE_ALL: "ui/tuneDeleteAll",     // the measurement and its recordings
+  UI_TUNE_EXPORT: "ui/tuneExport",            // { path } — the measurement to a file
+  UI_TUNE_IMPORT: "ui/tuneImport",            // { path } — from a file, in place of the one there is
+  TUNE_FILE: "tune/file",                     // { what: export | import, answer, file } — how that went; file: what was read
   TUNE_SESSION: "tune/session",               // { session } — a new or longer measurement
   TUNE_ENDED: "tune/ended",                   // { failure, restored } — failure: null | { error, text, … }; restored: the user's EQ is back, or need not be
   // Profiles (effects/profiles.js).
