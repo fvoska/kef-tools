@@ -76,6 +76,7 @@ FloatingWindow {
   readonly property var modes: ["room", "effects", "sweeps"]
   property string mode: "room"
   property bool listOpen: false
+  readonly property real scrollGap: Style.space(12)
   // The profile that asks "Delete?", or is being renamed.
   property string deleting: ""
   property string renaming: ""
@@ -125,7 +126,7 @@ FloatingWindow {
           id: tabBar
           anchors.top: header.bottom
           anchors.topMargin: Style.space(12)
-          width: left.width
+          width: page.width
           options: root.tabs.map(function(k) { return strings.t("eq.tab." + k) })
           value: strings.t("eq.tab." + root.tab)
           foreground: root.foreground
@@ -139,13 +140,15 @@ FloatingWindow {
           anchors.top: tabBar.bottom
           anchors.topMargin: Style.space(14)
           anchors.bottom: parent.bottom
-          width: Style.space(340)
+          // Wider than what is in it: the scroll bar is beside the controls,
+          // not over the end of a slider.
+          width: Style.space(340) + root.scrollGap
           clip: true
           ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
           Column {
             id: page
-            width: left.availableWidth
+            width: Style.space(340)
             spacing: Style.space(12)
 
             Caption {
@@ -509,7 +512,7 @@ FloatingWindow {
         Item {
           id: right
           anchors.left: left.right
-          anchors.leftMargin: Style.space(28)
+          anchors.leftMargin: Style.space(28) - root.scrollGap
           anchors.right: parent.right
           anchors.top: parent.top
           anchors.bottom: parent.bottom
@@ -664,7 +667,7 @@ FloatingWindow {
               clip: true
               ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
               Column {
-                width: sweepList.availableWidth
+                width: sweepList.availableWidth - root.scrollGap
                 Repeater {
                   model: root.sweeps.rows
                   SweepRow {
@@ -831,6 +834,7 @@ FloatingWindow {
       step: eqRow.row.step || 1
       value: eqRow.row.kind === "level" ? eqRow.row.value : 0
       trackColor: root.selectedFill
+      wheelMoves: false
       function send(v) { root.setEq(eqRow.row.field, minimum + Math.round((v - minimum) / step) * step) }
       onMoved: function(v) { send(v) }
     }

@@ -1,7 +1,7 @@
 // The shell's PanelSlider (qs.Ui), plus limits: the parts of the track
 // outside [limitLow, limitHigh] are dimmed and each limit gets a notch, drawn
 // between the track and the knob (PanelSlider has no layer for that). Keep in
-// step with /usr/share/omarchy/shell/Ui/PanelSlider.qml. The slider itself
+// step with (but for wheelMoves) /usr/share/omarchy/shell/Ui/PanelSlider.qml. The slider itself
 // doesn't stop at the limits: the caller clamps, as it does now.
 import QtQuick
 import qs.Commons
@@ -17,6 +17,8 @@ Item {
   property real maximum: 1
   property real step: 0.05
   property bool integer: false
+  // false inside something that scrolls: the wheel is left to that.
+  property bool wheelMoves: true
   property color trackColor: bar ? Style.selectedFillFor(bar.foreground, Commons.Color.accent) : "#333"
   property color fillColor: bar ? bar.foreground : Commons.Color.foreground
   property color knobColor: bar ? bar.foreground : Commons.Color.foreground
@@ -203,6 +205,7 @@ Item {
       root.liveValue = root.value
     }
     onWheel: function(wheel) {
+      if (!root.wheelMoves) { wheel.accepted = false; return }
       if (wheel.angleDelta.y === 0) return
       var delta = wheel.angleDelta.y > 0 ? root.step : -root.step
       var next = Math.max(root.minimum, Math.min(root.maximum, root.liveValue + delta))
