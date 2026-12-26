@@ -2,7 +2,7 @@
 MACOS := apps/macos
 OMARCHY := apps/omarchy
 
-.PHONY: install build test macos-cli omarchy-install omarchy-uninstall omarchy-test omarchy-bundle omarchy-test-shell omarchy-test-window omarchy-test-host
+.PHONY: install build test macos-cli omarchy-install omarchy-uninstall omarchy-test omarchy-bundle omarchy-test-shell omarchy-test-window omarchy-test-host omarchy-fans-install omarchy-fans-uninstall
 
 ## Build KEF Now, quit the running copy, install to /Applications, launch.
 install:
@@ -28,6 +28,13 @@ omarchy-install:
 ## Give the volume keys back, disable the plugin and remove its links.
 omarchy-uninstall:
 	$(OMARCHY)/scripts/uninstall.sh
+
+## Quiet PC fans during calibration: install the helper that may slow them down (asks for the password), or remove it.
+omarchy-fans-install:
+	$(OMARCHY)/scripts/fans.sh install
+
+omarchy-fans-uninstall:
+	$(OMARCHY)/scripts/fans.sh uninstall
 
 ## Rebuild the plugin's JS bundle (core/ + RxJS) into build/kef-core.js. Commit the result.
 omarchy-bundle:

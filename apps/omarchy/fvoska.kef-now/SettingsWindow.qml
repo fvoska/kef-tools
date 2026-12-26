@@ -6,7 +6,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
-// KEF Now's Settings, in a window of their own: Speaker, General, Roon,
+// KEF Now's Settings, in a window of their own: Speaker, General, PC fans, Roon,
 // Music Assistant and Log. One for the whole shell (Service.qml makes it).
 // It floats by default (hypr/windows.lua); Hyprland's float toggle tiles it.
 //
@@ -117,6 +117,23 @@ FloatingWindow {
   // A limit switched off keeps its last value, to come back to when switched on.
   property var lastLimits: ({})
 
+  // ---------------- the PC's fans
+
+  readonly property var fans: sv ? sv.fans : null
+  readonly property int fanCount: fans ? fans.rows.length : 0
+  property bool typingFan: false
+
+  // One fan's row changed; the others are sent as they are.
+  function setFan(fan, change) {
+    if (!fans || fan.id === "") return
+    var chosen = {}
+    fans.rows.forEach(function(r) {
+      var x = r.id === fan.id ? Object.assign({}, r, change) : r
+      if (x.mode !== "keep" || x.name !== "") chosen[r.id] = { name: x.name, mode: x.mode, percent: x.percent }
+    })
+    patch({ fans: { chosen: chosen } })
+  }
+
   // ---------------- Roon
 
   property bool roonDiscovering: false
@@ -207,7 +224,7 @@ FloatingWindow {
     PanelKeyCatcher {
       id: keys
       anchors.fill: parent
-      blocked: hostField.activeFocus || massUrlField.activeFocus || massTokenField.activeFocus
+      blocked: root.typingFan || hostField.activeFocus || massUrlField.activeFocus || massTokenField.activeFocus
         || roonAddressField.activeFocus || roonZoneDropdown.popupOpen || mediaZoneDropdown.popupOpen
         || massPlayerDropdown.popupOpen
       onCloseRequested: root.requestClose()
@@ -483,6 +500,120 @@ FloatingWindow {
           }
 
           PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded }
+
+          // ---------------- the PC's fans
+
+          SettingsSection {
+            key: "fans"
+            title: strings.t("fans.title")
+            visible: !root.setupNeeded && !!root.fans && root.fans.shown
+
+            SwitchRow {
+              label: strings.t("fans.quiet")
+              hint: strings.t("fans.quietHint")
+              checked: !!root.fans && root.fans.quiet
+              onToggled: root.patch({ fans: { quiet: !root.fans.quiet } })
+            }
+
+            PlainLabel {
+              width: parent.width
+              visible: text !== ""
+              wrapMode: Text.Wrap
+              text: root.fans ? root.tr(root.fans.helperText) : ""
+              color: root.urgent
+              font.pixelSize: Style.font.caption
+            }
+
+            PlainLabel {
+              width: parent.width
+              visible: !!root.fans && root.fans.quiet
+              wrapMode: Text.Wrap
+              text: strings.t("fans.notice")
+              font.pixelSize: Style.font.caption
+            }
+
+            PlainLabel {
+              width: parent.width
+              visible: root.fanCount > 0
+              wrapMode: Text.Wrap
+              text: strings.t("fans.pump")
+              color: root.dim
+              font.pixelSize: Style.font.caption
+            }
+
+            // By number, so that a new speed does not make the rows (and a name being typed) anew.
+            Repeater {
+              model: root.fanCount
+
+              Column {
+                id: fanRow
+                required property int index
+                readonly property var fan: root.fans && root.fans.rows[index] ? root.fans.rows[index]
+                  : ({ id: "", label: null, speed: null, name: "", mode: "keep", percent: 30 })
+                width: parent.width
+                spacing: Style.space(6)
+                opacity: root.fans && root.fans.quiet ? 1 : 0.6
+
+                Item {
+                  width: parent.width
+                  implicitHeight: Math.max(fanLabel.implicitHeight, fanName.implicitHeight)
+                  Column {
+                    id: fanLabel
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.space(130)
+                    PlainLabel { width: parent.width; text: root.tr(fanRow.fan.label); wrapMode: Text.Wrap }
+                    PlainLabel { width: parent.width; text: root.tr(fanRow.fan.speed); color: root.dim; font.pixelSize: Style.font.caption }
+                  }
+                  TextField {
+                    id: fanName
+                    anchors.left: fanLabel.right
+                    anchors.leftMargin: Style.space(10)
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    placeholderText: strings.t("fans.name")
+                    foreground: root.foreground
+                    function save() { if (text !== fanRow.fan.name) root.setFan(fanRow.fan, { name: text.trim() }) }
+                    Component.onCompleted: text = fanRow.fan.name
+                    onActiveFocusChanged: { root.typingFan = activeFocus; if (!activeFocus) save() }
+                    onAccepted: keys.forceActiveFocus()
+                    Keys.onEscapePressed: { text = fanRow.fan.name; keys.forceActiveFocus() }
+                  }
+                }
+
+                ButtonGroup {
+                  width: parent.width
+                  options: [{ value: "keep", label: strings.t("fans.keep") }, { value: "min", label: strings.t("fans.min") }, { value: "off", label: strings.t("fans.off") }]
+                  value: fanRow.fan.mode
+                  foreground: root.foreground
+                  fontFamily: root.fontFamily
+                  focusable: false
+                  onChanged: function(v) { root.setFan(fanRow.fan, { mode: v }) }
+                }
+
+                // Its place stays when it does not apply.
+                Item {
+                  width: parent.width
+                  implicitHeight: fanPercent.implicitHeight
+                  opacity: fanRow.fan.mode === "min" ? 1 : 0.4
+                  PlainLabel { anchors.verticalCenter: parent.verticalCenter; text: strings.t("fans.percent") }
+                  NumberField {
+                    id: fanPercent
+                    fieldWidth: Style.space(96)
+                    anchors.right: parent.right
+                    enabled: fanRow.fan.mode === "min"
+                    from: 1
+                    to: 100
+                    value: fanRow.fan.percent
+                    foreground: root.foreground
+                    fontFamily: root.fontFamily
+                    onModified: function(v) { root.setFan(fanRow.fan, { percent: v }) }
+                  }
+                }
+              }
+            }
+          }
+
+          PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.setupNeeded && !!root.fans && root.fans.shown }
 
           // ---------------- Roon
 

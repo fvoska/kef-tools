@@ -5,6 +5,7 @@ var Model = require("../../Model.js")
 var fit = require("./fit.js")
 var plan = require("./plan.js")
 var session = require("./session.js")
+var fansView = require("./fans-view.js")
 var typical = require("./typical.js").typical
 var controls = require("../eq/controls.js")
 
@@ -408,6 +409,7 @@ function tuneView(state, values, ready) {
     result: best ? (best.kind === "before" || s.best === 0 ? t("tune.resultSame", [db1(best.rms)]) : t("tune.result", [db1(s.results[0].rms), db1(best.rms)])) : null,
     resultSub: best && s.sub ? t(s.sub.inverted ? "tune.resultSubInverted" : "tune.resultSub",
       [s.sub.high > 0 ? s.sub.high + " Hz" : t("tune.everything"), s.sub.low, controls.number(best.levels.sub === undefined ? s.sub.gain : best.levels.sub, 0)]) : null,
+    fans: fansView.lastView(state),
     warning: moved ? t("tune.moved", [db1(s.moved)]) : null,
     canPutBack: ready && !u.run && !!s && !(fit.sameLevels(fit.levelsOf(values), fit.levelsOf(s.original)) && session.sameFixed(session.fixedOf(s.original), values))
   }

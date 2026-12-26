@@ -1,6 +1,7 @@
 // Calibration: one command, no one needed in the room.
 //
 //   ready      mic, output, speaker on and on the PC's input, its EQ read
+//   fans       the PC's fans slow down, if the user wants that (effects/fans.js)
 //   level      quiet sweeps until the level is right, the speaker turned up
 //              when the loudest is too quiet, and the subwoofer heard; what is
 //              wrong shows now, while the user is still there
@@ -35,6 +36,7 @@ var session = require("../tune/session.js")
 var subwoofer = require("../tune/sub.js")
 var errorText = require("../tune/view.js").errorText
 var eq = require("./eq.js")
+var fans = require("./fans.js")
 var files = require("./tune-files.js")
 var http = require("../speaker-http.js")
 var write = require("./writes.js").write
@@ -349,6 +351,15 @@ function tuneEffect(event$, state$, ports, scheduler) {
       c.total = c.crossovers.length * 3 + states.concat([{ kind: "suggestion" }])
         .reduce(function (sum, x) { return sum + plan.channels(x.kind).length }, 0)
       return progress({ parts: c.parts, step: 0, total: c.total })
+    }
+
+    // ---------------------------------------------------------- the PC's fans
+
+    function quietFans(c) {
+      return now(function (s) {
+        var args = fans.wanted(s.settings.fans)
+        return args.length === 0 ? Rx.EMPTY : Rx.concat(progress({ phase: "fans" }), fans.hold(c, ports, scheduler, args))
+      })
     }
 
     // ---------------------------------------------------------- level
@@ -674,10 +685,11 @@ function tuneEffect(event$, state$, ports, scheduler) {
     function start(kind, s) {
       var c = run = {
         kind: kind, a: s.assumptions.values, wanted: s.settings.calibration, calFile: s.settings.calibration.file,
-        auto: true, cap: 0, volume: 0, mine: 0, touched: false, stopping: false, step: 0, total: 0, level: 0, part: -1, parts: [], restore: null, hasSub: false
+        auto: true, cap: 0, volume: 0, mine: 0, touched: false, stopping: false, step: 0, total: 0, level: 0, part: -1, parts: [], restore: null, hasSub: false,
+        fans: null
       }
       // Each part starts when the one before is done: it needs what that found.
-      var parts = (kind === "calibrate" ? [ready, level, subCheck, countdown, subs, sweeps, verify, finish] : [ready, level, measureNow])
+      var parts = (kind === "calibrate" ? [ready, quietFans, level, subCheck, countdown, subs, sweeps, verify, finish] : [ready, quietFans, level, measureNow])
         .map(function (fn) { return then(function () { return fn(c) }) })
       var all = Rx.concat(
         Rx.of({ type: E.TUNE_STARTED, kind: kind }), log("info", kind + " started"),
@@ -685,6 +697,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
         then(function () {
           var restored = true
           return Rx.concat(
+            fans.release(c),
             c.restore && c.restore.volume ? volumeBack(c.restore.volume, function (ok) { restored = ok }) : Rx.EMPTY,
             then(function () { run = null; return Rx.of({ type: E.TUNE_ENDED, kind: c.kind, failure: null, restored: restored }) }))
         })
@@ -708,6 +721,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
       var turned = c.restore && c.restore.volume
       var volumeOk = !turned
       return Rx.concat(
+        fans.release(c),
         log(failure.error === "cancelled" ? "info" : "error", "stopped: " + failure.error + (failure.text ? " (" + failure.text + ")" : "")),
         c.touched || turned ? progress({ phase: "restore" }) : Rx.EMPTY,
         turned ? Rx.concat(wait(RESTORE_AFTER_MS), volumeBack(turned, function (ok) { volumeOk = ok })) : Rx.EMPTY,
@@ -767,7 +781,8 @@ function tuneEffect(event$, state$, ports, scheduler) {
         })
       }))
 
-    return Rx.merge(commands$, recover$)
+    // Without this effect no one would stop the helper.
+    return Rx.merge(commands$, recover$).pipe(Rx.finalize(function () { if (run && run.fans) run.fans.sub.unsubscribe() }))
   })
 }
 

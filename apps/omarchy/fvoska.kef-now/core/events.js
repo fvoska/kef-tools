@@ -120,6 +120,12 @@ var E = {
   TUNE_FILE: "tune/file",                     // { what: export | import, answer, file } — how that went; file: what was read
   TUNE_SESSION: "tune/session",               // { session } — a new or longer measurement
   TUNE_ENDED: "tune/ended",                   // { failure, restored } — failure: null | { error, text, … }; restored: the user's EQ is back, or need not be
+  // The PC's fans during a calibration (effects/fans.js, bin/kef-now-fans).
+  FANS_LISTED: "fans/listed",                 // { answer } — { helper, fans: [{ id, connector, rpm }] }
+  FANS_HELD: "fans/held",                     // { ids } — slowed down
+  FANS_PROBLEM: "fans/problem",               // { error } — they are not; the calibration goes on
+  FANS_RELEASED: "fans/released",             // { early } — on their way back; early: why before the end
+  FANS_RESTORED: "fans/restored",             // { ok, slow, full } — slow, full: the ids that did not come back
   // Profiles (effects/profiles.js).
   PROFILES_READ: "profiles/read",             // { text } — eq-profiles.json ("" if none)
   PROFILE_ADDED: "profiles/added",            // { profile }

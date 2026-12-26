@@ -15,7 +15,7 @@ const read = (obj) => reduce(initialState(), { type: E.SETTINGS_READ, text: type
 const defaults = {
   loaded: true, host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
   mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
-  calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 }, sameEq: true, savedText: ""
+  calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 }, sameEq: true, fans: { quiet: false, chosen: {} }, savedText: ""
 }
 
 test("initial settings are the defaults, not loaded", () => {
@@ -166,11 +166,12 @@ test("ui/settingsChanged saves once, 200 ms later, in today's file format", () =
     musicAssistant: { url: "", player: "" },
     roon: { enabled: false, address: "", zone: "z9", mediaZone: "" },
     calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
-    sameEq: true
+    sameEq: true,
+    fans: { quiet: false, chosen: {} }
   }, null, 2) + "\n")
   // Key order is today's, exactly.
   assert.deepEqual(Object.keys(JSON.parse(text)),
-    ["host", "volumeStep", "limitMin", "limitMax", "cliamp", "barCover", "musicAssistant", "roon", "calibration", "sameEq"])
+    ["host", "volumeStep", "limitMin", "limitMax", "cliamp", "barCover", "musicAssistant", "roon", "calibration", "sameEq", "fans"])
 })
 
 test("a save result comes back as settings/saved", () => {
@@ -195,7 +196,8 @@ test("settings/missing: defaults, loaded, and one save of the defaults", () => {
     host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
     musicAssistant: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
     calibration: { mic: "", output: "", file: "", target: "harman", sub: true, volume: -1 },
-    sameEq: true
+    sameEq: true,
+    fans: { quiet: false, chosen: {} }
   }])
 })
 

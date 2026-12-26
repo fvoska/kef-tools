@@ -164,8 +164,8 @@ test("every text the window and the notifications ask for exists", () => {
     for (const m of fs.readFileSync(p, "utf8").matchAll(/\bt\("([a-z][\w.]*\w)"/gi)) wanted.add(m[1])
   }
   for (const e in view.ERRORS) wanted.add("tune.error." + e)
-  for (const p of ["ready", "level", "countdown", "sweep", "verify", "restore", "measure"]) wanted.add("tune.phase." + p)
-  for (const p of ["ready", "level", "countdown", "restore"]) wanted.add("tune.hint." + p)
+  for (const p of ["ready", "fans", "level", "countdown", "sweep", "verify", "restore", "measure"]) wanted.add("tune.phase." + p)
+  for (const p of ["ready", "fans", "level", "countdown", "restore"]) wanted.add("tune.hint." + p)
   for (const p of ["before", "neutral", "again", "axis", "suggestion", "now", "sub", "subFull"]) wanted.add("tune.what." + p)
   for (const p of ["left", "right", "both"]) wanted.add("tune.channel." + p)
   for (const p of ["on", "off"]) wanted.add("cli." + p)
@@ -190,7 +190,7 @@ test("a text gets as many arguments as it has places for", () => {
   s = reduce(s, { type: E.PROFILES_READ, text: c.profiles })
   collect(eqView(s))
   s = reduce(s, { type: E.TUNE_STARTED, kind: "calibrate" })
-  for (const phase of ["ready", "level", "countdown", "sweep", "verify", "restore"]) {
+  for (const phase of ["ready", "fans", "level", "countdown", "sweep", "verify", "restore"]) {
     for (const retry of [0, 2]) {
       s = reduce(s, { type: E.TUNE_PROGRESS, run: { phase, retry, left: 5, step: 3, total: 24, channel: "left", part: 0,
         parts: [{ what: { kind: "axis", axis: "bass", level: "less" }, done: false, rms: null }, { what: { kind: "sub", high: 0, low: 50 }, done: false, rms: null }] } })

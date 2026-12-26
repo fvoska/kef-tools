@@ -24,6 +24,9 @@ function initial() {
     // What is set here goes to all of the speaker's inputs, which each have an
     // EQ of their own.
     sameEq: true,
+    // The PC's fans during a calibration: chosen: { "nct6797:3": { name, mode:
+    // keep | min | off, percent (of min) } }. A fan that is not in it is kept.
+    fans: { quiet: false, chosen: {} },
     savedText: ""
   }
 }
@@ -41,6 +44,18 @@ function name300(v) { return typeof v === "string" ? v.slice(0, 300) : undefined
 function path(v) { return typeof v === "string" && (v === "" || (v.charAt(0) === "/" && v.length <= 1000)) ? v : undefined }
 function target(v) { return ["flat", "harman", "bk", "file"].indexOf(v) >= 0 ? v : undefined }
 function onIfTrue(v) { return v === true }
+// The whole list at once; what is not a fan's id and setting is left out.
+function chosenFans(v) {
+  if (!isObject(v)) return undefined
+  var out = {}
+  Object.keys(v).slice(0, 20).forEach(function (id) {
+    var f = v[id]
+    if (!/^nct6[0-9a-z]{1,10}:[1-9]$/.test(id) || !isObject(f) || ["keep", "min", "off"].indexOf(f.mode) < 0) return
+    var p = typeof f.percent === "number" && f.percent >= 1 && f.percent <= 100 ? Math.round(f.percent) : 30
+    out[id] = { name: typeof f.name === "string" ? f.name.slice(0, 60) : "", mode: f.mode, percent: p }
+  })
+  return out
+}
 function roonAddress(v) { return orUndefined(validate.roonAddress(v)) }
 
 var rules = {
@@ -48,7 +63,8 @@ var rules = {
   mass: { url: massUrl, player: id200 },
   roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 },
   calibration: { mic: name300, output: name300, file: path, target: target, sub: onUnlessFalse, volume: limit },
-  sameEq: onUnlessFalse
+  sameEq: onUnlessFalse,
+  fans: { quiet: onIfTrue, chosen: chosenFans }
 }
 
 function isObject(v) { return !!v && typeof v === "object" && !Array.isArray(v) }
@@ -79,7 +95,7 @@ function parse(text) {
   if (!isObject(s)) s = {}
   var fields = {
     host: s.host, volumeStep: s.volumeStep, limitMin: s.limitMin, limitMax: s.limitMax,
-    cliamp: s.cliamp, barCover: s.barCover, mass: s.musicAssistant, roon: s.roon, calibration: s.calibration, sameEq: s.sameEq
+    cliamp: s.cliamp, barCover: s.barCover, mass: s.musicAssistant, roon: s.roon, calibration: s.calibration, sameEq: s.sameEq, fans: s.fans
   }
   // Every key is present, so a missing field gets its rule's value for
   // undefined (-1 for a limit, the default step), else the default.
@@ -98,7 +114,8 @@ function toFileText(st) {
     roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone },
     calibration: { mic: st.calibration.mic, output: st.calibration.output, file: st.calibration.file, target: st.calibration.target,
       sub: st.calibration.sub, volume: st.calibration.volume },
-    sameEq: st.sameEq
+    sameEq: st.sameEq,
+    fans: { quiet: st.fans.quiet, chosen: st.fans.chosen }
   }
   return JSON.stringify(file, null, 2) + "\n"
 }

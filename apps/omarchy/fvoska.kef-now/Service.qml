@@ -42,7 +42,8 @@ Item {
   readonly property string secretService: Quickshell.env("KEF_NOW_SECRET_SERVICE") || "kef-now"
   readonly property string measureHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-measure")).replace(/^file:\/\//, ""))
   readonly property string sendHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-send")).replace(/^file:\/\//, ""))
-  readonly property var paths: ({ config: configDir, state: stateDir, cache: cacheDir, roonHelper: roonHelper,
+  readonly property string fansHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/kef-now-fans")).replace(/^file:\/\//, ""))
+  readonly property var paths: ({ fansHelper: fansHelper, config: configDir, state: stateDir, cache: cacheDir, roonHelper: roonHelper,
     measureHelper: measureHelper, sendHelper: sendHelper, logPath: logPath })
 
   // ------------------------------------------------------------ views

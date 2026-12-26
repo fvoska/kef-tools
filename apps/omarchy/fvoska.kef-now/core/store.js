@@ -32,6 +32,7 @@ var defaultEffects = [
   require("./effects/eq-inputs.js").eqInputsEffect,
   require("./effects/tune.js").tuneEffect,
   require("./effects/tune-files.js").tuneFilesEffect,
+  require("./effects/fans.js").fansEffect,
   require("./effects/profiles.js").profilesEffect
 ]
 

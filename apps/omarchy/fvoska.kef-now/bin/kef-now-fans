@@ -1,0 +1,322 @@
+#!/usr/bin/python3 -I
+"""Quiet PC fans while the room is measured.
+
+  kef-now-fans list                     the fans that can be slowed down, as JSON
+  kef-now-fans quiet nct6797:3=0 ...    slows them down (percent) until it is stopped
+  kef-now-fans result                   waits until they are back → how that went
+
+`quiet` runs as the user and starts the copy that `make omarchy-fans-install`
+put in /usr/local/libexec, as root (pkexec): `hold`. That one only slows down
+fans of the motherboard's chip that turn and that the board controls by itself.
+It gives them back when its input closes: the user's side holds the other end,
+so that also happens when the plugin or the shell dies. A second process gives
+them back when the root one is killed.
+"""
+import fcntl
+import json
+import os
+import re
+import select
+import signal
+import subprocess
+import sys
+import time
+
+INSTALLED = "/usr/local/libexec/kef-now-fans"
+STATE = "/run/kef-now-fans.json"
+LOCK = "/run/kef-now-fans.lock"
+HWMON = "/sys/class/hwmon"
+CPU_CHIPS = ("k10temp", "zenpower", "coretemp")
+HOTTEST_C = 80
+LONGEST_S = 30 * 60
+SETTLE_S = 20
+BACK_S = 20
+TRIES = 3
+# Slower than this part of the speed before: not back.
+BACK_PART = 0.75
+MANUAL = 1
+FULL = 255
+WANTED = re.compile(r"(nct6[0-9a-z]{1,10}:[1-9])=([0-9]{1,3})", re.ASCII)
+
+
+class Board:
+    """The motherboard's fans, by id: "nct6797:2" is its connector 2."""
+
+    def __init__(self, hwmon=HWMON, sleep=time.sleep, now=time.monotonic):
+        self.sleep, self.now = sleep, now
+        self.chips, self.cpu = {}, ""
+        for entry in sorted(os.listdir(hwmon)) if os.path.isdir(hwmon) else []:
+            path = os.path.join(hwmon, entry)
+            try:
+                with open(os.path.join(path, "name"), encoding="ascii") as f:
+                    name = f.read().strip()
+            except (OSError, ValueError):
+                continue
+            # Graphics cards have the same kind of files: only the board's chip.
+            if re.fullmatch(r"nct6[0-9a-z]{1,10}", name):
+                self.chips.setdefault(name, path)
+            elif name in CPU_CHIPS and not self.cpu:
+                self.cpu = path
+
+    def path(self, fan, what):
+        chip, n = fan.split(":")
+        return os.path.join(self.chips[chip], what % n)
+
+    def number(self, path):
+        try:
+            with open(path, encoding="ascii") as f:
+                return int(f.read())
+        except (OSError, ValueError):
+            return None
+
+    def write(self, path, value):
+        """True if the chip took it."""
+        try:
+            with open(path, "w", encoding="ascii") as f:
+                f.write(str(value))
+            return True
+        except OSError:
+            return False
+
+    def rpm(self, fan):
+        return self.number(self.path(fan, "fan%s_input")) or 0
+
+    def mode(self, fan):
+        return self.number(self.path(fan, "pwm%s_enable"))
+
+    def power(self, fan):
+        return self.number(self.path(fan, "pwm%s"))
+
+    def set_mode(self, fan, mode):
+        return self.write(self.path(fan, "pwm%s_enable"), mode)
+
+    def set_power(self, fan, power):
+        return self.set_mode(fan, MANUAL) and self.write(self.path(fan, "pwm%s"), power)
+
+    def cpu_c(self):
+        t = self.number(os.path.join(self.cpu, "temp1_input")) if self.cpu else None
+        return None if t is None else t / 1000
+
+    def fans(self):
+        """Those that turn: a pump without a speed signal shows 0, and is not offered."""
+        ids = ["%s:%d" % (chip, n) for chip in self.chips for n in range(1, 10)]
+        return [{"id": i, "connector": int(i.split(":")[1]), "rpm": self.rpm(i)} for i in ids
+                if self.rpm(i) > 0 and self.power(i) is not None and self.mode(i) is not None]
+
+
+def give_back(board, before):
+    """Every fan as the board had it. Checked: once, writing it a single time
+    left fans far too slow (docs: the design of 2026-12-27)."""
+    def slow():
+        return [f for f in before if board.rpm(f) < before[f]["rpm"] * BACK_PART]
+
+    late = list(before)
+    for _ in range(TRIES):
+        for fan in late:
+            board.set_mode(fan, before[fan]["mode"])
+        end = board.now() + BACK_S
+        while slow() and board.now() < end:
+            board.sleep(1)
+        late = slow()
+        if not late:
+            break
+    full = [f for f in late if board.rpm(f) == 0]
+    for fan in full:
+        board.set_power(fan, FULL)
+    return {"ok": not late, "slow": [f for f in late if f not in full], "full": full}
+
+
+def hold(board, wanted, released, emit, save, guard=None):
+    """Slows down `wanted` ({ id: percent }) until released() is true."""
+    hot = board.cpu_c()
+    if hot is None:
+        return emit({"error": "noTemperature"})
+    if hot >= HOTTEST_C:
+        return emit({"error": "hot"})
+    turning = {f["id"] for f in board.fans()}
+    before = {f: {"mode": board.mode(f), "rpm": board.rpm(f), "power": board.power(f)} for f in wanted if f in turning}
+    # 2 and up: the board controls it. Else someone else does: hands off.
+    before = {f: b for f, b in before.items() if b["mode"] >= 2}
+    if not before:
+        return emit({"error": "none"})
+    early = ""
+    save({"done": False})
+    done = guard(before) if guard else lambda: None
+    try:
+        for fan, b in before.items():
+            # Never faster than it was.
+            board.set_power(fan, min(b["power"], round(wanted[fan] * FULL / 100)))
+        emit({"held": list(before), "left": [f for f in wanted if f not in before]})
+        start, last, steady, ready = board.now(), None, 0, False
+        while not released():
+            t = board.cpu_c()
+            if t is None or t >= HOTTEST_C:
+                early = "hot"
+            elif board.now() - start >= LONGEST_S:
+                early = "time"
+            if early:
+                emit({"early": early})
+                break
+            if not ready:
+                speeds = [board.rpm(f) for f in before]
+                still = last is not None and all(abs(a - b) <= max(30, b * 0.03) for a, b in zip(speeds, last))
+                steady, last = steady + 1 if still else 0, speeds
+                if steady >= 3 or board.now() - start >= SETTLE_S:
+                    ready = True
+                    emit({"ready": True})
+            board.sleep(1)
+    finally:
+        result = give_back(board, before)
+        save(dict(result, done=True, early=early))
+        done()
+
+
+# ------------------------------------------------------------------ as root
+
+def save_state(state, path=STATE):
+    try:
+        with open(path + ".new", "w", encoding="ascii") as f:
+            json.dump(state, f)
+        os.chmod(path + ".new", 0o644)
+        os.replace(path + ".new", path)
+    except OSError:
+        pass
+
+
+def guard_for(board, save):
+    """A second process, that gives the fans back if this one is killed."""
+    def guard(before):
+        r, w = os.pipe()
+        if os.fork() == 0:
+            try:
+                os.close(w)
+                os.setsid()
+                for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+                    signal.signal(s, signal.SIG_IGN)
+                # Not holding on to the caller's pipes.
+                null = os.open(os.devnull, os.O_RDWR)
+                for fd in (0, 1, 2):
+                    os.dup2(null, fd)
+                if os.read(r, 1) == b"":
+                    save(dict(give_back(board, before), done=True, early="killed"))
+            finally:
+                os._exit(0)
+        os.close(r)
+
+        def done():
+            os.write(w, b"d")
+            os.close(w)
+        return done
+    return guard
+
+
+def print_line(answer):
+    try:
+        print(json.dumps(answer, separators=(",", ":")), flush=True)
+    except (OSError, ValueError):
+        # No one listens any more: the input closes too.
+        pass
+
+
+def input_closed():
+    """True once the other side is gone, or a signal asked to stop."""
+    stopped = []
+    for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(s, lambda *_: stopped.append(1))
+
+    def closed():
+        while not stopped and select.select([0], [], [], 0)[0]:
+            if os.read(0, 4096) == b"":
+                stopped.append(1)
+        return bool(stopped)
+    return closed
+
+
+def parse_wanted(args):
+    wanted = {}
+    for arg in args:
+        m = WANTED.fullmatch(arg)
+        if not m or int(m.group(2)) > 100:
+            raise SystemExit("not a fan and a percentage: " + repr(arg))
+        wanted[m.group(1)] = int(m.group(2))
+    return wanted
+
+
+def hold_as_root(args, board=None, state=STATE, lock_path=LOCK):
+    wanted = parse_wanted(args)
+    closed = input_closed()
+    lock = open(lock_path, "w", encoding="ascii")
+    # Another calibration's fans may still be on their way back.
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            if closed():
+                return
+            time.sleep(0.5)
+    board = board or Board()
+
+    def save(x):
+        save_state(x, state)
+    hold(board, wanted, closed, print_line, save, guard_for(board, save))
+
+
+# ------------------------------------------------------------------ as the user
+
+def helper_state():
+    try:
+        with open(INSTALLED, "rb") as a, open(os.path.realpath(__file__), "rb") as b:
+            return "ok" if a.read() == b.read() else "old"
+    except OSError:
+        return "missing"
+
+
+def quiet(args):
+    parse_wanted(args)
+    if helper_state() == "missing":
+        return print_line({"error": "missing"})
+    parent = os.getppid()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    # Its input closes when this process ends, however it ends.
+    p = subprocess.Popen(["pkexec", "--disable-internal-agent", INSTALLED, "hold"] + args, stdin=subprocess.PIPE)
+    while p.poll() is None:
+        # The shell died without stopping us.
+        if os.getppid() != parent:
+            return None
+        time.sleep(0.5)
+    # pkexec's own: 126 dismissed, 127 not allowed.
+    if p.returncode != 0:
+        print_line({"error": "refused"})
+    return None
+
+
+def result(path=STATE, longest=(TRIES * BACK_S) + 15, sleep=time.sleep):
+    for _ in range(int(longest * 2)):
+        try:
+            with open(path, encoding="ascii") as f:
+                state = json.load(f)
+            if state.get("done"):
+                return state
+        except (OSError, ValueError):
+            pass
+        sleep(0.5)
+    return {"ok": False, "slow": [], "full": [], "early": "", "error": "timeout"}
+
+
+def main(argv):
+    what, args = (argv[0], argv[1:]) if argv else ("", [])
+    if what == "list" and not args:
+        print_line({"ok": True, "helper": helper_state(), "fans": Board().fans()})
+    elif what == "quiet" and args:
+        quiet(args)
+    elif what == "result" and not args:
+        print_line(result())
+    elif what == "hold" and args:
+        hold_as_root(args)
+    else:
+        raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

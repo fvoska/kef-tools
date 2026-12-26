@@ -207,7 +207,7 @@ function room(state) {
   var u = view.tuneView(state, values, true)
   var lines = [[t("chart.error"), " (", c.target.label, "): ", t("chart.before"), " " + c.before + " dB"]
     .concat(c.now ? [", ", c.now.label, " " + c.now.rms + " dB"] : [])]
-  ;[u.result, u.resultSub, u.warning, u.filters, c.rough ? t("chart.roughHint") : null, c.fixedChanged ? t("chart.fixedChanged") : null].forEach(function (x) {
+  ;[u.result, u.resultSub, u.warning, u.fans.problem, u.fans.note, u.filters, c.rough ? t("chart.roughHint") : null, c.fixedChanged ? t("chart.fixedChanged") : null].forEach(function (x) {
     if (x) lines.push(x)
   })
   if (c.dips.length > 0) lines.push(t("chart.dips", [c.dips.map(function (d) { return d.hz + " Hz (−" + d.db + " dB)" }).join(", ")]))
