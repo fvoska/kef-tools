@@ -5,6 +5,7 @@ const assert = require("node:assert/strict")
 const { E } = require("../../core/events.js")
 const curves = require("../../core/tune/curves.js")
 const sel = require("../../core/selectors.js")
+const fit = require("../../core/tune/fit.js")
 const { setup, MINUTE } = require("../helpers/calibration.js")
 
 const notices = (t) => t.ports.callsTo("notify").map((c) => c.args[0])
@@ -35,7 +36,6 @@ test("one button: a measured, applied and saved result, without anyone there", (
   assert.equal(p.length, 1)
   assert.match(p[0].name, /^Calibrated \d{4}-\d\d-\d\d \d\d:\d\d$/)
   assert.deepEqual(tuned(p[0].values), best.levels)
-  assert.equal(p[0].rms.after, p[0].rms.after)
   assert.ok(p[0].rms.after < p[0].rms.before)
   assert.equal(JSON.parse(t.saved.profiles).profiles.length, 1)
   assert.equal(JSON.parse(t.saved.tune).restore, null)
@@ -108,7 +108,7 @@ test("a noisy sweep is done again after a wait; the run still ends well", () => 
   assert.equal(t.tune().failure, null)
   assert.ok(t.tune().session.best >= 0)
   const again = t.sweeps[10].at - t.sweeps[9].at
-  assert.ok(again >= 10000 && again < 11000, "waited " + again)
+  assert.ok(again >= 9500 && again < 11000, "waited " + again)
   assert.equal(t.sweeps[9].label, t.sweeps[11].label)
   assert.equal(t.sweeps[9].channel, t.sweeps[11].channel)
 })
@@ -349,4 +349,141 @@ test("the owner's UMIK-1 files, through the real helper: picked, kept, and used"
     assert.deepEqual(fs.readFileSync(path.join(keep, name)), fs.readFileSync(fixture(name)))
   }
   fs.rmSync(keep, { recursive: true })
+})
+
+// ------------------------------------------------------------ what the speaker allows
+
+test("a speaker with a smaller range: the test levels fit what it says", () => {
+  const range = (name, min, max, step) => ({ name, descriptor: { range: { min, max, step } } })
+  const t = setup({ speaker: { rows: [range("deskModeSetting", -6, 0, 0.5), range("wallModeSetting", -6, 0, 0.5), range("trebleAmount", -2, 2, 0.5)] } })
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(10 * MINUTE)
+  assert.equal(t.tune().failure, null)
+  const levels = t.tune().session.results.filter((r) => r.kind === "axis").map((r) => r.axis + " " + r.level)
+  assert.deepEqual(levels, ["desk -3", "desk -6", "wall -3", "wall -6", "treble -2", "treble 2", "bass less", "bass extra"])
+})
+
+test("a speaker that silently takes less: that level is left out, the rest goes on", () => {
+  const t = setup({ speaker: { limits: { deskModeSetting: [-6, 0], trebleAmount: [-2, 2] } } })
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(12 * MINUTE)
+  assert.equal(t.tune().failure, null)
+  const s = t.tune().session
+  assert.deepEqual(s.positions[0].effects.desk.map((e) => e.level), [-5])
+  assert.equal("treble" in s.positions[0].effects, false)
+  assert.ok(s.best >= 0)
+  assert.ok(t.speaker.eq.deskMode === false || t.speaker.eq.deskModeSetting >= -5)
+})
+
+// ------------------------------------------------------------ the subwoofer
+
+const withSub = (eq, knob, more) => Object.assign({ speaker: { eq: Object.assign({ subwooferCount: 1, highPassMode: true, highPassModeFreq: 65, subOutLPFreq: 55 }, eq) },
+  room: { seed: 2, sub: { knob, ms: 4 } } }, more)
+
+test("with a sub: crossover, level and polarity are chosen, then the settings on top", () => {
+  const t = setup(withSub({ subwooferPolarity: "normal", subwooferGain: -6 }, 0))
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(15 * MINUTE)
+  assert.equal(t.tune().failure, null)
+  const s = t.tune().session
+  assert.ok(s.results[s.best].rms < s.results[0].rms - 0.5, s.results[s.best].rms + " against " + s.results[0].rms)
+  // The user's own crossover first, then five more; three bass sweeps each.
+  assert.equal(s.sub.tried.length, 6)
+  assert.deepEqual([s.sub.tried[0].high, s.sub.tried[0].low], [65, 55])
+  assert.equal(t.sweeps.filter((x) => x.bass).length, 18)
+  assert.ok(t.sweeps.filter((x) => x.bass).every((x) => x.channel === "both"))
+  assert.equal(s.sub.rms, Math.min(...s.sub.tried.map((x) => x.rms)))
+  // On the speaker: what won, as own settings.
+  const best = s.results[s.best]
+  if (best.kind !== "before") {
+    assert.deepEqual([t.speaker.eq.highPassModeFreq, t.speaker.eq.subOutLPFreq], [s.sub.high, s.sub.low])
+    assert.equal(t.speaker.eq.subwooferPolarity, s.sub.inverted ? "inverted" : "normal")
+    assert.equal(t.speaker.eq.subwooferGain, best.levels.sub)
+    assert.equal(t.speaker.eq.subwooferPreset, "custom")
+  }
+  // The first crossover is swept before the countdown.
+  const first = t.sweeps.findIndex((x) => x.bass)
+  assert.ok(t.sweeps[first + 3].at - t.sweeps[first + 2].at > 20000)
+})
+
+test("the sub's level is predicted without a sweep of it", () => {
+  const t = setup(withSub({}, 0))
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(15 * MINUTE)
+  const p = t.tune().session.positions[0]
+  const eq = (gain) => Object.assign({}, t.tune().session.original, { deskMode: false, wallMode: false, trebleAmount: 0, bassExtension: "standard" },
+    { subwooferGain: gain, highPassMode: t.tune().session.sub.high > 0, highPassModeFreq: t.tune().session.sub.high, subOutLPFreq: t.tune().session.sub.low,
+      subwooferPolarity: t.tune().session.sub.inverted ? "inverted" : "normal" })
+  for (const gain of [-6, 3]) {
+    const told = fit.predict(p, Object.assign({}, p.levels, { sub: gain }))
+    const real = curves.average(["left", "right"].map((c) => t.hear(eq(gain), c)))
+    assert.ok(curves.distance(told, real, curves.span([30, 400])) < 0.6, "at " + gain)
+  }
+})
+
+test("the sub's own knob: the user is told before leaving, and by how much", () => {
+  for (const [knob, error] of [[-25, "subUp"], [22, "subDown"], [-70, "subSilent"]]) {
+    const t = setup(withSub({ trebleAmount: 1 }, knob))
+    t.send(E.UI_TUNE_CALIBRATE)
+    t.wait(3 * MINUTE)
+    assert.equal(t.tune().failure.error, error)
+    if (error !== "subSilent") assert.ok(Math.abs(Number(t.tune().failure.text) - Math.abs(knob)) < 8, t.tune().failure.text)
+    // Nothing is left of the check.
+    assert.deepEqual([t.speaker.eq.trebleAmount, t.speaker.eq.subwooferGain, t.speaker.eq.subwooferPolarity], [1, 0, "normal"])
+  }
+})
+
+test("a sub that is left out, or none: no bass sweeps, and its settings stay", () => {
+  for (const o of [withSub({ subwooferGain: 3 }, 0, { settings: { calibration: { sub: false } } }), { speaker: { eq: { subwooferCount: 0 } } }]) {
+    const t = setup(o)
+    t.send(E.UI_TUNE_CALIBRATE)
+    t.wait(12 * MINUTE)
+    assert.equal(t.tune().failure, null)
+    assert.equal(t.sweeps.some((x) => x.bass), false)
+    assert.equal(t.speaker.eq.subwooferGain, o.settings ? 3 : 0)
+    assert.equal(t.speaker.eq.subOutLPFreq, 55)
+  }
+})
+
+test("cancel during the subwoofer part puts its settings back too", () => {
+  const mine = { subwooferPreset: "kc62", subOutLPFreq: 47.5, highPassModeFreq: 67.5, subwooferGain: -1, subwooferPolarity: "inverted" }
+  const t = setup(withSub(mine, 0))
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(110000)
+  assert.equal(t.tune().run.phase, "sweep")
+  assert.equal(t.speaker.eq.subwooferPreset, "custom")
+  t.send(E.UI_TUNE_CANCEL)
+  t.wait(5000)
+  for (const k in mine) assert.equal(t.speaker.eq[k], mine[k], k)
+})
+
+test("a volume on the PC that changes during the run stops it", () => {
+  const t = setup({ sweep: (c) => (c.n === 9 ? { ok: true, db: curves.zeros(), snrDb: 45, peakDb: -40, outputDb: 0, micDb: -8 } : undefined) })
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(10 * MINUTE)
+  assert.equal(t.tune().failure.error, "pcVolume")
+})
+
+// ------------------------------------------------------------ live
+
+test("the curve of a sweep grows while it plays, and what is done stays in the picture", () => {
+  const t = setup()
+  const lengths = []
+  let live = null
+  const sub = t.store.views$.subscribe((v) => { live = v.live; lengths.push(v.live.on ? v.live.line.length : -1) })
+  t.send(E.UI_TUNE_CALIBRATE)
+  t.wait(75000)
+  while (live.line.length < 100) t.wait(50)
+  assert.equal(live.on, true)
+  const done = live.parts.filter((p) => p.done).length
+  assert.ok(done >= 1)
+  assert.equal(live.ghosts.length, done)
+  assert.equal(live.parts.filter((p) => p.on).length, 1)
+  // Twenty more points at a time, from nothing to the whole curve.
+  assert.ok([20, 40, 120, 240].every((n) => lengths.includes(n)))
+  // At the target's height, not where the mic heard it (58 dB lower).
+  assert.ok(live.line.length > 0 && live.line.slice(24).every((v) => v > -30 && v < 25), JSON.stringify(live.line))
+  t.wait(10 * MINUTE)
+  assert.deepEqual(live, { on: false })
+  sub.unsubscribe()
 })

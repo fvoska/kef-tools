@@ -12,6 +12,9 @@ Item {
   property var series: []
   // { name, db } or null.
   property var target: null
+  // More dashed lines: [[240 values]], all of one kind, named dashedName.
+  property var dashed: []
+  property string dashedName: ""
   property var freqs: []
   property var scaleY: ({ from: -10, to: 10, step: 5 })
   // The part that is matched to the target, as indices; the rest is shaded.
@@ -62,6 +65,7 @@ Item {
 
     Repeater {
       model: root.series.concat(root.target ? [Object.assign({ id: "target" }, root.target)] : [])
+        .concat(root.dashed.length > 0 ? [{ id: "target", name: root.dashedName, db: null }] : [])
       Row {
         id: entry
         required property var modelData
@@ -89,8 +93,9 @@ Item {
         // Keeps its place while empty, so the chart does not jump.
         Label {
           anchors.verticalCenter: parent.verticalCenter
+          visible: !root.compact && entry.modelData.db !== null
           width: widest.width
-          text: root.hovered >= 0 ? root.signed(entry.modelData.db[root.hovered]) + " dB" : ""
+          text: root.hovered >= 0 && entry.modelData.db ? root.signed(entry.modelData.db[root.hovered]) + " dB" : ""
           color: root.foreground
           font.bold: true
         }
@@ -153,7 +158,7 @@ Item {
     Canvas {
       id: canvas
       anchors.fill: parent
-      readonly property var inputs: [root.series, root.target, root.scaleY, root.dark, root.dim, root.freqs]
+      readonly property var inputs: [root.series, root.target, root.dashed, root.scaleY, root.dark, root.dim, root.freqs]
       onInputsChanged: requestPaint()
       onWidthChanged: requestPaint()
       onHeightChanged: requestPaint()
@@ -176,13 +181,12 @@ Item {
         c.clip()
         c.lineJoin = "round"
         c.lineCap = "round"
-        if (root.target) {
-          c.strokeStyle = root.dim
-          c.lineWidth = 1.5
-          c.setLineDash([4, 2.7])   // in line widths: 6 on, 4 off
-          trace(c, root.target.db)
-          c.setLineDash([])
-        }
+        c.strokeStyle = root.dim
+        c.lineWidth = 1.5
+        c.setLineDash([4, 2.7])   // in line widths: 6 on, 4 off
+        if (root.target) trace(c, root.target.db)
+        for (var d = 0; d < root.dashed.length; d++) trace(c, root.dashed[d])
+        c.setLineDash([])
         c.lineWidth = 2
         for (var i = 0; i < root.series.length; i++) {
           c.strokeStyle = root.colorOf(root.series[i].id)
@@ -204,7 +208,9 @@ Item {
       readonly property real at: visible ? root.xOf(root.freqs[root.hovered]) : 0
       x: at + width + Style.space(6) < plot.width ? at + Style.space(5) : at - width - Style.space(5)
       y: Style.space(3)
-      text: visible ? root.hz(root.freqs[root.hovered]) : ""
+      // In a small chart the values stand here: its legend has no room.
+      text: !visible ? "" : root.hz(root.freqs[root.hovered])
+        + (root.compact ? "\n" + root.series.map(function(s) { return root.signed(s.db[root.hovered]) + " dB" }).join("\n") : "")
       color: root.foreground
     }
 

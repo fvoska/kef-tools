@@ -31,10 +31,25 @@ function profileRow(p, values) {
 // the state changes every second while music plays.
 var last = { deps: [], curves: null }
 function curvesOf(state, values) {
-  var deps = [state.tune.session, state.tune.ownTarget, state.settings.calibration.target, state.assumptions, JSON.stringify(values)]
-  if (last.curves === null || deps.some(function (d, i) { return d !== last.deps[i] }))
-    last = { deps: deps, curves: { chart: tuneView.chart(state, values), effects: tuneView.effects(state) } }
+  var deps = [state.tune.session, state.tune.ownTarget, state.settings.calibration.target, state.assumptions, state.tune.selected, JSON.stringify(values)]
+  if (last.curves === null || deps.some(function (d, i) { return d !== last.deps[i] })) {
+    last = { deps: deps, curves: {
+      chart: tuneView.chart(state, values), effects: tuneView.effects(state, controls.subOn(values)), sweeps: tuneView.sweeps(state, values)
+    } }
+  }
   return last.curves
+}
+
+// During a run the window shows the run, not the last measurement.
+var NOTHING = { chart: null, effects: [], sweeps: { rows: [], chosen: null, sub: null } }
+
+// Each control with what it does: usually, and in this room at its level.
+function explained(state, values, groups) {
+  return groups.map(function (g) {
+    return { group: g.group, rows: g.rows.map(function (r) {
+      return Object.assign({ about: t("eq.about." + r.id), here: tuneView.here(state, values, r.id) }, r)
+    }) }
+  })
 }
 
 function eqView(state) {
@@ -42,7 +57,7 @@ function eqView(state) {
   var ready = state.speaker.connection === "connected" && state.eq.profile !== null && state.eq.status === "ready"
   var values = eqSlice.shown(state.eq)
   var running = state.tune.run !== null
-  var c = curvesOf(state, values)
+  var c = running ? NOTHING : curvesOf(state, values)
   return {
     open: true,
     name: state.speaker.deviceName || state.settings.host,
@@ -50,14 +65,15 @@ function eqView(state) {
     statusText: running ? null : statusText(state),
     problem: state.eq.error !== "" || state.eq.status === "missing" || state.eq.status === "failed",
     // During a run the controls would show test settings.
-    groups: ready && !running ? controls.rows(values, eqSlice.ranges(state), null) : [],
+    groups: ready && !running ? explained(state, values, controls.rows(values, eqSlice.ranges(state), null)) : [],
     canReset: ready && !running && Object.keys(eqSlice.resetPatch(state.eq)).length > 0,
     tune: tuneView.tuneView(state, values, ready),
     chart: c.chart,
     effects: c.effects,
+    sweeps: c.sweeps,
     profiles: state.profiles.list.map(function (p) { return profileRow(p, values) }),
     profilesDamaged: state.profiles.damaged
   }
 }
 
-module.exports = { eqView: eqView }
+module.exports = { eqView: eqView, liveView: tuneView.liveView }

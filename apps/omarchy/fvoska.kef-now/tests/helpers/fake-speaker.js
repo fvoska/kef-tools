@@ -9,10 +9,12 @@ const fail = (status, text) => ({ ok: false, status: status, json: null, text: t
 const plainEq = () => ({
   profileName: "", profileId: "", deskMode: false, deskModeSetting: -3, wallMode: false, wallModeSetting: -3,
   trebleAmount: 0, bassExtension: "standard", phaseCorrection: true, balance: 0, highPassMode: true,
-  highPassModeFreq: 65, subOutLPFreq: 55, subwooferGain: 0, subwooferPolarity: "normal", subwooferOut: true, later: 1
+  highPassModeFreq: 65, subOutLPFreq: 55, subwooferGain: 0, subwooferPolarity: "normal", subwooferOut: true, subwooferCount: 0,
+  subwooferPreset: "custom", later: 1
 })
 
-// options: eq (fields), applyMs, replyMs, source, status, version (2 | 1 | 0: no EQ), refuse (HTTP status for EQ writes)
+// options: eq (fields), limits ({ field: [from, to] }: a value beyond is taken
+// as the nearest allowed), applyMs, replyMs, source, status, version (2 | 1 | 0: no EQ), refuse (HTTP status for EQ writes)
 function fakeSpeaker(scheduler, options) {
   const s = Object.assign({ applyMs: 70, replyMs: 10, source: "usb", status: "powerOn", version: 2, refuse: 0, down: false }, options)
   s.eq = Object.assign(plainEq(), options && options.eq)
@@ -30,6 +32,7 @@ function fakeSpeaker(scheduler, options) {
     switch (path) {
     case "settings:/kef/play/physicalSource": return { type: "kefPhysicalSource", kefPhysicalSource: s.source }
     case "settings:/kef/host/speakerStatus": return { type: "kefSpeakerStatus", kefSpeakerStatus: s.status }
+    case "settings:/kef/host/modelName": return { type: "string_", string_: "SP4077" }
     case "settings:/deviceName": return { type: "string_", string_: "KEF" }
     case "player:volume": return { type: "i32_", i32_: 30 }
     case "settings:/kef/host/maximumVolume": return { type: "i32_", i32_: 100 }
@@ -53,7 +56,9 @@ function fakeSpeaker(scheduler, options) {
       if (s.refuse) return fail(s.refuse, "no")
       const block = body.value[type()]
       s.eqWrites.push(block)
-      scheduler.schedule(() => { s.eq = Object.assign({}, s.version === 1 ? block.dspInfo : block) }, s.applyMs)
+      const next = Object.assign({}, s.version === 1 ? block.dspInfo : block)
+      for (const k in s.limits || {}) next[k] = Math.min(Math.max(next[k], s.limits[k][0]), s.limits[k][1])
+      scheduler.schedule(() => { s.eq = next }, s.applyMs)
     }
     if (body.path === "settings:/kef/play/physicalSource") {
       s.source = body.value.kefPhysicalSource

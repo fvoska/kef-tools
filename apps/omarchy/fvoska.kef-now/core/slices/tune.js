@@ -1,15 +1,22 @@
 // The tune slice: what calibration needs (mics, outputs, the mic's file, an
 // own target), the run while one is on, and the last measurement (session).
 //
-// run: null, or { kind: "calibrate" | "measure", phase, step, total, what,
-//   channel, left, retry, round }
-//   phase: ready | level | countdown | sweep | verify | restore
+// run: null, or {
+//   kind: "calibrate" | "measure", phase: ready | level | countdown | sweep |
+//   verify | restore, step, total (sweeps), channel, left, retry,
+//   parts: [{ what, rms, done }], part (the one that is on, or -1),
+//   line: { channel, db } what the sweep that plays has shown so far,
+//   last: the sweep before it, heard: [{ what, db }] what is done }
+// what: { kind: before | neutral | axis | again | sub | suggestion | now,
+//   axis, level, high, low }
 // session: {
 //   at, name, input, volume, level (of the sweeps), cal, target: { id, name },
-//   original: the user's EQ values before it, fixed: the EQ fields calibration
+//   original: the user's EQ values before it, fixed: the EQ fields the fit
 //   leaves alone, positions: [core/tune/fit.js], moved (dB between the first and
-//   last neutral sweep), results: [{ levels, db, rms, predicted, round }], best:
-//   an index of results }
+//   last neutral sweep), sub: null or { high, low, inverted, gain, tried: [the
+//   same, and rms] }, results: every swept EQ, the user's own first: [{ kind,
+//   axis, level, levels, values, fixed, db, predicted, rms }], best: an index }
+// selected: the result to look at, or -1 for the best.
 // restore: while test settings are on the speaker, { values, tests }: the
 //   user's EQ and the settings that are tested. It is saved, so a shell that
 //   dies during a run puts the EQ back at the next start (effects/tune.js).
@@ -17,7 +24,7 @@ var E = require("../events.js").E
 var curves = require("../tune/curves.js")
 
 var MAX_POSITIONS = 20
-var MAX_RESULTS = 30
+var MAX_RESULTS = 80
 
 function initial() {
   return {
@@ -26,7 +33,7 @@ function initial() {
     cal: { status: "none", info: null, error: null },                                // status: none | reading | ok | failed
     ownTarget: null,                                                                 // { name, db }
     targetError: null,
-    run: null, failure: null, session: null, restore: null
+    run: null, failure: null, session: null, selected: -1, restore: null
   }
 }
 
@@ -41,18 +48,24 @@ function problem(answer) {
 // A saved session with everything the views and the fit rely on, or null.
 function validSession(s) {
   if (!isObject(s) || !isObject(s.original) || !isObject(s.fixed) || !isObject(s.target)) return null
-  var positions = objects(s.positions, MAX_POSITIONS)
-  var good = positions.length > 0 && positions.every(function (p) {
-    return curves.isCurve(p.neutral) && (p.before === null || curves.isCurve(p.before))
-      && (p.correction === null || (isObject(p.correction) && isObject(p.correction.levels) && curves.isCurve(p.correction.db))) && isObject(p.effects)
+  function good(p) {
+    return isObject(p.levels) && curves.isCurve(p.neutral) && isObject(p.effects)
+      && (p.correction === null || (isObject(p.correction) && isObject(p.correction.levels) && curves.isCurve(p.correction.db)))
       && Object.keys(p.effects).every(function (axis) {
         return Array.isArray(p.effects[axis]) && p.effects[axis].every(function (e) { return isObject(e) && curves.isCurve(e.db) })
       })
-  })
-  if (!good) return null
+  }
+  var positions = objects(s.positions, MAX_POSITIONS)
   var results = objects(s.results, MAX_RESULTS)
-  if (!results.every(function (r) { return isObject(r.levels) && curves.isCurve(r.db) && typeof r.rms === "number" })) return null
-  return Object.assign({}, s, { positions: positions, results: results, best: results[s.best] ? s.best : -1 })
+  if (positions.length === 0 || !positions.every(good) || results.length === 0) return null
+  if (!results.every(function (r) {
+    return isObject(r.levels) && isObject(r.values) && isObject(r.fixed) && curves.isCurve(r.db) && typeof r.rms === "number"
+      && (r.predicted === null || curves.isCurve(r.predicted))
+  })) return null
+  return Object.assign({}, s, {
+    positions: positions, results: results, best: results[s.best] ? s.best : -1,
+    sub: isObject(s.sub) && Array.isArray(s.sub.tried) ? s.sub : null
+  })
 }
 
 function load(slice, text) {
@@ -70,6 +83,16 @@ function load(slice, text) {
 
 function toFileText(slice) {
   return JSON.stringify({ version: 1, restore: slice.restore, ownTarget: slice.ownTarget, session: slice.session }) + "\n"
+}
+
+// A part of the sweep that plays: it goes on where the last part ended.
+function live(run, event) {
+  var line = run.line
+  if (event.from === 0) {
+    return set(run, { line: { channel: event.channel, db: event.db }, last: line && line.db.length >= 200 ? line.db : run.last })
+  }
+  if (!line || event.from !== line.db.length) return run
+  return set(run, { line: { channel: line.channel, db: line.db.concat(event.db).slice(0, curves.POINTS) } })
 }
 
 function reduce(slice, event) {
@@ -95,15 +118,26 @@ function reduce(slice, event) {
       : set(slice, { targetError: problem(a.ok ? { error: "file" } : a) })
   case E.TUNE_STARTED:
     return set(slice, {
-      run: { kind: event.kind, phase: "ready", step: 0, total: 0, what: null, channel: "", left: 0, retry: 0, round: 0 },
+      run: { kind: event.kind, phase: "ready", step: 0, total: 0, channel: "", left: 0, retry: 0,
+        parts: [], part: -1, line: null, last: null, heard: [] },
       failure: null
     })
   case E.TUNE_RESTORE:
     return set(slice, { restore: event.restore })
   case E.TUNE_PROGRESS:
     return slice.run ? set(slice, { run: set(slice.run, event.run) }) : slice
+  case E.TUNE_LIVE:
+    return slice.run ? set(slice, { run: live(slice.run, event) }) : slice
+  case E.TUNE_HEARD:
+    if (!slice.run) return slice
+    return set(slice, { run: set(slice.run, {
+      heard: slice.run.heard.concat([{ what: event.what, db: event.db }]).slice(-MAX_RESULTS),
+      parts: slice.run.parts.map(function (p, i) { return i === slice.run.part ? set(p, { done: true, rms: event.rms }) : p })
+    }) })
   case E.TUNE_SESSION:
-    return set(slice, { session: event.session })
+    return set(slice, { session: event.session, selected: -1 })
+  case E.UI_TUNE_SELECT:
+    return slice.session && slice.session.results[event.id] ? set(slice, { selected: event.id }) : slice
   case E.TUNE_ENDED:
     return set(slice, { run: null, failure: event.failure ? problem(event.failure) : null, restore: event.restored ? null : slice.restore })
   }

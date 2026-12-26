@@ -21,6 +21,7 @@ FloatingWindow {
   readonly property var tune: isOpen ? view.tune : null
   readonly property var run: tune ? tune.run : null
   readonly property var chart: isOpen ? view.chart : null
+  readonly property var sweeps: isOpen ? view.sweeps : ({ rows: [], chosen: null, sub: null })
   readonly property var core: kef ? kef.core : null
   readonly property var ev: kef ? kef.ev : ({})
   readonly property var freqs: core ? core.FREQS : []
@@ -51,7 +52,7 @@ FloatingWindow {
   function setEq(field, value) {
     var v = {}
     v[field] = value
-    send(ev.UI_EQ_SET, { values: v })
+    send(ev.UI_EQ_SET, { values: v, byHand: true })
   }
   function patch(p) { send(ev.UI_SETTINGS_CHANGED, { patch: { calibration: p } }) }
 
@@ -71,7 +72,10 @@ FloatingWindow {
 
   readonly property var tabs: ["calibrate", "controls", "profiles"]
   property string tab: "calibrate"
-  property bool showEffects: false
+  // What the right side shows: "room" | "effects" | "sweeps" (a run shows itself).
+  readonly property var modes: ["room", "effects", "sweeps"]
+  property string mode: "room"
+  property bool listOpen: false
   // The profile that asks "Delete?", or is being renamed.
   property string deleting: ""
   property string renaming: ""
@@ -93,7 +97,7 @@ FloatingWindow {
       id: keys
       anchors.fill: parent
       blocked: calField.typing || targetField.typing || nameField.activeFocus || root.renaming !== ""
-        || micDropdown.popupOpen || outputDropdown.popupOpen || targetDropdown.popupOpen
+        || micDropdown.popupOpen || outputDropdown.popupOpen || targetDropdown.popupOpen || root.listOpen
       // Not while it measures: a stray key must not end a run.
       onCloseRequested: if (!root.run) root.requestClose()
 
@@ -164,7 +168,55 @@ FloatingWindow {
                 font.bold: true
                 wrapMode: Text.Wrap
               }
+              // The countdown: a number that beats once a second.
+              PlainLabel {
+                id: seconds
+                visible: !!root.run && root.run.phase === "countdown"
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: root.run ? String(root.run.left) : ""
+                font.pixelSize: Style.font.subtitle * 5
+                font.bold: true
+                onTextChanged: if (visible) beat.restart()
+                NumberAnimation { id: beat; target: seconds; property: "scale"; from: 1.15; to: 1; duration: 600; easing.type: Easing.OutCubic }
+              }
               PlainLabel { width: parent.width; text: root.run ? root.tr(root.run.detail) : ""; visible: text !== ""; wrapMode: Text.Wrap }
+
+              // Which speaker plays.
+              Row {
+                visible: !!root.run && root.run.channel !== ""
+                spacing: Style.space(14)
+                Repeater {
+                  model: ["left", "right"]
+                  Rectangle {
+                    id: box
+                    required property string modelData
+                    readonly property bool plays: !!root.run && (root.run.channel === modelData || root.run.channel === "both")
+                    width: Style.space(30)
+                    height: Style.space(46)
+                    radius: Style.space(4)
+                    color: "transparent"
+                    border.width: 2
+                    border.color: plays ? root.foreground : root.selectedFill
+                    Rectangle {
+                      anchors.centerIn: parent
+                      width: Style.space(18)
+                      height: width
+                      radius: width / 2
+                      color: box.plays ? root.foreground : root.selectedFill
+                      SequentialAnimation on scale {
+                        running: box.plays && box.visible
+                        loops: Animation.Infinite
+                        alwaysRunToEnd: true
+                        NumberAnimation { to: 0.7; duration: 180; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1; duration: 180; easing.type: Easing.InOutSine }
+                      }
+                    }
+                  }
+                }
+                Caption { anchors.verticalCenter: parent.verticalCenter; text: root.run && root.run.channel !== "" ? strings.t("tune.channel." + root.run.channel) : "" }
+              }
+
               Rectangle {
                 visible: !!root.run && root.run.fraction > 0
                 width: parent.width
@@ -176,13 +228,10 @@ FloatingWindow {
                   height: parent.height
                   radius: height / 2
                   color: root.foreground
+                  Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
                 }
               }
-              Caption {
-                width: parent.width
-                visible: text !== ""
-                text: root.run ? [root.tr(root.run.channel), root.tr(root.run.left)].filter(function(x) { return x !== "" }).join(" · ") : ""
-              }
+              Caption { width: parent.width; visible: text !== ""; text: root.run ? root.tr(root.run.timeLeft) : "" }
               Row {
                 spacing: Style.space(8)
                 PlainButton { text: strings.t("tune.cancel"); onClicked: root.send(root.ev.UI_TUNE_CANCEL) }
@@ -204,6 +253,7 @@ FloatingWindow {
                 color: root.tune && root.tune.cancelled ? root.dim : root.urgent
               }
               PlainLabel { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: root.tune ? root.tr(root.tune.result) : "" }
+              PlainLabel { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: root.tune ? root.tr(root.tune.resultSub) : "" }
               Caption { visible: text !== ""; width: parent.width; text: root.tune ? root.tr(root.tune.warning) : ""; color: root.urgent }
               PlainButton {
                 visible: !!root.tune && root.tune.canPutBack
@@ -226,6 +276,25 @@ FloatingWindow {
               }
               Caption { width: parent.width; text: strings.t("tune.startHint") }
               Caption { width: parent.width; text: strings.t("tune.measureHint") }
+
+              PanelSeparator { width: parent.width; foreground: root.foreground }
+
+              Item {
+                width: parent.width
+                implicitHeight: Math.max(subLabel.implicitHeight, subSwitch.implicitHeight)
+                PlainLabel { id: subLabel; anchors.verticalCenter: parent.verticalCenter; text: strings.t("tune.sub") }
+                ToggleSwitch {
+                  id: subSwitch
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  enabled: !!root.tune && root.tune.sub.canChange
+                  opacity: enabled ? 1 : 0.4
+                  checked: !!root.tune && root.tune.sub.on
+                  foreground: root.foreground
+                  onToggled: root.patch({ sub: !root.tune.sub.on })
+                }
+              }
+              Caption { width: parent.width; text: root.tune ? root.tr(root.tune.sub.hint) : "" }
 
               PanelSeparator { width: parent.width; foreground: root.foreground }
 
@@ -415,22 +484,32 @@ FloatingWindow {
           anchors.right: parent.right
           anchors.top: parent.top
           anchors.bottom: parent.bottom
-          // During a run this is the last measurement, not what plays now.
-          opacity: root.run ? 0.35 : 1
+
+          LiveSweep {
+            id: liveSweep
+            visible: !!root.run
+            anchors.fill: parent
+            live: root.kef && root.kef.liveView ? root.kef.liveView : ({ on: false })
+            freqs: root.freqs
+            tr: root.tr
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+          }
 
           Item {
             id: bar
+            visible: !root.run
             width: parent.width
             height: Math.max(modeBar.implicitHeight, copyButton.implicitHeight)
             ButtonGroup {
               id: modeBar
-              width: Math.min(Style.space(340), parent.width - copyButton.width - Style.space(12))
-              options: [strings.t("chart.room"), strings.t("chart.effects")]
-              value: options[root.showEffects ? 1 : 0]
+              width: Math.min(Style.space(380), parent.width - copyButton.width - Style.space(12))
+              options: root.modes.map(function(m) { return strings.t("chart." + m) })
+              value: strings.t("chart." + root.mode)
               foreground: root.foreground
               fontFamily: root.fontFamily
               focusable: false
-              onChanged: function(v) { root.showEffects = v === options[1] }
+              onChanged: function(v) { root.mode = root.modes[Math.max(0, options.indexOf(v))] }
             }
             PlainButton {
               id: copyButton
@@ -444,17 +523,19 @@ FloatingWindow {
           }
 
           Caption {
-            visible: root.showEffects ? (root.isOpen && root.view.effects.length === 0) : !root.chart
+            visible: !root.run && ((root.mode === "room" && !root.chart) || (root.mode === "sweeps" && root.sweeps.rows.length === 0))
             anchors.centerIn: parent
             width: Math.min(parent.width, Style.space(360))
             horizontalAlignment: Text.AlignHCenter
-            text: strings.t(root.showEffects ? "chart.effectsEmpty" : "chart.empty")
+            text: strings.t(root.mode === "sweeps" ? "chart.sweepsEmpty" : "chart.empty")
           }
+
+          // ---------------- the room
 
           // The distance to the target, before and now.
           Column {
             id: figures
-            visible: !!root.chart && !root.showEffects
+            visible: !!root.chart && root.mode === "room"
             anchors.top: bar.bottom
             anchors.topMargin: Style.space(16)
             width: parent.width
@@ -464,7 +545,7 @@ FloatingWindow {
               spacing: Style.space(24)
               Repeater {
                 model: root.chart ? [{ name: strings.t("chart.before"), v: root.chart.before }].concat(root.chart.now
-                  ? [{ name: strings.t(root.chart.now.measured ? "chart.measured" : "chart.predicted"), v: root.chart.now.rms }] : []) : []
+                  ? [{ name: root.tr(root.chart.now.label), v: root.chart.now.rms }] : []) : []
                 Row {
                   id: figure
                   required property var modelData
@@ -478,7 +559,7 @@ FloatingWindow {
           }
 
           FreqChart {
-            visible: !!root.chart && !root.showEffects
+            visible: figures.visible
             anchors.top: figures.bottom
             anchors.topMargin: Style.space(14)
             anchors.bottom: notes.top
@@ -495,10 +576,11 @@ FloatingWindow {
 
           Column {
             id: notes
-            visible: !!root.chart && !root.showEffects
+            visible: figures.visible
             anchors.bottom: parent.bottom
             width: parent.width
             spacing: Style.space(4)
+            Caption { visible: !!root.chart && root.chart.rough; width: parent.width; text: strings.t("chart.roughHint") }
             Caption {
               visible: !!root.chart && root.chart.fixedChanged
               width: parent.width
@@ -519,33 +601,117 @@ FloatingWindow {
             }
           }
 
-          // What each setting does: one small chart each, on the same scale.
-          Grid {
-            id: small
-            visible: root.showEffects
+          // ---------------- every sweep
+
+          Item {
+            visible: !root.run && root.mode === "sweeps" && root.sweeps.rows.length > 0
             anchors.top: bar.bottom
-            anchors.topMargin: Style.space(16)
+            anchors.topMargin: Style.space(12)
             anchors.bottom: parent.bottom
             width: parent.width
-            columns: 2
-            columnSpacing: Style.space(20)
-            rowSpacing: Style.space(16)
+
+            FreqChart {
+              id: sweepChart
+              width: parent.width
+              height: parent.height * 0.48
+              freqs: root.freqs
+              series: root.sweeps.chosen ? root.named(root.sweeps.chosen.series) : []
+              target: root.sweeps.chosen ? ({ name: root.tr(root.sweeps.chosen.target.label), db: root.sweeps.chosen.target.db }) : null
+              scaleY: root.sweeps.chosen ? root.sweeps.chosen.y : ({ from: -10, to: 10, step: 5 })
+              fit: root.sweeps.chosen ? root.sweeps.chosen.fit : ({ from: 0, to: 239 })
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+            }
+            Caption { id: sweepsHint; anchors.top: sweepChart.bottom; anchors.topMargin: Style.space(8); width: parent.width; text: strings.t("chart.sweepsHint") }
+
+            ScrollView {
+              id: sweepList
+              anchors.top: sweepsHint.bottom
+              anchors.topMargin: Style.space(6)
+              anchors.bottom: parent.bottom
+              width: parent.width
+              clip: true
+              ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+              Column {
+                width: sweepList.availableWidth
+                Repeater {
+                  model: root.sweeps.rows
+                  SweepRow {
+                    required property var modelData
+                    width: parent.width
+                    name: root.tr(modelData.label)
+                    detail: modelData.details.map(root.tr).join(", ")
+                    rms: modelData.rms
+                    worst: root.sweeps.rows[root.sweeps.rows.length - 1].rms
+                    mark: [modelData.best ? strings.t("chart.best") : "", modelData.now ? strings.t("chart.inUse") : ""].filter(function(x) { return x !== "" }).join(", ")
+                    chosen: modelData.chosen
+                    onPicked: root.send(root.ev.UI_TUNE_SELECT, { id: modelData.id })
+                  }
+                }
+                Caption { visible: root.sweeps.sub !== null; width: parent.width; topPadding: Style.space(12); bottomPadding: Style.space(4); text: strings.t("chart.subTitle") }
+                Repeater {
+                  model: root.sweeps.sub || []
+                  SweepRow {
+                    required property var modelData
+                    width: parent.width
+                    name: root.tr(modelData.label)
+                    detail: root.tr(modelData.detail)
+                    rms: modelData.rms
+                    worst: root.sweeps.sub[root.sweeps.sub.length - 1].rms
+                    mark: modelData.best ? strings.t("chart.best") : ""
+                    canPick: false
+                  }
+                }
+              }
+            }
+          }
+
+          // ---------------- each setting
+
+          // What each setting typically does and what it does here, on one scale.
+          Grid {
+            id: small
+            visible: !root.run && root.mode === "effects"
+            anchors.top: bar.bottom
+            anchors.topMargin: Style.space(12)
+            anchors.bottom: parent.bottom
+            width: parent.width
+            columns: panels > 4 ? 3 : 2
+            columnSpacing: Style.space(18)
+            rowSpacing: Style.space(14)
+            readonly property int panels: root.isOpen ? root.view.effects.length : 0
             Repeater {
-              model: root.isOpen && root.showEffects ? root.view.effects : []
+              model: small.visible ? root.view.effects : []
               Item {
                 id: cell
                 required property var modelData
-                width: (small.width - small.columnSpacing) / 2
+                width: (small.width - small.columnSpacing * (small.columns - 1)) / small.columns
                 height: (small.height - small.rowSpacing) / 2
-                PlainLabel { id: cellTitle; text: root.tr(cell.modelData.label); font.bold: true }
-                FreqChart {
+                PlainLabel { id: cellTitle; width: parent.width; text: root.tr(cell.modelData.label); font.bold: true; elide: Text.ElideRight }
+                Caption {
+                  id: cellAbout
                   anchors.top: cellTitle.bottom
-                  anchors.topMargin: Style.space(4)
+                  width: parent.width
+                  text: root.tr(cell.modelData.about)
+                }
+                Caption {
+                  id: cellHere
+                  anchors.top: cellAbout.bottom
+                  anchors.topMargin: Style.space(2)
+                  width: parent.width
+                  color: cell.modelData.measured ? root.foreground : root.dim
+                  text: cell.modelData.measured ? cell.modelData.strongest.map(root.tr).join("\n") : strings.t("chart.typicalOnly")
+                }
+                FreqChart {
+                  anchors.top: cellHere.bottom
+                  anchors.topMargin: Style.space(6)
                   anchors.bottom: parent.bottom
                   width: parent.width
                   compact: true
                   freqs: root.freqs
                   series: root.named(cell.modelData.series)
+                  dashed: cell.modelData.typical
+                  dashedName: strings.t("chart.typical")
                   scaleY: cell.modelData.y
                   fit: cell.modelData.fit
                   foreground: root.foreground
@@ -557,6 +723,43 @@ FloatingWindow {
         }
       }
     }
+  }
+
+  // One swept EQ: its name, its distance to the target as a bar, and marks.
+  component SweepRow: Rectangle {
+    id: sweepRow
+    property string name: ""
+    property string detail: ""
+    property string mark: ""
+    property real rms: 0
+    property real worst: 1
+    property bool chosen: false
+    property bool canPick: true
+    signal picked()
+    height: rowText.implicitHeight + Style.space(8)
+    radius: Style.space(4)
+    color: chosen ? root.selectedFill : (rowMouse.containsMouse && canPick ? Style.hoverFillFor(root.foreground, Commons.Color.accent) : "transparent")
+    Column {
+      id: rowText
+      x: Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      width: parent.width * 0.55
+      PlainLabel { width: parent.width; elide: Text.ElideRight; text: sweepRow.name; font.bold: sweepRow.chosen }
+      Caption { visible: text !== ""; width: parent.width; text: sweepRow.detail }
+    }
+    Rectangle {
+      id: rowBar
+      anchors.left: rowText.right
+      anchors.leftMargin: Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      height: Style.space(8)
+      radius: Style.space(4)
+      width: Math.max(Style.space(3), (parent.width * 0.45 - Style.space(150)) * sweepRow.rms / Math.max(0.1, sweepRow.worst))
+      color: sweepRow.mark !== "" ? root.foreground : root.dim
+    }
+    PlainLabel { id: rowRms; anchors.left: rowBar.right; anchors.leftMargin: Style.space(8); anchors.verticalCenter: parent.verticalCenter; text: sweepRow.rms.toFixed(1) + " dB" }
+    Caption { anchors.left: rowRms.right; anchors.leftMargin: Style.space(8); anchors.verticalCenter: parent.verticalCenter; text: sweepRow.mark; wrapMode: Text.NoWrap }
+    MouseArea { id: rowMouse; anchors.fill: parent; enabled: sweepRow.canPick; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sweepRow.picked() }
   }
 
   // One EQ control: its name and value, a switch when it has one, and its
@@ -600,6 +803,17 @@ FloatingWindow {
       function send(v) { root.setEq(eqRow.row.field, minimum + Math.round((v - minimum) / step) * step) }
       onMoved: function(v) { send(v) }
     }
+    Dropdown {
+      id: listDropdown
+      visible: eqRow.row.kind === "list"
+      width: parent.width
+      options: eqRow.row.kind === "list" ? root.options(eqRow.row.options) : []
+      foreground: root.foreground
+      fontFamily: root.fontFamily
+      onChanged: function(v) { if (v !== eqRow.row.value) root.setEq(eqRow.row.field, v) }
+      onPopupOpenChanged: { root.listOpen = popupOpen; if (!popupOpen) keys.forceActiveFocus() }
+      Binding { target: listDropdown; property: "value"; value: eqRow.row.kind === "list" ? eqRow.row.value : "" }
+    }
     ButtonGroup {
       visible: eqRow.row.kind === "choice"
       width: parent.width
@@ -617,6 +831,9 @@ FloatingWindow {
         if (i >= 0) root.setEq(eqRow.row.field, choices[i].value)
       }
     }
+    // What it is for, and what it does here at this level.
+    Caption { width: parent.width; text: root.tr(eqRow.row.about) }
+    Caption { visible: text !== ""; width: parent.width; text: root.tr(eqRow.row.here); color: root.foreground }
   }
 
   // A file: the one in use, a dialog, and a field for a typed or pasted path.

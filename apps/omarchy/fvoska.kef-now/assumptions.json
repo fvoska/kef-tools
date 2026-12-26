@@ -183,7 +183,7 @@
   },
   "subCrossovers": {
     "value": [[70, 60], [60, 50], [80, 70], [95, 80], [110, 100]],
-    "what": "The crossovers tried with a subwoofer: [speakers play above, sub plays below] in Hz; 0 for the speakers means they play everything. The first is also used for the check before the countdown.",
+    "what": "The crossovers tried with a subwoofer, after your own: [speakers play above, sub plays below] in Hz; 0 for the speakers means they play everything.",
     "unsure": "KEF's own presets for the LSX II lie between [65, 47.5] and [95, 80].",
     "tell": "If the best one is the first or last in frequency, add one beyond it. Each adds 3 bass sweeps."
   },
@@ -200,9 +200,9 @@
     "tell": "Raise the first number if the sub is always asked for more level than it has."
   },
   "subKnobDb": {
-    "value": 8,
-    "what": "If KEF's sub level would have to move by more than this, you are asked to turn the sub's own volume knob first.",
-    "unsure": "KEF's sub level goes from -10 to 10 dB.",
+    "value": 12,
+    "what": "If your crossover would need the sub this far up or down, you are asked to turn the sub's own volume knob first.",
+    "unsure": "KEF's sub level goes from -10 to 10 dB, and other crossovers can need less.",
     "tell": "The log has the level it would need."
   },
   "testLevels": {

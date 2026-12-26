@@ -55,6 +55,8 @@ Item {
   readonly property var settingsView: settingsViewNow
   property var eqViewNow: ({ open: false })
   readonly property var eqView: eqViewNow
+  property var liveViewNow: ({ on: false })
+  readonly property var liveView: liveViewNow
 
   function dispatch(event) {
     if (store) store.dispatch(event)
@@ -92,7 +94,7 @@ Item {
 
   // The port contract (the core relies on it; tests/helpers/ports.js fakes it):
   // - A port that returns an Observable gives exactly one answer, then
-  //   completes. It never errors: a failure is an answer (ok false, code -1).
+  //   completes (lines: any number of { line }, then { code }). It never errors: a failure is an answer (ok false, code -1).
   // - The answer always comes later than the call (never during it).
   // - Unsubscribing before the answer cancels the work: an HTTP request is
   //   aborted, a command is killed, a save's answer is dropped.
@@ -213,6 +215,52 @@ Item {
     })
   }
 
+  // A command whose lines are wanted as they come: gives { line } for each,
+  // then { code }, and completes. Killed when unsubscribed.
+  Component {
+    id: linesComponent
+    Process {
+      id: lineProc
+      property var onLine: null
+      property var finish: null
+      property bool began: false
+      function end(code) {
+        var f = finish
+        finish = null
+        onLine = null
+        if (f) f(code)
+        lineProc.destroy()
+      }
+      function cancel() {
+        finish = null
+        onLine = null
+        if (running) running = false
+        else lineProc.destroy()
+      }
+      stdout: SplitParser { onRead: function (line) { if (lineProc.onLine) lineProc.onLine(String(line).slice(0, 65536)) } }
+      onStarted: began = true
+      // The last lines can come just after the exit.
+      onExited: function (code) { core.Rx.asyncScheduler.schedule(function () { lineProc.end(code) }, 50) }
+      onRunningChanged: if (!running && !began) end(-1)
+    }
+  }
+
+  function linesPort(argv) {
+    return new core.Rx.Observable(function (sub) {
+      var p = linesComponent.createObject(root, { command: argv })
+      if (!p) return later({ code: -1 }).subscribe(sub)
+      var finished = false
+      p.onLine = function (line) { sub.next({ line: line }) }
+      p.finish = function (code) {
+        finished = true
+        sub.next({ code: code })
+        sub.complete()
+      }
+      p.running = true
+      return function () { if (!finished) p.cancel() }
+    })
+  }
+
   // Waiting saves, per file: FileView answers them in order, so the first
   // answer is for the first entry. A save that is unsubscribed (the core's
   // timeout) keeps its entry, marked cancelled: its late answer is dropped,
@@ -256,6 +304,7 @@ Item {
       now: function () { return Date.now() },
       http: httpPort,
       run: runPort,
+      lines: linesPort,
       saveSettings: function (text) { return saveText(settingsFile, "settings", configDir, text) },
       saveLog: function (text) { return saveText(logFile, "log", stateDir, text) },
       saveTune: function (text) { return saveText(tuneFile, "tune", stateDir, text) },
@@ -530,6 +579,7 @@ Item {
         if (v.card !== root.cardViewNow) root.cardViewNow = v.card
         if (v.settings !== root.settingsViewNow) root.settingsViewNow = v.settings
         if (v.eq !== root.eqViewNow) root.eqViewNow = v.eq
+        if (v.live !== root.liveViewNow) root.liveViewNow = v.live
       })
     ]
     logLine("info", "KEF Now started" + (manifest && manifest.version ? " (plugin " + manifest.version + ")" : ""))

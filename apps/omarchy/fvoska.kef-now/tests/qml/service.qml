@@ -40,6 +40,7 @@ Item {
     ["a calibration runs to its end, applies and saves a profile", function () {
       return eq().tune.run === null && eq().tune.result !== null && eq().tune.result.key === "tune.result" && eq().profiles.length === 2
         && Quickshell.launched.some(function (x) { return x[0] === "notify-send" && x[3] === "KEF speaker calibrated" }) }, null],
+    ["the curve was drawn live", function () { return mostDrawn > 200 }, null],
     ["working out the suggestion does not freeze the shell", function () { return longest < 250 },
       function () { console.log("     longest stall: " + longest + " ms"); service.dispatch({ type: service.ev.UI_EQ_CLOSE }) }],
     ["the window closes", function () { return eq().open === false }, null]
@@ -47,6 +48,12 @@ Item {
   property int step: 0
   property int waited: 0
   property string speakerHas: ""
+  property int lives: 0
+  property int mostDrawn: 0
+  Connections {
+    target: root.service
+    function onLiveViewChanged() { if (root.service.liveView.on) root.mostDrawn = Math.max(root.mostDrawn, root.service.liveView.line.length) }
+  }
   property real longest: 0
   property real lastTick: Date.now()
   Timer {
@@ -107,10 +114,14 @@ Item {
     Quickshell.files[config + "assumptions.json"] = '{ "eqPollSeconds": 60, "leaveSeconds": 1, "eqSettleMs": 20 }'
     Quickshell.commands = function (argv) {
       var ok = function (o) { return { code: 0, stdout: JSON.stringify(o) } }
-      if (argv[3] === "devices") return ok({ ok: true, numpy: true, sources: [{ name: "u", label: "Umik-1", match: true }], sinks: [{ name: "k", label: "KEF", match: true }] })
+      if (argv[3] === "devices") return ok({ ok: true, numpy: true, sources: [{ name: "u", label: "Umik-1", match: true, volumeDb: 0, muted: false }], sinks: [{ name: "k", label: "KEF", match: true, volumeDb: 0, muted: false, playing: [] }] })
       if (argv[3] === "cal") return ok({ ok: true, path: config + "mic/7154737_90deg.txt", name: "7154737_90deg.txt", serial: "7154737", up: true })
       if (argv[3] === "sweep") {
-        return ok({ ok: true, db: heard(argv[argv.indexOf("--label") + 1]), snrDb: 45, peakDb: -40, delayMs: 100 })
+        var curve = heard(argv[argv.indexOf("--label") + 1])
+        var out = ""
+        for (var i = 0; i < 240; i += 24) out += JSON.stringify({ live: curve.slice(i, i + 24), from: i }) + "\n"
+        lives++
+        return { code: 0, stdout: out + JSON.stringify({ ok: true, db: curve, snrDb: 45, peakDb: -40, delayMs: 100, outputDb: 0, micDb: 0 }) + "\n" }
       }
       return { code: argv[0] === "mkdir" ? 0 : 1, stdout: "" }
     }

@@ -1,10 +1,11 @@
 // Calibration: one command, no one needed in the room.
 //
 //   ready      mic, output, speaker on and on the PC's input, its EQ read
-//   level      quiet sweeps until the level is right; what is wrong shows now,
-//              while the user is still there
+//   level      quiet sweeps until the level is right, and the subwoofer heard;
+//              what is wrong shows now, while the user is still there
 //   countdown  time to leave
-//   sweep      core/tune/plan.js: each EQ state, left and right
+//   subs       the crossovers: three bass sweeps each (core/tune/sub.js)
+//   sweeps     core/tune/plan.js: each EQ state, left and right
 //   verify     the suggestion is swept; what the prediction missed corrects the
 //              model for the next round
 //   finish     the EQ that measured best stays on (it can be the user's own)
@@ -12,20 +13,25 @@
 //
 // ui/tuneMeasure only sweeps the EQ as it is now.
 //
-// The user's EQ goes back after a failure, a cancel or a closed window. While
-// test settings may be on the speaker, tune.restore has the user's EQ (saved
-// in calibration.json); if it could not be put back, or the shell died, it is
-// put back at the next connection, but only if a test setting is still on.
+// While a sweep plays, tune/live events carry what is heard so far.
+//
+// The user's EQ goes back after a failure, a cancel or a closed window. Before
+// any test setting goes to the speaker it is noted in tune.restore, with the
+// user's EQ (saved in calibration.json); if that could not be put back, or the
+// shell died, it is put back at the next connection, but only if a test
+// setting is still on.
 var Rx = require("rxjs")
 var Model = require("../../Model.js")
 var E = require("../events.js").E
 var sel = require("../selectors.js")
 var controls = require("../eq/controls.js")
 var eqProfile = require("../eq/profile.js")
+var eqSlice = require("../slices/eq.js")
 var curves = require("../tune/curves.js")
 var fit = require("../tune/fit.js")
 var plan = require("../tune/plan.js")
 var session = require("../tune/session.js")
+var subwoofer = require("../tune/sub.js")
 var errorText = require("../tune/view.js").errorText
 var eq = require("./eq.js")
 var files = require("./tune-files.js")
@@ -39,8 +45,14 @@ var MAX_LEVEL_SWEEPS = 6
 var RESTORE_AFTER_MS = 500
 var RESTORE_WAITS_S = [1, 3, 10]
 var KEEP_AWAKE = ["systemd-inhibit", "--what=idle:sleep", "--who=KEF Now", "--why=Measuring the room", "sleep", "3600"]
-// Trying again does not help these.
+// Trying again does not help these; nor, while the user is there, the rest.
 var FINAL = ["noNumpy", "noTools", "file", "rate", "helper"]
+var FINAL_AT_START = FINAL.concat(["noDevice", "pcMuted", "playing", "play", "record"])
+// The sub's sweeps are at this sub level (dB).
+var SUB_BASE = 0
+// Above this the sub plays nothing: its level changes nothing there.
+var SUB_ENDS_HZ = 400
+var SUB_SILENT_DB = 30
 
 function pad(n) { return (n < 10 ? "0" : "") + n }
 function stamp(ms) {
@@ -56,15 +68,21 @@ function fail(error, text, more) {
 }
 function levelsText(levels) { return Object.keys(levels).map(function (k) { return k + " " + levels[k] }).join(", ") }
 function db1(v) { return (Math.round(v * 10) / 10).toFixed(1) }
+function seq(list) { return Rx.concat.apply(null, list) }
 
 // The chosen device, or the first that looks right.
 function pick(list, chosen) {
   return list.filter(function (d) { return chosen !== "" ? d.name === chosen : d.match })[0] || null
 }
 
+function whatOf(state) {
+  return { kind: state.kind, axis: state.axis || "", level: state.level === undefined ? null : state.level }
+}
+
 function tuneEffect(event$, state$, ports, scheduler) {
   return Rx.defer(function () {
-    // The run that is on: { kind, a, touched, stopping, original, … }, or null.
+    // The run that is on, or null: { kind, a (the assumptions), touched,
+    // stopping, original (EQ values), … }. The parts below fill it in.
     var run = null
 
     function now(fn) { return state$.pipe(Rx.take(1), Rx.mergeMap(fn)) }
@@ -73,18 +91,31 @@ function tuneEffect(event$, state$, ports, scheduler) {
 
     // ---------------------------------------------------------- the EQ
 
-    // The EQ gets `values`, and time to settle.
-    function put(c, values) {
+    // Notes that `values` will be on the speaker, before they are.
+    function note(c, values) {
+      var known = c.restore && c.restore.tests.some(function (x) { return JSON.stringify(x) === JSON.stringify(values) })
+      if (known) return Rx.EMPTY
+      c.restore = { values: controls.changeable(c.original), tests: (c.restore ? c.restore.tests : []).concat([values]) }
+      return Rx.of({ type: E.TUNE_RESTORE, restore: c.restore })
+    }
+
+    // The EQ gets `values`, and time to settle. refused (optional): called in
+    // place of failing when the speaker answers but does not take them.
+    function put(c, values, refused) {
       function attempt(i) {
         return now(function (s) { return eq.writeEq(ports, s, values, scheduler) }).pipe(Rx.mergeMap(function (r) {
           if (r.ok) { c.profile = r.profile; return wait(c.a.eqSettleMs) }
+          if (refused && r.profile && i > 0) return refused(r.text)
           var next = c.a.retryWaitsSeconds[i]
           if (next === undefined) return fail("eq", r.text)
           return Rx.concat(log("warn", "the EQ was not set (" + r.text + "); again in " + next + " s"),
             progress({ retry: i + 1 }), wait(next * 1000), attempt(i + 1))
         }))
       }
-      return then(function () { c.touched = true; return Rx.concat(attempt(0), progress({ retry: 0 })) })
+      return then(function () {
+        c.touched = true
+        return Rx.concat(note(c, values), attempt(0), progress({ retry: 0 }))
+      })
     }
 
     // Puts the user's EQ back → events; done(ok) says how it went.
@@ -101,27 +132,59 @@ function tuneEffect(event$, state$, ports, scheduler) {
 
     // ---------------------------------------------------------- sweeps
 
-    // One sweep → the helper's answer.
-    function listen(c, channel, level, label) {
-      var args = ["sweep", "--source", c.mic.name, "--sink", c.output.name, "--channel", channel, "--level=" + level, "--label", label]
-      if (c.calFile !== "") args.push("--cal", c.calFile)
-      return files.helper(ports, scheduler, args, (c.a.sweepSeconds + c.a.sweepTailSeconds) * 1000 + SWEEP_GRACE_MS)
+    // One sweep: what is heard as it plays, then what `done(answer)` gives.
+    // o: { channel, level, label, bass } (bass: the subwoofer's short sweep).
+    function sweep(c, o, done) {
+      return then(function () {
+        var a = c.a
+        var args = ["python3", "-I", ports.paths.measureHelper, "sweep", "--live", "--source", c.mic.name, "--sink", c.output.name,
+          "--channel", o.channel, "--level=" + o.level, "--label", o.label]
+        if (c.calFile !== "") args.push("--cal", c.calFile)
+        if (o.bass) args.push("--range", String(a.subSweep.from), String(a.subSweep.to), "--seconds", String(a.subSweep.seconds))
+        var answer = null
+        var code = null
+        return Rx.concat(
+          Rx.of({ type: E.TUNE_LIVE, channel: o.channel, from: 0, db: [] }),
+          ports.lines(args).pipe(
+            Rx.takeUntil(Rx.timer((a.sweepSeconds + a.sweepTailSeconds) * 1000 + SWEEP_GRACE_MS, scheduler)),
+            Rx.mergeMap(function (x) {
+              if (x.line === undefined) { code = x.code; return Rx.EMPTY }
+              var v = null
+              try { v = JSON.parse(x.line) } catch (e) { v = null }
+              if (!v || typeof v !== "object") return Rx.EMPTY
+              if (Array.isArray(v.live)) return Rx.of({ type: E.TUNE_LIVE, channel: o.channel, from: v.from, db: v.live })
+              answer = v
+              return Rx.EMPTY
+            })),
+          then(function () {
+            return done(answer || (code === null ? { ok: false, error: "timeout" }
+              : { ok: false, error: "helper", text: "kef-now-measure sweep exited with " + code }))
+          }))
+      })
     }
 
     function heardText(r) {
       return r.ok ? r.snrDb + " dB over the background, peak " + r.peakDb + " dB" : r.error + (r.text ? " (" + r.text + ")" : "")
     }
 
+    // The volumes are part of the measurement: someone or something changed one?
+    function volumeChanged(c, r, s) {
+      if (s.speaker.volume !== c.volume || s.speaker.muted) return "volume"
+      if (c.outputDb === undefined) { c.outputDb = r.outputDb; c.micDb = r.micDb }
+      function moved(a, b) { return typeof a === "number" && typeof b === "number" && Math.abs(a - b) > 0.3 }
+      return moved(c.outputDb, r.outputDb) || moved(c.micDb, r.micDb) ? "pcVolume" : ""
+    }
+
     // A sweep that counts: again after a wait while it is noisy or failed.
-    function record(c, channel, label, take) {
+    function record(c, o, take) {
       function attempt(i) {
-        return listen(c, channel, c.level, label).pipe(Rx.mergeMap(function (r) {
+        return sweep(c, Object.assign({ level: c.level }, o), function (r) {
           var noisy = r.ok && r.snrDb !== null && r.snrDb < c.a.sweepMinSnrDb
-          var line = log(r.ok && !noisy ? "info" : "warn", label + " " + channel + ": " + heardText(r))
+          var line = log(r.ok && !noisy ? "info" : "warn", o.label + " " + o.channel + ": " + heardText(r))
           if (r.ok && !noisy) {
             return Rx.concat(line, now(function (s) {
-              // The volume is part of the measurement; someone changed it.
-              if (s.speaker.volume !== c.volume || s.speaker.muted) return fail("volume")
+              var changed = volumeChanged(c, r, s)
+              if (changed !== "") return fail(changed)
               take(r)
               c.step++
               return progress({ step: c.step, retry: 0 })
@@ -130,22 +193,26 @@ function tuneEffect(event$, state$, ports, scheduler) {
           var next = c.a.retryWaitsSeconds[i]
           if (next === undefined || FINAL.indexOf(r.error) >= 0) return Rx.concat(line, fail(noisy ? "noisy" : r.error, r.text, { snrDb: r.snrDb }))
           return Rx.concat(line, progress({ retry: i + 1 }), wait(next * 1000), attempt(i + 1))
-        }))
+        })
       }
-      return Rx.concat(progress({ channel: channel }), attempt(0))
+      return Rx.concat(progress({ channel: o.channel }), attempt(0))
     }
 
-    // Both channels of the EQ as it is → take(the average).
+    // Left and right of the EQ as it is → take(the average).
     function response(c, label, take) {
       var heard = []
       return Rx.concat(
-        Rx.concat.apply(null, plan.CHANNELS.map(function (channel) {
-          return record(c, channel, label, function (r) { heard.push(r.db) })
+        seq(plan.CHANNELS.map(function (channel) {
+          return record(c, { channel: channel, label: label }, function (r) { heard.push(r.db) })
         })),
         then(function () { take(curves.average(heard)) }))
     }
 
-    // ---------------------------------------------------------- the parts
+    // Part i of the run starts; it is done with heard(…).
+    function part(c, i, phase) { return then(function () { c.part = i; return progress({ phase: phase, part: i }) }) }
+    function heard(c, db, rms) { return Rx.of({ type: E.TUNE_HEARD, what: c.parts[c.part].what, db: db, rms: rms }) }
+
+    // ---------------------------------------------------------- ready
 
     function ready(c) {
       var find = files.devices(ports, scheduler).pipe(Rx.mergeMap(function (answer) {
@@ -156,8 +223,8 @@ function tuneEffect(event$, state$, ports, scheduler) {
         c.output = pick(answer.sinks || [], c.wanted.output)
         if (!c.mic) return Rx.concat(found, fail("noMic"))
         if (!c.output) return Rx.concat(found, fail("noOutput"))
-        return Rx.concat(found, log("info", "mic " + c.mic.label + ", output " + c.output.label
-          + ", calibration file " + (c.calFile || "none")))
+        return Rx.concat(found, log("info", "mic " + c.mic.label + " (" + c.mic.volumeDb + " dB), output " + c.output.label
+          + " (" + c.output.volumeDb + " dB), calibration file " + (c.calFile || "none")))
       }))
       var input = now(function (s) {
         if (!sel.connected(s)) return fail("offline")
@@ -181,91 +248,207 @@ function tuneEffect(event$, state$, ports, scheduler) {
           c.profile = r.profile
           c.volume = s.speaker.volume
           c.input = s.speaker.source
-          return Rx.of({ type: E.EQ_READ, profile: r.profile })
+          c.ranges = eqSlice.ranges(s)
+          var v = c.original
+          c.hasSub = c.kind === "calibrate" && c.wanted.sub && controls.subOn(v)
+            && ["subwooferGain", "subwooferPolarity", "subOutLPFreq"].every(function (f) { return f in v })
+          return Rx.concat(Rx.of({ type: E.EQ_READ, profile: r.profile }), c.kind === "calibrate" ? list(c) : Rx.EMPTY)
         }))
       })
       return Rx.concat(find, input, eqNow)
     }
 
+    // What there is to do, for the window: c.parts, and how many sweeps.
+    function list(c) {
+      c.crossovers = c.hasSub ? plan.crossovers(c.a.subCrossovers, c.original) : []
+      var states = plan.states(c.a.testLevels, c.original, c.ranges, c.hasSub ? { subwooferGain: SUB_BASE } : null)
+      c.parts = c.crossovers.map(function (x) { return { what: { kind: "sub", high: x[0], low: x[1] }, rms: null, done: false } })
+        .concat(states.map(function (x) { return { what: whatOf(x), rms: null, done: false } }))
+        .concat([{ what: { kind: "suggestion" }, rms: null, done: false }])
+      c.step = 0
+      c.total = c.crossovers.length * 3 + (states.length + 1) * plan.CHANNELS.length
+      return progress({ parts: c.parts, step: 0, total: c.total })
+    }
+
+    // ---------------------------------------------------------- level
+
     // Sets c.level.
     function level(c) {
       function attempt(n, at) {
-        return Rx.concat(progress({ phase: "level", step: n }), listen(c, "left", at, "level").pipe(Rx.mergeMap(function (r) {
+        return Rx.concat(progress({ phase: "level", channel: "left" }), sweep(c, { channel: "left", level: at, label: "level" }, function (r) {
           var line = log("info", "level " + at + " dB: " + heardText(r))
-          if (FINAL.indexOf(r.error) >= 0) return Rx.concat(line, fail(r.error, r.text))
+          if (FINAL_AT_START.indexOf(r.error) >= 0) return Rx.concat(line, fail(r.error, r.text))
           var next = plan.nextLevel(at, r, c.a)
           if (next !== at && n < MAX_LEVEL_SWEEPS) return Rx.concat(line, attempt(n + 1, next))
           if (!r.ok) return Rx.concat(line, fail(r.error, r.text))
           if (r.snrDb !== null && r.snrDb < c.a.sweepMinSnrDb + 5) return Rx.concat(line, fail("quiet", "", { snrDb: r.snrDb }))
           c.level = at
           return line
-        })))
+        }))
       }
-      var right = then(function () {
-        return listen(c, "right", c.level, "level").pipe(Rx.mergeMap(function (r) {
+      var right = Rx.concat(progress({ channel: "right" }), then(function () {
+        return sweep(c, { channel: "right", level: c.level, label: "level" }, function (r) {
           var line = log("info", "level " + c.level + " dB, right: " + heardText(r))
           return r.ok ? line : Rx.concat(line, fail(r.error === "notHeard" || r.error === "silent" ? "noRight" : r.error, r.text))
-        }))
-      })
+        })
+      }))
       return Rx.concat(attempt(1, c.a.sweepLevelsDb.first), right)
     }
+
+    // ---------------------------------------------------------- the subwoofer
+
+    // Three bass sweeps at crossover i, both speakers at once → take(set).
+    function trio(c, i, take) {
+      var x = c.crossovers[i]
+      var up = c.a.subSweep.boostDb
+      var top = (c.ranges.subwooferGain || [0, 0])[1]
+      if (SUB_BASE + up > top) up = -up
+      var plain = fit.valuesOf(plan.neutralLevels(c.original, SUB_BASE))
+      var got = []
+      function one(inverted, gain, name) {
+        return Rx.concat(
+          put(c, Object.assign({}, plain, plan.crossoverValues(x, inverted, gain, c.original))),
+          record(c, { channel: "both", bass: true, label: "sub " + x[0] + "-" + x[1] + " " + name }, function (r) { got.push(r.db) }))
+      }
+      return Rx.concat(
+        one(false, SUB_BASE, "normal"), one(true, SUB_BASE, "inverted"), one(false, SUB_BASE + up, "louder"),
+        then(function () { take({ high: x[0], low: x[1], parts: subwoofer.split(got[0], got[1], got[2], up), normal: got[0] }) }))
+    }
+
+    function subSpans(c) { return { bass: curves.span(c.a.subFitHz.bass), anchor: curves.span(c.a.subFitHz.anchor) } }
+    function gainsFrom(from, to) {
+      var out = []
+      for (var g = Math.ceil(from); g <= to; g++) out.push(g)
+      return out
+    }
+    function bestSub(c, sets, gains, wanted) {
+      return subwoofer.best(sets, wanted, { gains: gains, base: SUB_BASE, at: subSpans(c), cap: c.a.fitDipCapDb })
+    }
+
+    // The first crossover, before the user leaves: is the sub on, and is its
+    // own volume knob near enough for KEF's range?
+    function subCheck(c) {
+      if (!c.hasSub) return Rx.EMPTY
+      function attempt(n) {
+        var set = null
+        return Rx.concat(part(c, 0, "level"), trio(c, 0, function (x) { set = x }), now(function (s) {
+          var under = subwoofer.under(set.parts, subSpans(c))
+          var need = bestSub(c, [set], gainsFrom(-30, 30), session.target(s).db)
+          var line = log("info", "the sub alone is " + db1(under) + " dB under the speakers; best at a sub level of " + need.gain + " dB")
+          // A sub that slept wakes from the first sweeps.
+          if (under > SUB_SILENT_DB) {
+            if (n > 1) return Rx.concat(line, fail("subSilent"))
+            c.step -= 3
+            return Rx.concat(line, attempt(n + 1))
+          }
+          if (Math.abs(need.gain) > c.a.subKnobDb) return Rx.concat(line, fail(need.gain > 0 ? "subUp" : "subDown", String(Math.abs(need.gain))))
+          c.sets = [set]
+          return Rx.concat(line, heard(c, set.normal, null))
+        }))
+      }
+      return attempt(1)
+    }
+
+    // The other crossovers, and the choice: c.subFields, c.sub, c.subEffects.
+    function subs(c) {
+      if (!c.hasSub) return Rx.EMPTY
+      var rest = c.crossovers.slice(1).map(function (x, i) {
+        return Rx.concat(part(c, i + 1, "sweep"), trio(c, i + 1, function (set) { c.sets.push(set) }),
+          then(function () { return heard(c, c.sets[c.sets.length - 1].normal, null) }))
+      })
+      return Rx.concat(seq(rest), now(function (s) {
+        var wanted = session.target(s).db
+        var r = c.ranges.subwooferGain || [-10, 10]
+        var gains = gainsFrom(r[0], r[1])
+        function choice(sets) {
+          var b = bestSub(c, sets, gains, wanted)
+          return { high: sets[b.index].high, low: sets[b.index].low, inverted: b.inverted, gain: b.gain, rms: Math.round(b.rms * 100) / 100 }
+        }
+        var tried = c.sets.map(function (set) { return choice([set]) })
+        var won = choice(c.sets)
+        var set = c.sets.filter(function (x) { return x.high === won.high && x.low === won.low })[0]
+        c.sub = Object.assign({ tried: tried }, won)
+        c.subFields = plan.crossoverValues([won.high, won.low], won.inverted, won.gain, c.original)
+        var at = subwoofer.join(set.parts, won.gain - SUB_BASE, won.inverted)
+        c.subEffects = gains.filter(function (g) { return g !== won.gain }).map(function (g) {
+          var other = subwoofer.join(set.parts, g - SUB_BASE, won.inverted)
+          return { level: g, db: at.map(function (v, k) { return curves.FREQS[k] > SUB_ENDS_HZ ? 0 : Math.round((other[k] - v) * 100) / 100 }) }
+        })
+        return seq(tried.map(function (x) {
+          return log("info", "crossover " + x.high + "/" + x.low + " Hz: best at " + x.gain + " dB" + (x.inverted ? ", inverted" : "") + ", error " + db1(x.rms) + " dB")
+        }))
+      }))
+    }
+
+    // ---------------------------------------------------------- the settings
 
     function countdown(c) {
       var ticks = []
       for (var left = Math.round(c.a.leaveSeconds); left > 0; left--) ticks.push(progress({ phase: "countdown", left: left }), wait(1000))
-      return Rx.concat.apply(null, ticks).pipe(
+      return seq(ticks).pipe(
         Rx.takeUntil(event$.pipe(Rx.filter(function (e) { return e.type === E.UI_TUNE_GO }))))
     }
 
-    function fixedOf(values) {
-      var tuned = controls.onlyTuned(values)
-      var out = {}
-      for (var k in values) if (!(k in tuned)) out[k] = values[k]
-      return out
+    // A swept EQ, as it is kept. values: the fields that differ from the user's.
+    function result(c, s, what, levels, values, db, predicted) {
+      var all = Object.assign({}, c.original, values)
+      return {
+        kind: what.kind, axis: what.axis || "", level: what.level === undefined ? null : what.level, levels: levels,
+        values: controls.changeable(all), fixed: session.fixedOf(all), db: db, predicted: predicted,
+        rms: Math.round(session.score(s, db, session.target(s).db).rms * 100) / 100
+      }
     }
 
-    function newSession(c, state) {
-      var target = session.target(state)
+    function newSession(c, s) {
+      var target = session.target(s)
       return {
-        at: ports.now(), name: state.speaker.deviceName, input: c.input, volume: c.volume, level: c.level,
-        cal: state.tune.cal.info ? String(state.tune.cal.info.name || "") : "",
-        target: { id: target.id, name: target.name }, original: c.original, fixed: fixedOf(c.original),
-        positions: [], moved: 0, results: [], best: -1
+        at: ports.now(), name: s.speaker.deviceName, input: c.input, volume: c.volume, level: c.level,
+        cal: s.tune.cal.info ? String(s.tune.cal.info.name || "") : "",
+        target: { id: target.id, name: target.name }, original: c.original,
+        fixed: session.fixedOf(Object.assign({}, c.original, c.subFields)),
+        positions: [], moved: 0, sub: c.sub || null, results: [], best: -1
       }
     }
 
     function sweeps(c) {
-      var list = plan.states(c.a.testLevels, c.original)
-      var position = { name: "main", neutral: null, before: null, effects: {}, correction: null }
+      var states = plan.states(c.a.testLevels, c.original, c.ranges, c.subFields || null)
+      var position = { name: "main", levels: {}, neutral: null, effects: {}, correction: null }
+      if (c.subEffects) position.effects.sub = c.subEffects
       var again = null
-      c.step = 0
-      function one(state) {
+      var results = []
+      function one(state, i) {
         var label = state.kind === "axis" ? state.axis + " " + state.level : state.kind
+        var values = plan.valuesFor(state, c.original, c.subFields)
+        var skipped = false
+        function refused(text) {
+          skipped = true
+          c.step += plan.CHANNELS.length
+          return Rx.concat(log("warn", "the speaker does not take " + label + " (" + text + "); left out"), progress({ step: c.step, retry: 0 }))
+        }
+        var db = null
         return Rx.concat(
-          progress({ phase: "sweep", what: { kind: state.kind, axis: state.axis || "", level: state.level === undefined ? null : state.level } }),
-          put(c, state.kind === "before" ? controls.onlyTuned(c.original) : plan.valuesFor(state, c.original)),
-          response(c, label, function (db) {
-            if (state.kind === "before") position.before = db
-            else if (state.kind === "neutral") position.neutral = db
+          part(c, c.crossovers.length + i, "sweep"),
+          put(c, values, state.kind === "axis" ? refused : undefined),
+          then(function () { return skipped ? Rx.EMPTY : response(c, label, function (x) { db = x }) }),
+          now(function (s) {
+            if (skipped) return Rx.EMPTY
+            var r = result(c, s, whatOf(state), state.levels, values, db, null)
+            results.push(r)
+            if (state.kind === "neutral") { position.neutral = db; position.levels = state.levels }
             else if (state.kind === "again") again = db
-            else (position.effects[state.axis] = position.effects[state.axis] || []).push({ level: state.level, db: curves.subtract(db, position.neutral) })
+            else if (state.kind === "axis") {
+              (position.effects[state.axis] = position.effects[state.axis] || []).push({ level: state.level, db: curves.subtract(db, position.neutral) })
+            }
+            return heard(c, db, r.rms)
           }))
       }
-      var restore = {
-        values: controls.onlyTuned(c.original),
-        tests: list.filter(function (x) { return x.kind !== "before" }).map(function (x) { return plan.valuesFor(x, c.original) })
-      }
-      c.restore = restore
       return Rx.concat(
-        Rx.of({ type: E.TUNE_RESTORE, restore: restore }),
-        progress({ step: 0, total: (list.length + 1) * plan.CHANNELS.length, left: 0 }),
-        Rx.concat.apply(null, list.map(one)),
+        seq(states.map(one)),
         now(function (s) {
           var x = newSession(c, s)
           x.positions = [position]
           x.moved = Math.round(curves.distance(position.neutral, again, session.range(s)) * 100) / 100
-          if (position.before) x.results.push(result(s, fit.levelsOf(c.original), position.before, null, "before"))
-          x.results.push(result(s, list.filter(function (y) { return y.kind === "neutral" })[0].levels, position.neutral, null, "neutral"))
+          x.results = results
           c.session = x
           return Rx.concat(
             log(x.moved > c.a.movedWarnDb ? "warn" : "info", "first and last neutral sweep differ by " + x.moved + " dB"),
@@ -273,47 +456,46 @@ function tuneEffect(event$, state$, ports, scheduler) {
         }))
     }
 
-    function result(state, levels, db, predicted, kind) {
-      return { kind: kind, levels: levels, db: db, predicted: predicted,
-        rms: Math.round(session.score(state, db, session.target(state).db).rms * 100) / 100 }
-    }
-    function bestOf(results) {
-      return results.reduce(function (best, r, i) { return best < 0 || r.rms < results[best].rms ? i : best }, -1)
-    }
-
     // Suggest, sweep, correct the model, again.
     function verify(c) {
       function round(n) {
         return now(function (s) {
           var x = c.session
-          var best = x.results[bestOf(x.results)]
+          var best = x.results[session.best(x.results)]
           var suggestion = fit.suggest(x.positions, {
-            target: session.target(s).db, range: c.a.fitRangeHz, cap: c.a.fitDipCapDb, within: c.a.fitSimplerWithinDb,
-            ranges: Object.assign({}, c.a.eqRanges, s.eq.ranges)
+            target: session.target(s).db, range: c.a.fitRangeHz, cap: c.a.fitDipCapDb, within: c.a.fitSimplerWithinDb, ranges: c.ranges
           })
           var line = log("info", "suggestion " + n + ": " + levelsText(suggestion.levels) + "; predicted error " + db1(suggestion.rms)
             + " dB, best measured " + db1(best.rms) + " dB")
-          var tried = x.results.some(function (r) { return fit.sameLevels(r.levels, suggestion.levels) })
+          var values = Object.assign({}, c.subFields, fit.valuesOf(suggestion.levels))
+          var tried = session.resultFor(x, Object.assign({}, c.original, values)) >= 0
           if (tried || suggestion.rms > best.rms - c.a.fitSimplerWithinDb) return line
-          var values = fit.valuesOf(suggestion.levels)
           var predicted = fit.predict(x.positions[0], suggestion.levels)
-          c.restore = { values: c.restore.values, tests: c.restore.tests.concat([values]) }
+          var i = c.parts.length - 1
+          if (n > 1) {
+            c.parts = c.parts.concat([{ what: { kind: "suggestion" }, rms: null, done: false }])
+            c.total += plan.CHANNELS.length
+            i++
+          }
           return Rx.concat(
             line,
-            Rx.of({ type: E.TUNE_RESTORE, restore: c.restore }),
-            progress({ phase: "verify", round: n, step: c.step, total: c.step + plan.CHANNELS.length,
-              what: { kind: "suggestion", axis: "", level: null } }),
+            now(function (x) {
+              // The parts as the state has them (done, rms), and the new one.
+              return progress({ parts: x.tune.run.parts.concat(c.parts.slice(x.tune.run.parts.length)), step: c.step, total: c.total, predicted: predicted })
+            }),
+            part(c, i, "verify"),
             put(c, values),
             response(c, "suggestion " + n, function (db) {
               var p = Object.assign({}, x.positions[0], { correction: null })
               p.correction = { db: curves.smooth(curves.subtract(db, fit.predict(p, suggestion.levels)), 6), levels: suggestion.levels }
               c.session = Object.assign({}, x, {
-                positions: [p], results: x.results.concat([result(s, suggestion.levels, db, predicted, "suggestion")])
+                positions: [p], results: x.results.concat([result(c, s, { kind: "suggestion" }, suggestion.levels, values, db, predicted)])
               })
             }),
             then(function () {
               var r = c.session.results[c.session.results.length - 1]
-              return Rx.concat(log("info", "measured error " + db1(r.rms) + " dB"), n <= c.a.refineRounds ? round(n + 1) : Rx.EMPTY)
+              return Rx.concat(heard(c, r.db, r.rms), log("info", "measured error " + db1(r.rms) + " dB"),
+                n <= c.a.refineRounds ? round(n + 1) : Rx.EMPTY)
             }))
         })
       }
@@ -323,13 +505,11 @@ function tuneEffect(event$, state$, ports, scheduler) {
     function finish(c) {
       return then(function () {
         var x = c.session
-        var best = bestOf(x.results)
-        x = c.session = Object.assign({}, x, { best: best })
-        var won = x.results[best]
-        // A mode that stays off keeps the user's amount.
-        var values = Object.assign({}, controls.onlyTuned(c.original), won.kind === "before" ? {} : fit.valuesOf(won.levels))
+        x = c.session = Object.assign({}, x, { best: session.best(x.results) })
+        var won = x.results[x.best]
+        var mine = won.kind === "before" || eqProfile.has(controls.changeable(c.original), won.values)
         return Rx.concat(
-          put(c, values),
+          put(c, won.values),
           then(function () {
             return Rx.of(
               { type: E.TUNE_SESSION, session: x }, { type: E.TUNE_RESTORE, restore: null }, { type: E.EQ_READ, profile: c.profile },
@@ -337,9 +517,9 @@ function tuneEffect(event$, state$, ports, scheduler) {
                 + " -> " + db1(won.rms) + " dB" })
           }),
           now(function (s) {
-            ports.notify({ title: t("tune.doneTitle"), body: won.kind === "before" ? t("tune.doneSame", [db1(won.rms)])
+            ports.notify({ title: t("tune.doneTitle"), body: mine ? t("tune.doneSame", [db1(won.rms)])
               : t("tune.doneBody", [db1(x.results[0].rms), db1(won.rms)]) })
-            if (won.kind === "before") return Rx.EMPTY
+            if (mine) return Rx.EMPTY
             return Rx.of({ type: E.PROFILE_ADDED,
               profile: makeProfile(s, "Calibrated " + stamp(ports.now()), c.profile.values, ports.now()) })
           }))
@@ -348,20 +528,23 @@ function tuneEffect(event$, state$, ports, scheduler) {
 
     // Only the EQ as it is: one response.
     function measureNow(c) {
+      c.parts = [{ what: { kind: "now" }, rms: null, done: false }]
+      c.step = 0
+      var db = null
       return Rx.concat(
-        progress({ phase: "sweep", step: 0, total: plan.CHANNELS.length, what: { kind: "now", axis: "", level: null } }),
-        response(c, "now", function (db) { c.db = db }),
+        progress({ parts: c.parts, step: 0, total: plan.CHANNELS.length }),
+        part(c, 0, "sweep"),
+        response(c, "now", function (x) { db = x }),
         now(function (s) {
           var old = s.tune.session
-          var x = old && session.sameFixed(old, c.original) && old.volume === c.volume ? old : null
           var levels = fit.levelsOf(c.original)
-          if (!x) {
-            x = newSession(c, s)
-            x.positions = [{ name: "main", neutral: c.db, before: null, effects: {}, correction: null }]
-          }
-          var known = Object.keys(x.positions[0].effects).length > 0
-          var r = result(s, levels, c.db, known ? fit.predict(x.positions[0], levels) : null, "now")
-          return Rx.of({ type: E.TUNE_SESSION, session: Object.assign({}, x, { results: x.results.concat([r]).slice(-30) }) })
+          // The same volume, crossover and so on: another sweep of that measurement.
+          var joins = old && old.volume === c.volume && session.sameFixed(old.fixed, c.original)
+          var x = joins ? old : newSession(c, s)
+          if (!joins) x.positions = [{ name: "main", levels: levels, neutral: db, effects: {}, correction: null }]
+          var predicted = joins && fit.unswept(x.positions[0], levels).length === 0 ? fit.predict(x.positions[0], levels) : null
+          var r = result(c, s, { kind: "now" }, levels, {}, db, predicted)
+          return Rx.concat(heard(c, db, r.rms), Rx.of({ type: E.TUNE_SESSION, session: Object.assign({}, x, { results: x.results.concat([r]).slice(-80) }) }))
         }))
     }
 
@@ -370,17 +553,17 @@ function tuneEffect(event$, state$, ports, scheduler) {
     function start(kind, s) {
       var c = run = {
         kind: kind, a: s.assumptions.values, wanted: s.settings.calibration, calFile: s.settings.calibration.file,
-        touched: false, stopping: false, step: 0, level: 0
+        touched: false, stopping: false, step: 0, total: 0, level: 0, part: -1, parts: [], restore: null, hasSub: false
       }
       // Each part starts when the one before is done: it needs what that found.
-      var parts = (kind === "calibrate" ? [ready, level, countdown, sweeps, verify, finish] : [ready, level, measureNow])
-        .map(function (part) { return then(function () { return part(c) }) })
+      var parts = (kind === "calibrate" ? [ready, level, subCheck, countdown, subs, sweeps, verify, finish] : [ready, level, measureNow])
+        .map(function (fn) { return then(function () { return fn(c) }) })
       var all = Rx.concat(
         Rx.of({ type: E.TUNE_STARTED, kind: kind }), log("info", kind + " started"),
-        Rx.concat.apply(null, parts),
+        seq(parts),
         then(function () { run = null; return Rx.of({ type: E.TUNE_ENDED, failure: null, restored: true }) })
       ).pipe(Rx.catchError(function (err) {
-        if (!err || !err.failure) ports.warn("kef-now: calibration failed: " + err)
+        if (!err || !err.failure) ports.warn("kef-now: calibration failed: " + (err && err.stack ? err.stack : err))
         return end(c, err && err.failure ? err.failure : { error: "internal", text: String(err) })
       }))
       // Keeps the PC awake while it runs.
@@ -397,7 +580,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
       var restored = !c.touched
       return Rx.concat(
         log(failure.error === "cancelled" ? "info" : "error", "stopped: " + failure.error + (failure.text ? " (" + failure.text + ")" : "")),
-        c.touched ? Rx.concat(progress({ phase: "restore" }), putBack(controls.onlyTuned(c.original), function (ok) { restored = ok })) : Rx.EMPTY,
+        c.touched ? Rx.concat(progress({ phase: "restore" }), putBack(controls.changeable(c.original), function (ok) { restored = ok })) : Rx.EMPTY,
         then(function () {
           run = null
           if (c.kind === "calibrate" && failure.error !== "cancelled") ports.notify({ title: t("tune.failedTitle"), body: errorText(failure) })

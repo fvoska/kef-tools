@@ -6,7 +6,9 @@ const { E } = require("../../core/events.js")
 const { runCalibration } = require("../helpers/calibration.js")
 const { plainEq } = require("../helpers/fake-speaker.js")
 
-const done = runCalibration({ speaker: { eq: { deskMode: true, deskModeSetting: -8, trebleAmount: 2 } }, room: { seed: 4 } })
+const done = runCalibration({ speaker: { eq: { deskMode: true, deskModeSetting: -8, trebleAmount: 2, subwooferCount: 1, highPassModeFreq: 65, subOutLPFreq: 55 } },
+  room: { seed: 4, sub: { knob: 0, ms: 4 } } })
+const session = JSON.parse(done.tune).session
 const text = (o) => JSON.stringify(o)
 const eq = (fields) => ({ type: E.EQ_READ, profile: { version: 2, type: "kefEqProfileV2", raw: Object.assign(plainEq(), fields),
   values: (() => { const v = Object.assign(plainEq(), fields); for (const k of ["profileName", "profileId", "later"]) delete v[k]; return v })() } })
@@ -20,16 +22,24 @@ const start = [
 const cal = { type: E.TUNE_CAL_FILE, answer: { ok: true, name: "7154737_90deg.txt", serial: "7154737", up: true } }
 const measured = [{ type: E.TUNE_LOADED, text: done.tune }, { type: E.PROFILES_READ, text: done.profiles }, cal]
 const best = eq(done.eq)
-const running = (run) => start.concat(measured, best, [{ type: E.TUNE_STARTED, kind: "calibrate" }, { type: E.TUNE_PROGRESS, run }])
+// A run in the middle: what was swept so far, and a sweep that plays.
+const heard = session.results.filter((r) => r.kind !== "suggestion").slice(0, 5)
+const parts = [{ what: { kind: "sub", high: 65, low: 55 } }, { what: { kind: "sub", high: 70, low: 60 } }, { what: { kind: "sub", high: 60, low: 50 } }]
+  .concat(session.results.filter((r) => r.kind !== "suggestion").map((r) => ({ what: { kind: r.kind, axis: r.axis, level: r.level } })), [{ what: { kind: "suggestion" } }])
+  .map((p, i) => ({ what: p.what, done: i < 8, rms: i > 2 && i < 8 ? heard[i - 3].rms : null }))
+const running = (run, points) => start.concat(measured, best, [{ type: E.TUNE_STARTED, kind: "calibrate" }, { type: E.TUNE_PROGRESS, run: Object.assign({ parts }, run) }],
+  heard.map((r) => ({ type: E.TUNE_HEARD, what: { kind: r.kind, axis: r.axis, level: r.level }, db: r.db, rms: r.rms })),
+  points ? [{ type: E.TUNE_LIVE, channel: "right", from: 0, db: session.results[6].db.slice(0, points).map((v, i) => v + Math.sin(i * 1.7) * 0.6) }] : [])
 
 const scenes = [
   { name: "first", tab: "calibrate", events: start.concat(eq({})) },
+  { name: "typical", tab: "controls", mode: "effects", events: start.concat(eq({ subwooferCount: 1 })) },
   { name: "result", tab: "calibrate", events: start.concat(measured, best) },
   { name: "controls", tab: "controls", hover: 90, events: start.concat(measured, best, [{ type: E.UI_EQ_SET, values: { trebleAmount: -1.5, wallMode: true, wallModeSetting: -4.5 } }]) },
-  { name: "effects", tab: "controls", effects: true, events: start.concat(measured, best) },
-  { name: "profiles", tab: "profiles", events: start.concat(measured, best, [{ type: E.PROFILE_ADDED, profile: { id: "p9", name: "Late evening", at: 1, values: { trebleAmount: -1 } } }]) },
-  { name: "countdown", tab: "calibrate", events: running({ phase: "countdown", left: 17 }) },
-  { name: "running", tab: "calibrate", events: running({ phase: "sweep", step: 9, total: 24, channel: "right", what: { kind: "axis", axis: "wall", level: -5 } }) },
+  { name: "effects", tab: "profiles", mode: "effects", events: start.concat(measured, best, [{ type: E.PROFILE_ADDED, profile: { id: "p9", name: "Late evening", at: 1, values: { trebleAmount: -1 } } }]) },
+  { name: "sweeps", tab: "calibrate", mode: "sweeps", events: start.concat(measured, best) },
+  { name: "countdown", tab: "calibrate", events: running({ phase: "countdown", left: 17, step: 3, total: 40, part: 0 }) },
+  { name: "running", tab: "calibrate", live: true, events: running({ phase: "sweep", step: 25, total: 40, channel: "right", part: 8 }, 150) },
   { name: "problem", tab: "calibrate", events: start.concat(eq({}), [{ type: E.TUNE_STARTED, kind: "calibrate" }, { type: E.TUNE_ENDED, restored: true, failure: { error: "notHeard", text: "" } },
     { type: E.TUNE_CAL_FILE, answer: { ok: false, error: "file", text: "no lines with a frequency and a dB value" } }]) }
 ]

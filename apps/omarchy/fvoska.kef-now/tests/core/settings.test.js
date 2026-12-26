@@ -15,7 +15,7 @@ const read = (obj) => reduce(initialState(), { type: E.SETTINGS_READ, text: type
 const defaults = {
   loaded: true, host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
   mass: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
-  calibration: { mic: "", output: "", file: "", target: "harman" }, savedText: ""
+  calibration: { mic: "", output: "", file: "", target: "harman", sub: true }, savedText: ""
 }
 
 test("initial settings are the defaults, not loaded", () => {
@@ -165,7 +165,7 @@ test("ui/settingsChanged saves once, 200 ms later, in today's file format", () =
     host: "kef.local", volumeStep: 4, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
     musicAssistant: { url: "", player: "" },
     roon: { enabled: false, address: "", zone: "z9", mediaZone: "" },
-    calibration: { mic: "", output: "", file: "", target: "harman" }
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true }
   }, null, 2) + "\n")
   // Key order is today's, exactly.
   assert.deepEqual(Object.keys(JSON.parse(text)),
@@ -193,7 +193,7 @@ test("settings/missing: defaults, loaded, and one save of the defaults", () => {
   assert.deepEqual(savedTexts(ports).map((t) => JSON.parse(t)), [{
     host: "", volumeStep: 2, limitMin: -1, limitMax: -1, cliamp: true, barCover: true,
     musicAssistant: { url: "", player: "" }, roon: { enabled: false, address: "", zone: "", mediaZone: "" },
-    calibration: { mic: "", output: "", file: "", target: "harman" }
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true }
   }])
 })
 
@@ -326,6 +326,6 @@ test("ui/limitEdited is saved as a UI change is", () => {
 
 test("settings/read: calibration keeps a full path and a known target only", () => {
   const c = read({ calibration: { mic: "umik", output: 3, file: "relative.txt", target: "loud" } }).calibration
-  assert.deepEqual(c, { mic: "umik", output: "", file: "", target: "harman" })
+  assert.deepEqual(c, { mic: "umik", output: "", file: "", target: "harman", sub: true })
   assert.equal(read({ calibration: { file: "/home/me/x.txt", target: "bk" } }).calibration.file, "/home/me/x.txt")
 })

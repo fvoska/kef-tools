@@ -47,6 +47,7 @@ function fakePorts(overrides) {
   ports.now = typeof o.now === "function" ? o.now : () => 0
   ports.http = stream("http")
   ports.run = stream("run")
+  ports.lines = stream("lines")
   ports.saveSettings = stream("saveSettings")
   ports.saveLog = stream("saveLog")
   ports.saveTune = stream("saveTune")

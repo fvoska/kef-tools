@@ -6,7 +6,7 @@ var E = require("../events.js").E
 var eqSlice = require("../slices/eq.js")
 var profilesSlice = require("../slices/profiles.js")
 var session = require("../tune/session.js")
-var onlyTuned = require("../eq/controls.js").onlyTuned
+var changeable = require("../eq/controls.js").changeable
 
 var SAVE_TIMEOUT_MS = 5000
 
@@ -48,7 +48,7 @@ function profilesEffect(event$, state$, ports, scheduler) {
   }))
   var putBack$ = on(E.UI_TUNE_PUT_BACK).pipe(Rx.mergeMap(function (pair) {
     var m = pair[1].tune.session
-    return m ? Rx.of({ type: E.UI_EQ_SET, values: onlyTuned(m.original) }) : Rx.EMPTY
+    return m ? Rx.of({ type: E.UI_EQ_SET, values: changeable(m.original) }) : Rx.EMPTY
   }))
   var keep$ = on(E.PROFILES_READ).pipe(
     Rx.filter(function (pair) { return pair[1].profiles.damaged }),

@@ -17,8 +17,9 @@ function initial() {
     mass: { url: "", player: "" },
     roon: { enabled: false, address: "", zone: "", mediaZone: "" },
     // Room calibration: mic and output by their sound names ("": found by
-    // assumptions.json's micMatch and outputMatch), the mic's file, the target.
-    calibration: { mic: "", output: "", file: "", target: "harman" },
+    // assumptions.json's micMatch and outputMatch), the mic's file, the target;
+    // sub: the subwoofer is calibrated too, when there is one.
+    calibration: { mic: "", output: "", file: "", target: "harman", sub: true },
     savedText: ""
   }
 }
@@ -42,7 +43,7 @@ var rules = {
   host: host, volumeStep: step, limitMin: limit, limitMax: limit, cliamp: onUnlessFalse, barCover: onUnlessFalse,
   mass: { url: massUrl, player: id200 },
   roon: { enabled: onIfTrue, address: roonAddress, zone: id200, mediaZone: id200 },
-  calibration: { mic: name300, output: name300, file: path, target: target }
+  calibration: { mic: name300, output: name300, file: path, target: target, sub: onUnlessFalse }
 }
 
 function isObject(v) { return !!v && typeof v === "object" && !Array.isArray(v) }
@@ -90,7 +91,8 @@ function toFileText(st) {
     cliamp: st.cliamp, barCover: st.barCover,
     musicAssistant: { url: st.mass.url, player: st.mass.player },
     roon: { enabled: st.roon.enabled, address: st.roon.address, zone: st.roon.zone, mediaZone: st.roon.mediaZone },
-    calibration: { mic: st.calibration.mic, output: st.calibration.output, file: st.calibration.file, target: st.calibration.target }
+    calibration: { mic: st.calibration.mic, output: st.calibration.output, file: st.calibration.file, target: st.calibration.target,
+      sub: st.calibration.sub }
   }
   return JSON.stringify(file, null, 2) + "\n"
 }

@@ -1,6 +1,7 @@
 // Derived facts: pure functions of the state, and the views QML reads.
 // QML never computes these rules itself.
 var Model = require("../Model.js")
+var eqViews = require("./eq/view.js")
 
 function connected(state) { return state.speaker.connection === "connected" }
 function standby(state) { return state.speaker.status === "standby" }
@@ -533,7 +534,7 @@ function ipc(state) {
 // The streamed views (store.views$). The status is asked for, not streamed.
 function views(state, env) {
   return { bar: barView(state), card: cardView(state), settings: settingsView(state, env),
-    eq: require("./eq/view.js").eqView(state) }
+    eq: eqViews.eqView(state), live: eqViews.liveView(state) }
 }
 
 module.exports = {

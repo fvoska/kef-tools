@@ -16,6 +16,7 @@ Item {
     readonly property var core: K.KefCore
     readonly property var ev: K.KefCore.E
     property var eqView: ({ open: false })
+    property var liveView: ({ on: false })
     property var store: null
     function dispatch(e) { if (store) store.dispatch(e) }
   }
@@ -33,10 +34,12 @@ Item {
     var t = Date.now()
     kef.store = K.KefCore.createStore({ paths: {}, warn: function (x) { console.warn(x) } }, { effects: [] })
     scene.events.forEach(function (e) { kef.store.dispatch(e) })
-    kef.eqView = K.KefCore.selectors.views(kef.store.getState(), {}).eq
+    var views = K.KefCore.selectors.views(kef.store.getState(), {})
+    kef.liveView = views.live
+    kef.eqView = views.eq
     console.log("SCENE " + scene.name + " view in " + (Date.now() - t) + " ms")
     win.tab = scene.tab
-    win.showEffects = !!scene.effects
+    win.mode = scene.mode || "room"
     settle.restart()
   }
   Timer {

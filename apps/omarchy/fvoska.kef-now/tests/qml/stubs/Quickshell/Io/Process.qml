@@ -18,6 +18,7 @@ QtObject {
       if (!root.running) return
       var r = Quickshell.commands ? Quickshell.commands(root.command) : { code: 1, stdout: "" }
       if (root.stdout && root.stdout.text !== undefined) { root.stdout.text = r.stdout; root.stdout.streamFinished() }
+      else if (root.stdout) r.stdout.split("\n").forEach(function (l) { if (l !== "") root.stdout.read(l) })
       root.exited(r.code)
       root.running = false
     }
