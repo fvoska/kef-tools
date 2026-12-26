@@ -46,6 +46,18 @@ function speakerRows(state) {
   })
 }
 
+// KEF Connect's profiles that were on the speaker and are not now, or not as
+// they were: after a change made here.
+function rememberedRows(state) {
+  var there = eqSlice.speakerProfiles(state.eq, state.speaker.source)
+  return state.profiles.kefConnect.filter(function (p) {
+    return !there.some(function (x) { return x.id === p.id && Object.keys(profile.diff(x.values, p.values)).length === 0 })
+  }).map(function (p) {
+    var changed = there.some(function (x) { return x.id === p.id })
+    return { id: p.id, name: p.name, raw: p.raw, values: p.values, detail: t(changed ? "profile.asItWas" : "profile.remembered") }
+  })
+}
+
 // The switch "same EQ on all inputs". null: the speaker does not say that its
 // inputs have one each.
 function allInputsView(state) {
@@ -108,8 +120,9 @@ function eqView(state) {
     profiles: state.profiles.list.map(function (p) { return profileRow(p, values) }),
     allInputs: ready && !running ? allInputsView(state) : null,
     speakerProfiles: ready ? speakerRows(state) : [],
+    remembered: ready ? rememberedRows(state) : [],
     profilesDamaged: state.profiles.damaged
   }
 }
 
-module.exports = { eqView: eqView, allInputsView: allInputsView, speakerRows: speakerRows, liveView: tuneView.liveView }
+module.exports = { eqView: eqView, allInputsView: allInputsView, speakerRows: speakerRows, rememberedRows: rememberedRows, liveView: tuneView.liveView }

@@ -173,19 +173,53 @@ test("profiles: save, list, apply, rename, delete, by name in any case", () => {
 test("the speaker's own profiles: listed, applied, copied", () => {
   const t = terminal({ settings: { sameEq: false }, speaker: { eq: { profileId: "e1", profileName: "Expert" }, inputs: { usb: { profileId: "e1", profileName: "Expert" },
     tv: { profileId: "c1", profileName: "Late Cinema", trebleAmount: -2 } } } })
-  assert.equal(t.type("profile").text, "On the speaker, from KEF Connect:\n* Expert  Used by USB\n  Late Cinema  Used by HDMI\n\nSaved in KEF Now:\n  No profiles yet. Calibration saves one by itself.")
+  assert.equal(t.type("profile").text, "On the speaker:\n* Expert  Used by USB\n  Late Cinema  Used by HDMI\n\nOnly on this PC:\n  No profiles yet. Calibration saves one by itself.")
   assert.equal(t.type(["profile", "apply", "late cinema"]).ok, true)
   assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount], ["c1", -2])
   assert.equal(t.type("eq undo").ok, true)
   assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount], ["e1", 0])
   assert.equal(t.type(["profile", "copy", "Late Cinema"]).text, "Saved as Late Cinema.")
   assert.equal(t.state().profiles.list[0].values.trebleAmount, -2)
-  assert.match(t.type("profile").text, /Saved in KEF Now:\n {2}Late Cinema {2}Not measured$/)
+  assert.match(t.type("profile").text, /Only on this PC:\n {2}Late Cinema {2}Not measured$/)
   assert.equal(t.type("profile").data.filter((p) => p.onSpeaker).length, 2)
   assert.equal(t.type("profile copy Nothing").ok, false)
   // Ours by that name comes first: the values only, in the profile that is on.
   assert.equal(t.type(["profile", "apply", "Late Cinema"]).ok, true)
   assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.trebleAmount], ["e1", -2])
+  // The speaker's is the active one; ours says that it has the same settings.
+  assert.match(t.type("profile").text, /\n\* Expert[^]*\n {2}Late Cinema {2}Not measured · Same settings as the active one$/)
+})
+
+test("KEF Connect's profiles are remembered when they were on, and can be chosen again, whole", () => {
+  const block = (id, name, treble) => ({ profileId: id, profileName: name, trebleAmount: treble, dialogueMode: id === "n1" })
+  const t = terminal({ window: true, speaker: { eq: block("e1", "Expert", 0), inputs: { usb: block("e1", "Expert", 0), tv: block("e1", "Expert", 0) } } })
+  t.wait(5000)
+  const theirs = () => t.state().profiles.kefConnect.map((p) => [p.name, p.values.trebleAmount])
+  assert.deepEqual(theirs(), [["Expert", 0]])
+  // KEF Connect turns another on, then changes it.
+  t.speaker.eq = Object.assign({}, t.speaker.eq, block("n1", "Night", -2))
+  t.wait(5000)
+  t.speaker.eq = Object.assign({}, t.speaker.eq, { trebleAmount: -1 })
+  t.wait(5000)
+  assert.deepEqual(theirs(), [["Night", -1], ["Expert", 0]])
+  t.speaker.eq = Object.assign({}, t.speaker.eq, block("e1", "Expert", 0))
+  t.wait(5000)
+  assert.equal(t.type("eq-all now").ok, true)
+  assert.match(t.type("profile").text, /From KEF Connect, not on the speaker now:\n {2}Night {2}Remembered/)
+  assert.equal(t.type("profile apply night").ok, true)
+  assert.deepEqual([t.speaker.eq.profileId, t.speaker.eq.profileName, t.speaker.eq.trebleAmount, t.speaker.eq.dialogueMode], ["n1", "Night", -1, true])
+  // A change made here is not KEF Connect's: Night can be put back.
+  assert.equal(t.type("eq treble 3").ok, true)
+  t.wait(5000)
+  assert.deepEqual(theirs().find((p) => p[0] === "Night"), ["Night", -1])
+  assert.equal(t.type("profile apply Night").ok, true)
+  assert.equal(t.speaker.eq.trebleAmount, -1)
+  // They are in the file, and come back from it.
+  const file = require("../../core/slices/profiles.js")
+  const again = file.reduce(file.initial(), { type: E.PROFILES_READ, text: file.toFileText(t.state().profiles) })
+  assert.deepEqual(again.kefConnect, t.state().profiles.kefConnect)
+  assert.equal(t.type("profile forget Expert").ok, true)
+  assert.equal(t.type("profile forget Nothing").ok, false)
 })
 
 test("eq-all: the same EQ on all inputs", () => {

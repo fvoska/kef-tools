@@ -3,6 +3,8 @@
 # against a speaker made up on this machine. Needs Node, Qt 6's qmlscene, and
 # port 80 on 127.0.0.2 (root, or net.ipv4.ip_unprivileged_port_start=80).
 set -eu
+# Else Qt writes to the journal when it is built with it (Arch) and there is no terminal.
+export QT_FORCE_STDERR_LOGGING=1
 here=$(cd "$(dirname "$0")" && pwd)
 plugin=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d)

@@ -112,6 +112,11 @@ function canReset(slice) {
   return patch === null || Object.keys(patch).length > 0
 }
 
+// Rows without a name are one entry only while their settings are the same.
+function isOne(a, b) {
+  return profile.shared(a.raw, b.raw) || (profile.sameProfile(a.raw, b.raw) && Object.keys(profile.diff(a.values, b.values)).length === 0)
+}
+
 // The KEF Connect profiles on the speaker, the one that is on first:
 // [{ id, name, inputs, raw, values, active }]. The speaker saves the EQ that is
 // on into its input, and into every input with the same profile, only when the
@@ -121,7 +126,7 @@ function speakerProfiles(slice, source) {
   var live = slice.profile
   var out = [{ raw: live.raw, values: live.values, inputs: [], active: true }]
   slice.inputs.forEach(function (x) {
-    var mine = x.input === source ? out[0] : out.filter(function (p) { return profile.sameProfile(p.raw, x.raw) })[0]
+    var mine = x.input === source ? out[0] : out.filter(function (p) { return isOne(p, x) })[0]
     if (mine) mine.inputs.push(x.input)
     else out.push({ raw: x.raw, values: x.values, inputs: [x.input], active: false })
   })

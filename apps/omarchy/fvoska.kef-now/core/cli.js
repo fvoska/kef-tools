@@ -14,6 +14,7 @@ var sel = require("./selectors.js")
 var controls = require("./eq/controls.js")
 var eqSlice = require("./slices/eq.js")
 var settingsSlice = require("./slices/settings.js")
+var eqProfile = require("./eq/profile.js")
 var view = require("./tune/view.js")
 var eqView = require("./eq/view.js")
 var session = require("./tune/session.js")
@@ -293,16 +294,25 @@ function profile(state, args) {
   function onSpeaker(rows, name) {
     return rows.filter(function (p) { return p.plainName.toLowerCase() === String(name || "").trim().toLowerCase() && p.plainName !== "" })[0]
   }
+  function remembered(name) {
+    return eqView.rememberedRows(state).filter(function (p) { return p.name.toLowerCase() === String(name || "").trim().toLowerCase() })[0]
+  }
   switch (args[0]) {
   case undefined: case "list":
     return withSpeakers(function (rows) {
       if (list.length + rows.length === 0) return good(t("profile.empty"), { data: [] })
       var r = profileList(list)
+      var theirs = eqView.rememberedRows(state)
       if (rows.length === 0) return r
       return good([[t("profile.onSpeaker"), ":"]].concat(rows.map(function (p) {
         return [p.active ? "* " : "  ", p.name, "  ", p.detail]
-      }), ["", [t("profile.inKefNow"), ":"]], list.length > 0 ? r.lines.map(function (x) { return ["  ", x] }) : [["  ", t("profile.empty")]]),
-      { data: r.data.concat(rows.map(function (p) { return { name: p.plainName, onSpeaker: true, inputs: p.inputs, active: p.active, values: p.values } })) })
+      }), theirs.length > 0 ? ["", [t("profile.fromApp"), ":"]].concat(theirs.map(function (p) { return ["  ", p.name, "  ", p.detail] })) : [],
+      ["", [t("profile.inKefNow"), ":"]], list.length > 0 ? r.lines.map(function (x, i) {
+        var same = Object.keys(eqProfile.diff(eqSlice.shown(state.eq), list[i].values)).length === 0
+        return ["  ", x].concat(same ? [" · ", t("profile.same")] : [])
+      }) : [["  ", t("profile.empty")]]),
+      { data: r.data.concat(rows.map(function (p) { return { name: p.plainName, onSpeaker: true, inputs: p.inputs, active: p.active, values: p.values } }),
+        theirs.map(function (p) { return { name: p.name, fromKefConnect: true, values: p.values } })) })
     })
   case "copy":
     return withSpeakers(function (rows) {
@@ -316,10 +326,12 @@ function profile(state, args) {
       return idle(state, function () { return good(t("cli.saved", [String(args[1]).trim()]), { events: [ev(E.UI_PROFILE_SAVE, { name: args[1] })] }) })
     })
   case "apply":
-    // Ours by that name first, then the speaker's.
+    // Ours by that name first, then the speaker's, then KEF Connect's that were seen.
     if (!named(args[1])) {
       return withSpeakers(function (rows) {
+        // The one that is on but was changed here: back to how it was.
         var p = onSpeaker(rows, args[1])
+        if (!p || p.active) p = remembered(args[1]) || p
         if (!p) return bad(t("cli.noProfile", [String(args[1] || "")]))
         return idle(state, function () { return good([], { events: [ev(E.UI_EQ_LOAD, { raw: p.raw })], then: ["eq", "done"] }) })
       })
@@ -334,8 +346,11 @@ function profile(state, args) {
     return one(function (p) { return good(t("cli.renamed", [p.name, String(args[2]).trim()]), { events: [ev(E.UI_PROFILE_RENAME, { id: p.id, name: args[2] })] }) })
   case "delete":
     return one(function (p) { return good(t("cli.deleted", [p.name]), { events: [ev(E.UI_PROFILE_DELETE, { id: p.id })] }) })
+  case "forget":
+    var gone = remembered(args[1])
+    return gone ? good(t("cli.deleted", [gone.name]), { events: [ev(E.UI_PROFILE_FORGET, { id: gone.id })] }) : bad(t("cli.noProfile", [String(args[1] || "")]))
   }
-  return bad(t("cli.oneOf", ["profile", "list, save, apply, copy, rename, delete"]))
+  return bad(t("cli.oneOf", ["profile", "list, save, apply, copy, rename, delete, forget"]))
 }
 
 // ------------------------------------------------------------ the setup

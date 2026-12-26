@@ -27,6 +27,7 @@ const plainRows = () => Object.entries({
 // as the nearest allowed), applyMs, replyMs, source, status, version (2 | 1 | 0: no EQ), refuse (HTTP status for EQ writes),
 // inputs: { usb: fields, tv: fields } the profile of each input, kept as go-kef-w2 describes it: loaded when the input
 // is selected, and when it is left the EQ is saved in it and in all with the same profileId,
+// losesMany: of more than four fields changed at once it takes four, and has the others for a moment only, as an LSX II LT does,
 // stuckInputs: takes an input's profile and does nothing with it, stuckVolume: takes a volume and does nothing with it, signed: "eq" | "all": plain changes of the EQ, or all of them, are refused with 401; signedAnswer: what
 // kef-now-send answers in place of doing it
 function fakeSpeaker(scheduler, options) {
@@ -89,7 +90,12 @@ function fakeSpeaker(scheduler, options) {
       s.eqWrites.push(block)
       const next = Object.assign({}, s.version === 1 ? block.dspInfo : block)
       for (const k in s.limits || {}) next[k] = Math.min(Math.max(next[k], s.limits[k][0]), s.limits[k][1])
+      const old = s.eq
       scheduler.schedule(() => { s.eq = next }, s.applyMs)
+      const changed = Object.keys(next).filter((k) => next[k] !== old[k])
+      if (s.losesMany && changed.length > 4) scheduler.schedule(() => {
+        s.eq = Object.assign({}, next); changed.slice(4).forEach((k) => { s.eq[k] = old[k] })
+      }, s.applyMs + 120)
     }
     if (body.path === "player:volume") {
       if (!s.stuckVolume) s.volume = body.value.i32_

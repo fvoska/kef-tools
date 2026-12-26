@@ -34,7 +34,7 @@
   "eqInputsPath": {
     "value": "settings:/kef/dedicatedEqProfiles",
     "what": "Where the speaker keeps the KEF Connect profile of each of its inputs.",
-    "unsure": "From go-kef-w2, whose author tried it on an LS60. Not tried on the LSX II LT.",
+    "unsure": "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26: read, and written for every input.",
     "tell": "check lists the inputs with their profiles, or says that there are none."
   },
   "eqDecimalFields": {

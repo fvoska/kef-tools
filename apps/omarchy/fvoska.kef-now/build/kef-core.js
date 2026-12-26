@@ -70,7 +70,7 @@ var args;
           args = Array.prototype.slice.call(arguments, 2);
           return need().start(function() {
             return fn.apply(null, args);
-          }, ms || 0, repeat2);
+          }, Math.max(repeat2 ? 1 : 0, ms || 0), repeat2);
         };
       }
       function clear(handle) {
@@ -9194,8 +9194,12 @@ var E;
         // { name, values } — keeps a KEF Connect profile in KEF Now
         UI_PROFILE_RENAME: "ui/profileRename",
         // { id, name }
-        UI_PROFILE_DELETE: "ui/profileDelete"
+        UI_PROFILE_DELETE: "ui/profileDelete",
         // { id }
+        PROFILE_SEEN: "profiles/seen",
+        // { raw, at } — a KEF Connect profile the speaker had: remembered whole
+        UI_PROFILE_FORGET: "ui/profileForget"
+        // { id } — its profileId
       };
       module.exports = { E };
     }
@@ -9982,7 +9986,7 @@ var last3;
         eqInputsPath: {
           value: "settings:/kef/dedicatedEqProfiles",
           what: "Where the speaker keeps the KEF Connect profile of each of its inputs.",
-          unsure: "From go-kef-w2, whose author tried it on an LS60. Not tried on the LSX II LT.",
+          unsure: "Confirmed on an LSX II LT, firmware 2.2.91, 2026-12-26: read, and written for every input.",
           tell: "check lists the inputs with their profiles, or says that there are none."
         },
         eqDecimalFields: {
@@ -10512,6 +10516,12 @@ var names;
         }
         return { id: text(raw && raw.profileId), name: text(raw && raw.profileName) };
       }
+      function shared(a, b) {
+var x;
+
+        x = who(a);
+        return (x.id !== "" || x.name !== "") && sameProfile(a, b);
+      }
       function isWhole(raw) {
         return isObject(raw) && !isObject(raw.dspInfo);
       }
@@ -10575,6 +10585,7 @@ var r;
         who,
         isWhole,
         sameProfile,
+        shared,
         replace,
         parseInputs,
         decode,
@@ -10936,6 +10947,9 @@ var patch;
         patch = resetPatch(slice);
         return patch === null || Object.keys(patch).length > 0;
       }
+      function isOne(a, b) {
+        return profile.shared(a.raw, b.raw) || profile.sameProfile(a.raw, b.raw) && Object.keys(profile.diff(a.values, b.values)).length === 0;
+      }
       function speakerProfiles(slice, source) {
 var live, out;
 
@@ -10946,7 +10960,7 @@ var live, out;
 var mine;
 
           mine = x.input === source ? out[0] : out.filter(function(p) {
-            return profile.sameProfile(p.raw, x.raw);
+            return isOne(p, x);
           })[0];
           if (mine) mine.inputs.push(x.input);
           else out.push({ raw: x.raw, values: x.values, inputs: [x.input], active: false });
@@ -11330,7 +11344,7 @@ var E, curves, eqProfile, MAX_PROFILES, MAX_NAME;
       MAX_PROFILES = 100;
       MAX_NAME = 60;
       function initial() {
-        return { loaded: false, list: [], damaged: false };
+        return { loaded: false, list: [], kefConnect: [], damaged: false };
       }
       function cleanName(v) {
         return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, MAX_NAME) : "";
@@ -11353,8 +11367,16 @@ var values, k, c;
           curves: curves.isCurve(c.before) && curves.isCurve(c.after) ? { before: c.before, after: c.after } : null
         };
       }
+      function seen(raw, at) {
+var who, p;
+
+        who = eqProfile.who(raw);
+        if (who.id === "" || cleanName(who.name) === "" || !eqProfile.isWhole(raw) || JSON.stringify(raw).length > 5e3) return null;
+        p = eqProfile.decode({ type: "kefEqProfileV2", kefEqProfileV2: raw });
+        return p ? { id: who.id, name: cleanName(who.name), at: typeof at === "number" ? at : 0, raw, values: p.values } : null;
+      }
       function read(text) {
-var f, damaged, list;
+var f, damaged, list, theirs;
 
         f = null;
         damaged = false;
@@ -11366,13 +11388,24 @@ var f, damaged, list;
         list = f && Array.isArray(f.profiles) ? f.profiles.map(valid).filter(function(p) {
           return p !== null;
         }) : [];
-        return { loaded: true, list: list.slice(0, MAX_PROFILES), damaged };
+        theirs = f && Array.isArray(f.kefConnect) ? f.kefConnect.map(function(x) {
+          return x ? seen(x.raw, x.at) : null;
+        }).filter(function(p) {
+          return p !== null;
+        }) : [];
+        return { loaded: true, list: list.slice(0, MAX_PROFILES), kefConnect: theirs.slice(0, MAX_PROFILES), damaged };
       }
       function toFileText(slice) {
-        return JSON.stringify({ version: 1, profiles: slice.list }, null, 1) + "\n";
+        return JSON.stringify({
+          version: 1,
+          profiles: slice.list,
+          kefConnect: slice.kefConnect.map(function(p) {
+            return { at: p.at, raw: p.raw };
+          })
+        }, null, 1) + "\n";
       }
       function reduce2(slice, event) {
-var list, next, p, name;
+var list, next, p, name, one;
 
         list = slice.list;
         switch (event.type) {
@@ -11390,6 +11423,15 @@ var list, next, p, name;
             }) });
           case E.UI_PROFILE_DELETE:
             return Object.assign({}, slice, { list: list.filter(function(x) {
+              return x.id !== event.id;
+            }) });
+          case E.PROFILE_SEEN:
+            one = seen(event.raw, event.at);
+            return one ? Object.assign({}, slice, { kefConnect: [one].concat(slice.kefConnect.filter(function(x) {
+              return x.id !== one.id;
+            })).slice(0, MAX_PROFILES) }) : slice;
+          case E.UI_PROFILE_FORGET:
+            return Object.assign({}, slice, { kefConnect: slice.kefConnect.filter(function(x) {
               return x.id !== event.id;
             }) });
         }
@@ -12596,6 +12638,23 @@ var kind;
           };
         });
       }
+      function rememberedRows(state) {
+var there;
+
+        there = eqSlice.speakerProfiles(state.eq, state.speaker.source);
+        return state.profiles.kefConnect.filter(function(p) {
+          return !there.some(function(x) {
+            return x.id === p.id && Object.keys(profile.diff(x.values, p.values)).length === 0;
+          });
+        }).map(function(p) {
+var changed;
+
+          changed = there.some(function(x) {
+            return x.id === p.id;
+          });
+          return { id: p.id, name: p.name, raw: p.raw, values: p.values, detail: t(changed ? "profile.asItWas" : "profile.remembered") };
+        });
+      }
       function allInputsView(state) {
 var on, others, mine;
 
@@ -12662,10 +12721,11 @@ var ready, values, running, c;
           }),
           allInputs: ready && !running ? allInputsView(state) : null,
           speakerProfiles: ready ? speakerRows(state) : [],
+          remembered: ready ? rememberedRows(state) : [],
           profilesDamaged: state.profiles.damaged
         };
       }
-      module.exports = { eqView, allInputsView, speakerRows, liveView: tuneView.liveView };
+      module.exports = { eqView, allInputsView, speakerRows, rememberedRows, liveView: tuneView.liveView };
     }
   });
 
@@ -15103,7 +15163,7 @@ var Rx, E, COMMAND;
   // core/effects/eq.js
   require_eq2 = __commonJS({
     "core/effects/eq.js"(exports, module) {
-var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_EVERY_MS, ASKED_MS, INPUTS_EVERY_MS;
+var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_EVERY_MS, HOLD_READS, RETRY_FACTOR, ASKED_MS, INPUTS_EVERY_MS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -15116,6 +15176,8 @@ var Rx, Model, E, sel, http, profile, eqSlice, coalesce, WRITE_GAP_MS, CONFIRM_E
       coalesce = require_writes().coalesce;
       WRITE_GAP_MS = 100;
       CONFIRM_EVERY_MS = 150;
+      HOLD_READS = 3;
+      RETRY_FACTOR = 3;
       ASKED_MS = 3e4;
       INPUTS_EVERY_MS = 3e4;
       function readEq(ports, state) {
@@ -15184,39 +15246,55 @@ var a, tries;
         function done(p) {
           return profile.has(p.values, patch) && (!raw || profile.sameProfile(p.raw, raw));
         }
-        function confirm(left, seen) {
-          if (left === 0) {
-            return Rx.of({ ok: false, profile: seen, text: "the speaker did not take " + (seen ? Object.keys(profile.diff(seen.values, patch)).join(", ") : "the change") });
-          }
-          return Rx.timer(CONFIRM_EVERY_MS, scheduler).pipe(
-            Rx.mergeMap(function() {
-              return readEq(ports, state);
-            }),
-            Rx.mergeMap(function(r) {
-              if (r.ok && done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" });
-              return confirm(left - 1, r.ok ? r.profile : seen);
-            })
-          );
+        function missing(p) {
+          return Object.keys(profile.diff(p.values, patch));
         }
         return readEq(ports, state).pipe(Rx.mergeMap(function(r) {
-var value, body;
+var first2, hold;
 
           if (!r.ok) return Rx.of({ ok: false, profile: null, text: r.text });
           if (done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" });
-          value = raw ? profile.replace(r.profile, raw) : profile.encode(r.profile, patch, a.eqNullFields);
-          body = JSON.stringify({ path: r.path, roles: "value", value });
-          return http.request(ports, state.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
-            Rx.mergeMap(function(res) {
-              if (!res.ok) {
-                return Rx.of({
-                  ok: false,
-                  profile: r.profile,
-                  text: http.reason(res) + (res.text ? " " + String(res.text).slice(0, 150) : "")
-                });
-              }
-              return confirm(tries, r.profile);
-            })
-          );
+          first2 = missing(r.profile).join();
+          hold = missing(r.profile).length > 1 || raw ? HOLD_READS : 1;
+          function send(from2, reads, moved) {
+var value, body;
+
+            value = raw ? profile.replace(from2, raw) : profile.encode(from2, patch, a.eqNullFields);
+            body = JSON.stringify({ path: r.path, roles: "value", value });
+            return http.request(ports, state.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
+              Rx.mergeMap(function(res) {
+                if (!res.ok) {
+                  return Rx.of({
+                    ok: false,
+                    profile: from2,
+                    text: http.reason(res) + (res.text ? " " + String(res.text).slice(0, 150) : "")
+                  });
+                }
+                return confirm(from2, reads, moved, 0, 0);
+              })
+            );
+          }
+          function confirm(seen, reads, moved, since, held) {
+            return Rx.timer(CONFIRM_EVERY_MS, scheduler).pipe(
+              Rx.mergeMap(function() {
+                return readEq(ports, state);
+              }),
+              Rx.mergeMap(function(x) {
+var now, there;
+
+                now = x.ok ? x.profile : seen;
+                there = x.ok && done(now);
+                if (there && held + 1 >= hold) return Rx.of({ ok: true, profile: now, text: "" });
+                moved = moved || missing(now).join() !== first2;
+                if (!there && reads + 1 >= (moved ? RETRY_FACTOR : 1) * tries) {
+                  return Rx.of({ ok: false, profile: now, text: "the speaker did not take " + (missing(now).join(", ") || "the change") });
+                }
+                if (x.ok && !there && (held > 0 || since + 1 >= HOLD_READS)) return send(now, reads + 1, moved);
+                return confirm(now, reads + 1, moved, since + 1, there ? held + 1 : 0);
+              })
+            );
+          }
+          return send(r.profile, 0, false);
         }));
       }
       function calibrating(state) {
@@ -15354,7 +15432,7 @@ var patch;
   // core/effects/profiles.js
   require_profiles2 = __commonJS({
     "core/effects/profiles.js"(exports, module) {
-var Rx, E, eqSlice, profilesSlice, session, changeable, SAVE_TIMEOUT_MS;
+var Rx, E, eqSlice, profilesSlice, session, eqProfile, changeable, SAVE_TIMEOUT_MS;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -15362,6 +15440,7 @@ var Rx, E, eqSlice, profilesSlice, session, changeable, SAVE_TIMEOUT_MS;
       eqSlice = require_eq();
       profilesSlice = require_profiles();
       session = require_session();
+      eqProfile = require_profile();
       changeable = require_controls().changeable;
       SAVE_TIMEOUT_MS = 5e3;
       function make(state, name, values, now) {
@@ -15378,6 +15457,65 @@ var m;
           curves: m ? { before: m.before.db, after: m.after.db } : null
         };
       }
+      function seenEffect(event$, state$, ports) {
+        return Rx.defer(function() {
+var known, key;
+
+          known = null;
+          key = "";
+          return event$.pipe(Rx.withLatestFrom(state$), Rx.mergeMap(function(pair) {
+var e, s, ready, before, edited, ids;
+
+            e = pair[0];
+            s = pair[1];
+            if (s.tune.run) {
+              known = null;
+              return Rx.EMPTY;
+            }
+            function isNew(raw) {
+var id;
+
+              id = eqProfile.who(raw).id;
+              return id !== "" && !s.profiles.kefConnect.some(function(x) {
+                return x.id === id;
+              });
+            }
+            function see(raw) {
+              return { type: E.PROFILE_SEEN, raw, at: ports.now() };
+            }
+            ready = s.profiles.loaded && !s.profiles.damaged;
+            switch (e.type) {
+              case E.EQ_LOADING:
+                if (e.key !== key) known = null;
+                key = e.key;
+                break;
+              case E.EQ_WRITTEN:
+                known = e.ok ? e.profile : null;
+                break;
+              case E.EQ_READ:
+                if (e.profile.version !== 2 || e.writes !== void 0 && e.writes !== s.eq.writes) break;
+                before = known;
+                known = e.profile;
+                edited = !!before && eqProfile.shared(before.raw, known.raw) && Object.keys(eqProfile.diff(before.values, known.values)).length > 0;
+                if (ready && (edited || isNew(known.raw))) return Rx.of(see(known.raw));
+                break;
+              case E.EQ_INPUTS:
+                ids = {};
+                if (ready && e.list) return Rx.from(e.list.filter(function(row) {
+var id;
+
+                  id = eqProfile.who(row.raw).id;
+                  if (row.input === s.speaker.source || ids[id] || !isNew(row.raw)) return false;
+                  ids[id] = true;
+                  return true;
+                }).map(function(row) {
+                  return see(row.raw);
+                }));
+            }
+            return Rx.EMPTY;
+          }));
+        });
+      }
       function profilesEffect(event$, state$, ports, scheduler) {
 var save$, add$, copy$, apply$, putBack$, keep$;
 
@@ -15388,7 +15526,7 @@ var save$, add$, copy$, apply$, putBack$, keep$;
         }
         save$ = event$.pipe(
           Rx.filter(function(e) {
-            return e.type === E.PROFILE_ADDED || e.type === E.UI_PROFILE_RENAME || e.type === E.UI_PROFILE_DELETE;
+            return e.type === E.PROFILE_ADDED || e.type === E.UI_PROFILE_RENAME || e.type === E.UI_PROFILE_DELETE || e.type === E.PROFILE_SEEN || e.type === E.UI_PROFILE_FORGET;
           }),
           Rx.withLatestFrom(state$),
           Rx.concatMap(function(pair) {
@@ -15445,7 +15583,7 @@ var file;
             return { type: E.LOG_LINE, level: "error", text: "eq-profiles.json is damaged; kept as eq-profiles.damaged.json" };
           })
         );
-        return Rx.merge(save$, add$, copy$, apply$, putBack$, keep$);
+        return Rx.merge(seenEffect(event$, state$, ports), save$, add$, copy$, apply$, putBack$, keep$);
       }
       module.exports = { profilesEffect, make };
     }
@@ -15489,6 +15627,9 @@ var kept;
           rows.forEach(function(row) {
 var twin;
 
+            if (state.profiles.kefConnect.some(function(p) {
+              return profile.shared(row.raw, p.raw) && !differ(row.values, p.values);
+            })) return;
             if (state.profiles.list.some(function(p) {
               return !differ(row.values, p.values);
             })) return;
@@ -15560,7 +15701,7 @@ var rows, names, lost, failed;
                 return row.input;
               });
               lost = rows.filter(function(row) {
-                return !profile.sameProfile(raw, row.raw) && differ(row.values, wanted.values);
+                return !profile.shared(raw, row.raw) && differ(row.values, wanted.values);
               });
               failed = [];
               return Rx.concat(
@@ -17002,7 +17143,7 @@ var starting, failedWhileStarting;
   // core/cli.js
   require_cli = __commonJS({
     "core/cli.js"(exports, module) {
-var Model, E, sel, controls, eqSlice, settingsSlice, view, eqView, session, NAMES, COMMANDS;
+var Model, E, sel, controls, eqSlice, settingsSlice, eqProfile, view, eqView, session, NAMES, COMMANDS;
 
       init_timers_inject();
       Model = require_Model();
@@ -17011,6 +17152,7 @@ var Model, E, sel, controls, eqSlice, settingsSlice, view, eqView, session, NAME
       controls = require_controls();
       eqSlice = require_eq();
       settingsSlice = require_settings();
+      eqProfile = require_profile();
       view = require_view();
       eqView = require_view2();
       session = require_session();
@@ -17320,7 +17462,7 @@ var values, list, lines;
         }) });
       }
       function profile(state, args) {
-var list, there;
+var list, there, gone;
 
         list = state.profiles.list;
         function named(name) {
@@ -17349,24 +17491,45 @@ var p;
             return p.plainName.toLowerCase() === String(name || "").trim().toLowerCase() && p.plainName !== "";
           })[0];
         }
+        function remembered(name) {
+          return eqView.rememberedRows(state).filter(function(p) {
+            return p.name.toLowerCase() === String(name || "").trim().toLowerCase();
+          })[0];
+        }
         switch (args[0]) {
           case void 0:
           case "list":
             return withSpeakers(function(rows) {
-var r;
+var r, theirs;
 
               if (list.length + rows.length === 0) return good(t("profile.empty"), { data: [] });
               r = profileList(list);
+              theirs = eqView.rememberedRows(state);
               if (rows.length === 0) return r;
               return good(
-                [[t("profile.onSpeaker"), ":"]].concat(rows.map(function(p) {
-                  return [p.active ? "* " : "  ", p.name, "  ", p.detail];
-                }), ["", [t("profile.inKefNow"), ":"]], list.length > 0 ? r.lines.map(function(x) {
-                  return ["  ", x];
-                }) : [["  ", t("profile.empty")]]),
-                { data: r.data.concat(rows.map(function(p) {
-                  return { name: p.plainName, onSpeaker: true, inputs: p.inputs, active: p.active, values: p.values };
-                })) }
+                [[t("profile.onSpeaker"), ":"]].concat(
+                  rows.map(function(p) {
+                    return [p.active ? "* " : "  ", p.name, "  ", p.detail];
+                  }),
+                  theirs.length > 0 ? ["", [t("profile.fromApp"), ":"]].concat(theirs.map(function(p) {
+                    return ["  ", p.name, "  ", p.detail];
+                  })) : [],
+                  ["", [t("profile.inKefNow"), ":"]],
+                  list.length > 0 ? r.lines.map(function(x, i) {
+var same;
+
+                    same = Object.keys(eqProfile.diff(eqSlice.shown(state.eq), list[i].values)).length === 0;
+                    return ["  ", x].concat(same ? [" \xB7 ", t("profile.same")] : []);
+                  }) : [["  ", t("profile.empty")]]
+                ),
+                { data: r.data.concat(
+                  rows.map(function(p) {
+                    return { name: p.plainName, onSpeaker: true, inputs: p.inputs, active: p.active, values: p.values };
+                  }),
+                  theirs.map(function(p) {
+                    return { name: p.name, fromKefConnect: true, values: p.values };
+                  })
+                ) }
               );
             });
           case "copy":
@@ -17389,6 +17552,7 @@ var p;
 var p;
 
                 p = onSpeaker(rows, args[1]);
+                if (!p || p.active) p = remembered(args[1]) || p;
                 if (!p) return bad(t("cli.noProfile", [String(args[1] || "")]));
                 return idle(state, function() {
                   return good([], { events: [ev(E.UI_EQ_LOAD, { raw: p.raw })], then: ["eq", "done"] });
@@ -17411,8 +17575,11 @@ var p;
             return one(function(p) {
               return good(t("cli.deleted", [p.name]), { events: [ev(E.UI_PROFILE_DELETE, { id: p.id })] });
             });
+          case "forget":
+            gone = remembered(args[1]);
+            return gone ? good(t("cli.deleted", [gone.name]), { events: [ev(E.UI_PROFILE_FORGET, { id: gone.id })] }) : bad(t("cli.noProfile", [String(args[1] || "")]));
         }
-        return bad(t("cli.oneOf", ["profile", "list, save, apply, copy, rename, delete"]));
+        return bad(t("cli.oneOf", ["profile", "list, save, apply, copy, rename, delete, forget"]));
       }
       function calibrationPatch(p) {
         return ev(E.UI_SETTINGS_CHANGED, { patch: { calibration: p } });

@@ -6,6 +6,7 @@ var E = require("../events.js").E
 var eqSlice = require("../slices/eq.js")
 var profilesSlice = require("../slices/profiles.js")
 var session = require("../tune/session.js")
+var eqProfile = require("../eq/profile.js")
 var changeable = require("../eq/controls.js").changeable
 
 var SAVE_TIMEOUT_MS = 5000
@@ -20,13 +21,61 @@ function make(state, name, values, now) {
   }
 }
 
+// KEF Connect's profiles, when the speaker has one: remembered the first time,
+// and again when it was changed in KEF Connect. What KEF Now itself changes in
+// the profile that is on (known) is not KEF Connect's, and changes nothing here.
+function seenEffect(event$, state$, ports) {
+  return Rx.defer(function () {
+    var known = null
+    var key = ""
+    return event$.pipe(Rx.withLatestFrom(state$), Rx.mergeMap(function (pair) {
+      var e = pair[0]
+      var s = pair[1]
+      if (s.tune.run) { known = null; return Rx.EMPTY }
+      function isNew(raw) {
+        var id = eqProfile.who(raw).id
+        return id !== "" && !s.profiles.kefConnect.some(function (x) { return x.id === id })
+      }
+      function see(raw) { return { type: E.PROFILE_SEEN, raw: raw, at: ports.now() } }
+      var ready = s.profiles.loaded && !s.profiles.damaged
+      switch (e.type) {
+      case E.EQ_LOADING:
+        if (e.key !== key) known = null
+        key = e.key
+        break
+      case E.EQ_WRITTEN:
+        known = e.ok ? e.profile : null
+        break
+      case E.EQ_READ:
+        if (e.profile.version !== 2 || (e.writes !== undefined && e.writes !== s.eq.writes)) break
+        var before = known
+        known = e.profile
+        var edited = !!before && eqProfile.shared(before.raw, known.raw) && Object.keys(eqProfile.diff(before.values, known.values)).length > 0
+        if (ready && (edited || isNew(known.raw))) return Rx.of(see(known.raw))
+        break
+      case E.EQ_INPUTS:
+        // The row of the input that is selected is old.
+        var ids = {}
+        if (ready && e.list) return Rx.from(e.list.filter(function (row) {
+          var id = eqProfile.who(row.raw).id
+          if (row.input === s.speaker.source || ids[id] || !isNew(row.raw)) return false
+          ids[id] = true
+          return true
+        }).map(function (row) { return see(row.raw) }))
+      }
+      return Rx.EMPTY
+    }))
+  })
+}
+
 function profilesEffect(event$, state$, ports, scheduler) {
   function on(type) {
     return event$.pipe(Rx.filter(function (e) { return e.type === type }), Rx.withLatestFrom(state$))
   }
   var save$ = event$.pipe(
     Rx.filter(function (e) {
-      return e.type === E.PROFILE_ADDED || e.type === E.UI_PROFILE_RENAME || e.type === E.UI_PROFILE_DELETE
+      return e.type === E.PROFILE_ADDED || e.type === E.UI_PROFILE_RENAME || e.type === E.UI_PROFILE_DELETE ||
+        e.type === E.PROFILE_SEEN || e.type === E.UI_PROFILE_FORGET
     }),
     Rx.withLatestFrom(state$),
     Rx.concatMap(function (pair) {
@@ -61,7 +110,7 @@ function profilesEffect(event$, state$, ports, scheduler) {
       return ports.run(["cp", "--", file + ".json", file + ".damaged.json"], {})
     }),
     Rx.map(function () { return { type: E.LOG_LINE, level: "error", text: "eq-profiles.json is damaged; kept as eq-profiles.damaged.json" } }))
-  return Rx.merge(save$, add$, copy$, apply$, putBack$, keep$)
+  return Rx.merge(seenEffect(event$, state$, ports), save$, add$, copy$, apply$, putBack$, keep$)
 }
 
 module.exports = { profilesEffect: profilesEffect, make: make }

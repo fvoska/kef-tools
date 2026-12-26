@@ -96,6 +96,20 @@ test("a write the speaker takes but never applies is a failure", () => {
   assert.deepEqual(t.view().statusText.args, ["the speaker did not take trebleAmount"])
 })
 
+test("a speaker that loses some of many changes: they are sent again until they stay", () => {
+  const t = opened({ losesMany: true })
+  const values = { trebleAmount: 1.75, wallMode: true, bassExtension: "less", subwooferCount: 1, subwooferGain: 5, subOutLPFreq: 120, highPassMode: false, highPassModeFreq: 95, deskModeSetting: -2 }
+  t.send(E.UI_EQ_SET, { values })
+  t.wait(6000)
+  assert.equal(t.eq().error, "")
+  for (const k in values) assert.equal(t.speaker.eq[k], values[k], k)
+  assert.equal(t.speaker.eqWrites.length, 3)
+  // One field is sent once, and is done at once.
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: 0 } })
+  t.wait(400)
+  assert.deepEqual([t.speaker.eqWrites.length, t.eq().writing], [4, false])
+})
+
 test("the older format is found and written with list positions", () => {
   const t = opened({ version: 1, eq: { trebleAmount: 8, deskModeSetting: 14, wallModeSetting: 20, balance: 30, highPassModeFreq: 9, subOutLPFreq: 8, subwooferGain: 10 } })
   assert.equal(t.row("treble").value, 0)
@@ -238,7 +252,7 @@ test("the profiles of the speaker's inputs are listed, the one that is on first"
   const t = withInputs()
   assert.deepEqual(theirs(t), [["Expert", "usb,analog", true], ["Cinema", "wifi,tv", false], ["", "optical", false]])
   assert.equal(tr(t.view().speakerProfiles[1].detail), "Used by Network, HDMI")
-  assert.equal(tr(t.view().speakerProfiles[2].name), "KEF's standard, without a name")
+  assert.equal(tr(t.view().speakerProfiles[2].name), "Without a name")
 })
 
 test("using one writes all of it, with its name and what we do not know, and undo brings the other back", () => {
@@ -333,6 +347,26 @@ test("a change goes to every input a moment later, once, and what they had is ke
   t.wait(4000)
   assert.ok(onInputs(t, "trebleAmount").filter((x) => x === -1).length >= 4)
   assert.equal(kept(t).length, 2)
+})
+
+// As on an LSX II LT (2.2.91, 2026-12-26): four inputs without a name, two of
+// them with settings of their own.
+const NONAME = { profileId: "", profileName: "" }
+const unnamed = () => ({ usb: NONAME, analog: NONAME, coaxial: NONAME,
+  bluetooth: Object.assign({ trebleAmount: 1.75, wallMode: true }, NONAME), tv: Object.assign({ trebleAmount: 1.5 }, NONAME) })
+
+test("profiles without a name are not one profile: only the same settings are listed together", () => {
+  const t = withInputs({ inputs: Object.assign(unnamed(), { usb: EXPERT }) })
+  assert.deepEqual(theirs(t), [["Expert", "usb", true], ["", "analog,coaxial", false], ["", "bluetooth", false], ["", "tv", false]])
+})
+
+test("the EQ that is on has no name: what the other unnamed inputs lose is kept", () => {
+  const t = everywhere({ eq: NONAME, inputs: unnamed() })
+  assert.deepEqual(t.view().allInputs.others, ["bluetooth", "tv"])
+  t.send(E.UI_EQ_SET, { values: { trebleAmount: -1 } })
+  t.wait(4000)
+  assert.deepEqual(onInputs(t, "trebleAmount").slice(1), [-1, -1, -1, -1])
+  assert.deepEqual(kept(t).map((k) => k[1]).sort(), [0, 1.5, 1.75])
 })
 
 test("every input sounds the same when it is selected", () => {

@@ -5,6 +5,8 @@
 #   tests/qml/render.sh [folder for the pictures]
 # Needs Node and Qt 6's qmlscene (Debian: qmlscene-qt6 and the qml6-module-* it asks for).
 set -eu
+# Else Qt writes to the journal when it is built with it (Arch) and there is no terminal.
+export QT_FORCE_STDERR_LOGGING=1
 here=$(cd "$(dirname "$0")" && pwd)
 plugin=$(cd "$here/../.." && pwd)
 out=${1:-$(mktemp -d)}

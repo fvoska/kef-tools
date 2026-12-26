@@ -51,7 +51,7 @@
 | `kef:speedTest/status`                        | R   | Speed test status                | verified | probe      | — |
 | `kef:speaker/regulationProfile`               | R   | Region                           | rumored  | homeseer   | — |
 | `kef:eqProfile/v2`                            | RW  | The whole EQ in one value; writes [signed](overview.md#signed-changes) | verified | pkc 1.0.2  | [link](paths/eq-profile.md) |
-| `settings:/kef/dedicatedEqProfiles`           | RW  | The KEF Connect profile of each input (`getRows`) | rumored | go-kef-w2 0.6.1 | [link](paths/eq-inputs.md) |
+| `settings:/kef/dedicatedEqProfiles`           | RW  | The KEF Connect profile of each input (`getRows`); writes signed | verified | go-kef-w2 0.6.1 | [link](paths/eq-inputs.md) |
 | `kef:eqProfile`                               | RW  | The same, older format           | rumored  | pkc 1.0.2  | [link](paths/eq-profile.md) |
 | `kef:dsp/editValue`                           | R   | Range of each EQ control (`getRows`) | rumored | pkc 1.0.2 | [link](paths/eq-profile.md) |
 | `kef:dsp/speakerMode`                         | RW  | Single / pair                    | rumored  | homeseer   | — |

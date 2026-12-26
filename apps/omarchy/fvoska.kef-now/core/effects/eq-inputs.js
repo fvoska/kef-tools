@@ -33,6 +33,7 @@ function eqInputsEffect(event$, state$, ports, scheduler) {
   function keep(state, rows) {
     var kept = []
     rows.forEach(function (row) {
+      if (state.profiles.kefConnect.some(function (p) { return profile.shared(row.raw, p.raw) && !differ(row.values, p.values) })) return
       if (state.profiles.list.some(function (p) { return !differ(row.values, p.values) })) return
       var twin = kept.filter(function (k) { return profile.sameProfile(k.raw, row.raw) && !differ(k.values, row.values) })[0]
       if (twin) twin.inputs.push(row.input)
@@ -85,7 +86,7 @@ function eqInputsEffect(event$, state$, ports, scheduler) {
         if (rows.length === 0) return Rx.concat(list ? Rx.of({ type: E.EQ_INPUTS, list: list }) : Rx.EMPTY, Rx.of(ended(true, [], "")))
         var names = rows.map(function (row) { return row.input })
         // Those with the profile that is on follow it anyway: nothing of theirs is lost.
-        var lost = rows.filter(function (row) { return !profile.sameProfile(raw, row.raw) && differ(row.values, wanted.values) })
+        var lost = rows.filter(function (row) { return !profile.shared(raw, row.raw) && differ(row.values, wanted.values) })
         var failed = []
         return Rx.concat(
           Rx.of({ type: E.EQ_COPYING, inputs: names }),

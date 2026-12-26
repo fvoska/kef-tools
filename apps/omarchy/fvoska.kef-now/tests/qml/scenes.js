@@ -37,7 +37,7 @@ const inputs = ["wifi", "bluetooth", "tv", "usb"].map((input) => {
 })
 const onUsb = { type: E.SPEAKER_READ, generation: 1, path: "settings:/kef/play/physicalSource", value: { type: "kefPhysicalSource", kefPhysicalSource: "usb" }, at: 0 }
 const scenes = [
-  { name: "profiles", tab: "profiles", events: start.concat(onUsb, measured, best, [{ type: E.EQ_INPUTS, list: inputs }]) },
+  { name: "profiles", tab: "profiles", events: start.concat(onUsb, measured, best, [{ type: E.EQ_INPUTS, list: inputs }, { type: E.PROFILE_SEEN, at: 1, raw: Object.assign({}, inputs[0].raw, { profileId: "n1", profileName: "Night", trebleAmount: -1 }) }, { type: E.PROFILE_ADDED, profile: { id: "p8", name: "Late evening, with a name that is longer than the card is wide", at: 1, values: { trebleAmount: 1 } } }]) },
   { name: "inputs", tab: "controls", events: start.concat(onUsb, measured, best, [{ type: E.EQ_INPUTS, list: inputs }]) },
   { name: "first", tab: "calibrate", events: start.concat(eq({})) },
   { name: "typical", tab: "controls", mode: "effects", events: start.concat(eq({ subwooferCount: 1 })) },

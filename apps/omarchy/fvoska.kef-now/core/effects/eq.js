@@ -16,6 +16,8 @@ var coalesce = require("./writes.js").coalesce
 
 var WRITE_GAP_MS = 100
 var CONFIRM_EVERY_MS = 150
+var HOLD_READS = 3
+var RETRY_FACTOR = 3
 // After the last command that asked, the EQ is read on for this long.
 var ASKED_MS = 30000
 // The inputs' profiles change only in KEF Connect.
@@ -69,34 +71,53 @@ function readModel(ports, state) {
 // { ok, profile, text }. profile: the speaker's EQ after it (null: unknown).
 // raw (optional): a whole block to send in place of a patch; patch is then the
 // values in it.
+//
+// An LSX II LT (2.2.91) that gets many changed fields at once reports them
+// all, and up to 0.25 s later has some of the old values again. So a change of
+// more than one field must be there HOLD_READS times in a row, and what was
+// lost is sent again. A speaker where nothing moves gets eqConfirmMs, one that
+// takes a part RETRY_FACTOR times that.
 function writeEq(ports, state, patch, scheduler, raw) {
   var a = state.assumptions.values
   var tries = Math.max(1, Math.ceil(a.eqConfirmMs / CONFIRM_EVERY_MS))
   function done(p) { return profile.has(p.values, patch) && (!raw || profile.sameProfile(p.raw, raw)) }
-  function confirm(left, seen) {
-    if (left === 0) {
-      return Rx.of({ ok: false, profile: seen, text: "the speaker did not take " + (seen ? Object.keys(profile.diff(seen.values, patch)).join(", ") : "the change") })
-    }
-    return Rx.timer(CONFIRM_EVERY_MS, scheduler).pipe(
-      Rx.mergeMap(function () { return readEq(ports, state) }),
-      Rx.mergeMap(function (r) {
-        if (r.ok && done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" })
-        return confirm(left - 1, r.ok ? r.profile : seen)
-      }))
-  }
+  function missing(p) { return Object.keys(profile.diff(p.values, patch)) }
+
   return readEq(ports, state).pipe(Rx.mergeMap(function (r) {
     if (!r.ok) return Rx.of({ ok: false, profile: null, text: r.text })
     if (done(r.profile)) return Rx.of({ ok: true, profile: r.profile, text: "" })
-    var value = raw ? profile.replace(r.profile, raw) : profile.encode(r.profile, patch, a.eqNullFields)
-    var body = JSON.stringify({ path: r.path, roles: "value", value: value })
-    return http.request(ports, state.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
-      Rx.mergeMap(function (res) {
-        if (!res.ok) {
-          return Rx.of({ ok: false, profile: r.profile,
-            text: http.reason(res) + (res.text ? " " + String(res.text).slice(0, 150) : "") })
-        }
-        return confirm(tries, r.profile)
-      }))
+    var first = missing(r.profile).join()
+    var hold = missing(r.profile).length > 1 || raw ? HOLD_READS : 1
+
+    function send(from, reads, moved) {
+      var value = raw ? profile.replace(from, raw) : profile.encode(from, patch, a.eqNullFields)
+      var body = JSON.stringify({ path: r.path, roles: "value", value: value })
+      return http.request(ports, state.settings.host, "POST", "/api/setData", profile.withDecimals(body, a.eqDecimalFields)).pipe(
+        Rx.mergeMap(function (res) {
+          if (!res.ok) {
+            return Rx.of({ ok: false, profile: from,
+              text: http.reason(res) + (res.text ? " " + String(res.text).slice(0, 150) : "") })
+          }
+          return confirm(from, reads, moved, 0, 0)
+        }))
+    }
+    // reads: since the first write; since: after this one; held: in a row with all of it.
+    function confirm(seen, reads, moved, since, held) {
+      return Rx.timer(CONFIRM_EVERY_MS, scheduler).pipe(
+        Rx.mergeMap(function () { return readEq(ports, state) }),
+        Rx.mergeMap(function (x) {
+          var now = x.ok ? x.profile : seen
+          var there = x.ok && done(now)
+          if (there && held + 1 >= hold) return Rx.of({ ok: true, profile: now, text: "" })
+          moved = moved || missing(now).join() !== first
+          if (!there && reads + 1 >= (moved ? RETRY_FACTOR : 1) * tries) {
+            return Rx.of({ ok: false, profile: now, text: "the speaker did not take " + (missing(now).join(", ") || "the change") })
+          }
+          if (x.ok && !there && (held > 0 || since + 1 >= HOLD_READS)) return send(now, reads + 1, moved)
+          return confirm(now, reads + 1, moved, since + 1, there ? held + 1 : 0)
+        }))
+    }
+    return send(r.profile, 0, false)
   }))
 }
 

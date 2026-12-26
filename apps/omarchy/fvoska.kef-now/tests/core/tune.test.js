@@ -746,7 +746,9 @@ test("a calibration's result goes to every input at the end, and no test setting
   assert.deepEqual(tuned(t.speaker.inputs.tv), tuned(t.speaker.eq))
   assert.notDeepEqual(tuned(t.speaker.eq), { desk: -8, wall: 0, treble: 0, bass: "standard" })
   // The calibrated one, and what HDMI had.
-  assert.deepEqual(t.state().profiles.list.map((p) => p.name.replace(/\d.*/, "")), ["Cinema (HDMI)", "Calibrated "])
+  // What HDMI had is not lost: KEF Connect's own profile is remembered whole.
+  assert.deepEqual(t.state().profiles.list.map((p) => p.name.replace(/\d.*/, "")), ["Calibrated "])
+  assert.ok(t.state().profiles.kefConnect.some((p) => p.name === "Cinema"))
   // Stopped, or only measured: nothing.
   for (const [start, stop] of [[E.UI_TUNE_CALIBRATE, true], [E.UI_TUNE_MEASURE, false]]) {
     const u = setup({ speaker: { inputs: inputs() } })

@@ -33,6 +33,8 @@ ShellRoot {
     check("throttleTime(100) leading+trailing", late.throttle.map(function (e) { return e.v }), [9, 10])
     check("throttle trailing waits", late.throttle[1].ms >= 90, true)
     check("timer(20) unsubscribed never fires", late.cancelled, [])
+    check("timer(0) fires", late.atOnce, [0])
+    check("timer(0, 40) goes on", late.fromNow, [0, 1, 2])
     check("interval(40).take(3)", late.interval, [0, 1, 2])
     check("switchMap cancels", late.switched, ["b"])
   }
@@ -64,6 +66,11 @@ ShellRoot {
     late.cancelled = []
     var c = rx.timer(20).subscribe(function () { late.cancelled.push(1) })
     c.unsubscribe()
+
+    late.atOnce = []
+    rx.timer(0).subscribe(function (v) { late.atOnce.push(v) })
+    late.fromNow = []
+    rx.timer(0, 40).pipe(rx.take(3)).subscribe(function (v) { late.fromNow.push(v) })
 
     late.interval = []
     rx.interval(40).pipe(rx.take(3)).subscribe(function (v) { late.interval.push(v) })

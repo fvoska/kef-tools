@@ -122,7 +122,9 @@ var E = {
   UI_PROFILE_APPLY: "ui/profileApply",        // { id }
   UI_PROFILE_COPY: "ui/profileCopy",          // { name, values } — keeps a KEF Connect profile in KEF Now
   UI_PROFILE_RENAME: "ui/profileRename",      // { id, name }
-  UI_PROFILE_DELETE: "ui/profileDelete"       // { id }
+  UI_PROFILE_DELETE: "ui/profileDelete",      // { id }
+  PROFILE_SEEN: "profiles/seen",              // { raw, at } — a KEF Connect profile the speaker had: remembered whole
+  UI_PROFILE_FORGET: "ui/profileForget"       // { id } — its profileId
 }
 
 module.exports = { E: E }

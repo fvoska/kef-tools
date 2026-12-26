@@ -25,6 +25,7 @@ Everything the EQ window does:
   kef-now profile save | apply | delete NAME
   kef-now profile copy NAME          keep one of the speaker's in KEF Now
   kef-now profile rename NAME NEW
+  kef-now profile forget NAME        one of KEF Connect's that KEF Now remembers
 
 What calibration uses:
   kef-now mic [NAME | auto]          the measuring mics, * is used

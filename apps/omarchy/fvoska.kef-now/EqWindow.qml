@@ -37,6 +37,8 @@ FloatingWindow {
   readonly property color foreground: Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property color urgent: Commons.Color.urgent
+  // Themes have no green of their own; this one shows on dark and on light.
+  readonly property color activeColor: "#2fa866"
   readonly property string fontFamily: Style.font.family
   readonly property color selectedFill: Style.selectedFillFor(foreground, Commons.Color.accent)
 
@@ -62,8 +64,9 @@ FloatingWindow {
   // A list of those is put together.
   function tr(x) {
     if (x === null || x === undefined) return ""
-    if (Array.isArray(x)) return x.map(tr).join("")
     if (typeof x !== "object") return String(x)
+    // A list that came through a Repeater's modelData is no Array for Array.isArray (Qt 6.12).
+    if (x.length !== undefined) return Array.prototype.map.call(x, function(y) { return tr(y) }).join("")
     if (x.text !== undefined) return String(x.text)
     var s = strings.t(x.key)
     var args = x.args || []
@@ -499,16 +502,13 @@ FloatingWindow {
               Repeater {
                 id: speakerRows
                 model: root.isOpen ? root.view.speakerProfiles : []
-                Column {
+                ProfileCard {
                   id: theirs
                   required property var modelData
                   width: page.width
-                  spacing: Style.space(6)
-                  PlainLabel { width: parent.width; text: root.tr(theirs.modelData.name); font.bold: theirs.modelData.active; wrapMode: Text.Wrap }
-                  Caption {
-                    width: parent.width
-                    text: (theirs.modelData.active ? strings.t("profile.active") + " · " : "") + root.tr(theirs.modelData.detail)
-                  }
+                  active: theirs.modelData.active
+                  title: root.tr(theirs.modelData.name)
+                  detail: root.tr(theirs.modelData.detail)
                   Row {
                     spacing: Style.space(8)
                     PlainButton {
@@ -526,7 +526,34 @@ FloatingWindow {
               }
               Caption { visible: speakerRows.count > 0; width: parent.width; text: strings.t("profile.liveHint") }
               Caption { visible: speakerRows.count > 0; width: parent.width; text: strings.t("profile.speakerHint") }
-              PanelSectionHeader { visible: speakerRows.count > 0; text: strings.t("profile.inKefNow"); foreground: root.foreground; fontFamily: root.fontFamily }
+
+              // KEF Connect's that the speaker had before.
+              PanelSeparator { visible: appRows.count > 0; width: parent.width; foreground: root.foreground }
+              PanelSectionHeader { visible: appRows.count > 0; text: strings.t("profile.fromApp"); foreground: root.foreground; fontFamily: root.fontFamily }
+              Repeater {
+                id: appRows
+                model: root.isOpen ? root.view.remembered : []
+                ProfileCard {
+                  id: app
+                  required property var modelData
+                  width: page.width
+                  place: "app"
+                  title: app.modelData.name
+                  detail: root.tr(app.modelData.detail)
+                  Row {
+                    spacing: Style.space(8)
+                    PlainButton {
+                      text: strings.t(root.view.allInputs && root.view.allInputs.on ? "profile.useAll" : "profile.use")
+                      enabled: root.view.ready === true && !root.run
+                      onClicked: root.send(root.ev.UI_EQ_LOAD, { raw: app.modelData.raw })
+                    }
+                    PlainButton { text: strings.t("profile.forget"); onClicked: root.send(root.ev.UI_PROFILE_FORGET, { id: app.modelData.id }) }
+                  }
+                }
+              }
+              PanelSeparator { visible: speakerRows.count > 0; width: parent.width; foreground: root.foreground }
+              PanelSectionHeader { text: strings.t("profile.inKefNow"); foreground: root.foreground; fontFamily: root.fontFamily }
+              Caption { width: parent.width; text: strings.t("profile.localHint") }
               Row {
                 width: parent.width
                 spacing: Style.space(8)
@@ -556,18 +583,14 @@ FloatingWindow {
 
               Repeater {
                 model: root.isOpen ? root.view.profiles : []
-                Column {
+                ProfileCard {
                   id: item
                   required property var modelData
                   width: page.width
-                  spacing: Style.space(6)
-                  PlainLabel {
-                    visible: root.renaming !== item.modelData.id
-                    width: parent.width
-                    text: item.modelData.name
-                    font.bold: item.modelData.active
-                    wrapMode: Text.Wrap
-                  }
+                  // Never the active one itself: that is on the speaker.
+                  place: "pc"
+                  title: item.modelData.name
+                  detail: (item.modelData.active ? strings.t("profile.same") + " · " : "") + root.tr(item.modelData.detail)
                   TextField {
                     id: newName
                     visible: root.renaming === item.modelData.id
@@ -577,10 +600,6 @@ FloatingWindow {
                     function done() { root.renaming = ""; keys.forceActiveFocus() }
                     onAccepted: { root.send(root.ev.UI_PROFILE_RENAME, { id: item.modelData.id, name: text }); done() }
                     Keys.onEscapePressed: done()
-                  }
-                  Caption {
-                    width: parent.width
-                    text: (item.modelData.active ? strings.t("profile.active") + " · " : "") + root.tr(item.modelData.detail)
                   }
                   Row {
                     spacing: Style.space(8)
@@ -600,7 +619,6 @@ FloatingWindow {
                       }
                     }
                   }
-                  PanelSeparator { width: parent.width; foreground: root.foreground }
                 }
               }
               Timer { id: deletingTimer; interval: 4000; onTriggered: root.deleting = "" }
@@ -1035,5 +1053,72 @@ FloatingWindow {
     color: root.dim
     font.pixelSize: Style.font.caption
     wrapMode: Text.Wrap
+  }
+  // A profile: a circle for those on the speaker (green and filled: active), its name, a line about it,
+  // and what is put in it.
+  component ProfileCard: Rectangle {
+    id: card
+    property bool active: false
+    property string place: "speaker"            // speaker | app | pc
+    readonly property bool onSpeaker: place === "speaker"
+    property string title: ""
+    property string detail: ""
+    default property alias content: inside.data
+    readonly property int pad: Style.space(10)
+    height: inside.height + 2 * pad
+    radius: Style.space(4)
+    color: "transparent"
+    border.width: 1
+    border.color: active ? root.activeColor : root.selectedFill
+    Column {
+      id: inside
+      x: card.pad
+      y: card.pad
+      width: card.width - 2 * card.pad
+      spacing: Style.space(6)
+      Item {
+        width: parent.width
+        height: name.height
+        Rectangle {
+          visible: card.onSpeaker
+          y: Math.round((firstLine.height - height) / 2)
+          width: Style.space(10)
+          height: width
+          radius: width / 2
+          color: card.active ? root.activeColor : "transparent"
+          border.width: 1
+          border.color: card.active ? root.activeColor : root.dim
+        }
+        FontMetrics { id: firstLine; font: name.font }
+        PlainLabel {
+          id: name
+          x: card.onSpeaker ? Style.space(18) : 0
+          width: parent.width - x - tag.width - Style.space(8)
+          text: card.title
+          font.bold: card.active
+          wrapMode: Text.Wrap
+        }
+        // Where it is: filled for the speaker, an outline for this PC.
+        Rectangle {
+          id: tag
+          anchors.right: parent.right
+          y: Math.round((firstLine.height - height) / 2)
+          width: where.width + Style.space(12)
+          height: where.height + Style.space(4)
+          radius: Style.space(3)
+          color: card.onSpeaker ? root.selectedFill : "transparent"
+          border.width: 1
+          border.color: root.selectedFill
+          PlainLabel {
+            id: where
+            anchors.centerIn: parent
+            text: strings.t({ speaker: "profile.tagSpeaker", app: "profile.tagApp", pc: "profile.tagLocal" }[card.place])
+            color: card.onSpeaker ? root.foreground : root.dim
+            font.pixelSize: Style.font.caption
+          }
+        }
+      }
+      Caption { width: parent.width; text: (card.active ? strings.t("profile.active") + " · " : "") + card.detail }
+    }
   }
 }

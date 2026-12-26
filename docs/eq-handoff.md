@@ -19,16 +19,26 @@ It was built in a cloud container. On the owner's PC so far (2026-12-26, LSX II 
 - `kef-now check --write` was refused (HTTP 401) at first. With signed changes (`bin/kef-now-send`) it passes: the speaker takes a change in
   40 ms, and nothing else in the EQ moves.
 - The EQ window opens and scrolls. The wheel moved the sliders; fixed.
+- The speaker lists a profile for each of its seven inputs. `kef-now profile`, `kef-now eq-all` and the window's list never got them: a timer of 0 ms
+  does not fire in the shell ([`quirks.md`](quirks.md)). Fixed.
+- The same EQ on all inputs works, by `kef-now eq treble …`: copied to the six others in under 2 seconds, and Optical, Bluetooth and HDMI each had it when selected,
+  also when the input was changed right after the change. What they had before is in Profiles, value for value.
+- Switching profiles failed: the speaker loses some of many fields that change at once ([`quirks.md`](quirks.md)). Writes are now sent again until
+  they hold. A calibration's test settings go the same way.
+- The Profiles tab shows cards under "On the speaker" and "Only on this PC", with a green circle on the active one (the owner's wish).
+  Only one on the speaker can be active; a saved copy with the same settings says so in words.
+- KEF Connect's profiles that no input uses are not on the speaker (searched, see [`eq-inputs.md`](api/paths/eq-inputs.md)). The owner wants to switch to them: KEF Now
+  remembers each one, whole, when the speaker has it while the EQ window is open or a command reads the EQ (`kefConnect` in `eq-profiles.json`). The owner turned on a second one ("Normal") in the app: it showed as active, for USB only, with "Expert" on the other inputs. Not tried yet: switching between the two from KEF Now.
+- The window tests run here with Qt 6.12. They found "Used by undefined" in the Profiles tab; fixed. `service.sh` needs no `sysctl` this way:
+  `unshare -rn sh -c 'ip link set lo up; exec tests/qml/service.sh'`.
 
-**No sweep and no calibration has run on the real speaker, mic and subwoofer.** Nor has the owner tried what was built last: the automatic volume,
-KEF Connect's profiles in the Profiles tab, and the same EQ on all inputs.
+**No sweep and no calibration has run on the real speaker, mic and subwoofer.** Nor has the owner tried the automatic volume, or looked at the Profiles tab and the switch
+for all inputs in the window itself.
 
 Next, in this order:
 
-1. `git pull`, `omarchy restart shell`, `kef-now check`. New in it: whether the speaker lists a profile for each input.
-2. `kef-now profile` and `kef-now eq-all`: are KEF Connect's profiles there, and which inputs have another EQ?
-3. Change the treble in the window, wait 5 seconds, select another input: the same EQ? (Step 3 of the test guide.)
-4. `kef-now check --write --sound --cal FILE`: the first real sweeps. Then the rest of the test guide.
+1. The Profiles tab and "Same EQ on all inputs" in the window, against KEF Connect (step 3 of the test guide).
+2. `kef-now check --write --sound --cal FILE`, with the mic at the listening position: the first real sweeps. Then the rest of the test guide.
 
 | | How it was tested |
 |---|---|
@@ -36,7 +46,7 @@ Next, in this order:
 | Sweeps, live curve, sound routes | Real `pw-play` / `pw-record` / PipeWire 1.0.5 with virtual devices (`tests/measure-loopback.sh`) |
 | EasyEffects | The real app, 7.1.6, in the container. Its sound graph is kept in `tests/fixtures/pipewire` |
 | Mic files | The owner's two real UMIK-1 files, `tests/fixtures/umik-1` |
-| `Service.qml`, the windows, `kef-now` | Real files in Qt 6.4's engine, with stand-ins for the shell's modules (`tests/qml`) |
+| `Service.qml`, the windows, `kef-now` | Real files in the engines of Qt 6.4 and 6.12, with stand-ins for the shell's modules (`tests/qml`) |
 | KEF's sub presets | Every combination compared with pykefcontrol's own code: the same |
 
 Not tested at all: Quickshell itself (its `Process`, `FileView`, IPC), the look with the shell's
@@ -44,13 +54,11 @@ real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `system
 
 ## Most likely to need a fix
 
-1. **The inputs' profiles.** Built after go-kef-w2, tried by its author on an LS60 only. `kef-now check` says whether the LSX II LT lists them
-   ([`api/paths/eq-inputs.md`](api/paths/eq-inputs.md)). "Same EQ on all inputs" then checks each one after writing it, and names those that did not take it.
-2. **The first real sweeps.** Levels, delays and noise are simulated so far. `kef-now check --write --sound` tells.
-3. **What else 2.2.91 refuses.** Any change that gets a 401 is signed, whatever it is. If all of them are, each volume step starts a process
+1. **The first real sweeps.** Levels, delays and noise are simulated so far. `kef-now check --write --sound` tells.
+2. **What else 2.2.91 refuses.** Any change that gets a 401 is signed, whatever it is. If all of them are, each volume step starts a process
    (about 50 ms, and the secure connection): then a helper that stays on would be better.
-4. **The shell's components.** Their properties were taken from how `SettingsWindow.qml` uses them.
-5. **Device names, the wake-up time of the USB input, sub crossovers**: all in `assumptions.json`.
+3. **The shell's components.** Their properties were taken from how `SettingsWindow.qml` uses them.
+4. **Device names, the wake-up time of the USB input, sub crossovers**: all in `assumptions.json`.
 
 ## Decided by the owner
 
@@ -118,6 +126,7 @@ KEF:
 - The LSX manual says 170 Hz ± 1 octave for desk mode and about 300 Hz and below for wall mode. The other typical curves are guesses.
 - The speaker keeps a profile per input and loads it with the input; the ones no input uses are not on the speaker *(claimed by go-kef-w2)*. The row of
   the input that is selected is old until it is left, so what is on counts for it.
+- An input's profile can have no id and no name, and several such inputs can have different EQs. They are not one profile (`shared` in `core/eq/profile.js`).
 - `subwooferOut` is on by default, also without a sub. The number of subs decides.
 
 ## Open

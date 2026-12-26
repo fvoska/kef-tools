@@ -107,6 +107,12 @@ function who(raw) {
   function text(v) { return typeof v === "string" ? v.slice(0, 100) : "" }
   return { id: text(raw && raw.profileId), name: text(raw && raw.profileName) }
 }
+// Do two inputs share one profile, so that a change to it is for both? Those
+// without a name do not: an LSX II LT had four, with three different EQs.
+function shared(a, b) {
+  var x = who(a)
+  return (x.id !== "" || x.name !== "") && sameProfile(a, b)
+}
 // The flat format, which the inputs have too.
 function isWhole(raw) { return isObject(raw) && !isObject(raw.dspInfo) }
 function sameProfile(a, b) {
@@ -160,7 +166,7 @@ function parseRanges(json) {
 }
 
 module.exports = {
-  who: who, isWhole: isWhole, sameProfile: sameProfile, replace: replace, parseInputs: parseInputs,
+  who: who, isWhole: isWhole, sameProfile: sameProfile, shared: shared, replace: replace, parseInputs: parseInputs,
   decode: decode, encode: encode, withDecimals: withDecimals, has: has, diff: diff, valid: valid,
   parseRanges: parseRanges, CHOICES: CHOICES, NUMBERS: NUMBERS, BOOLS: BOOLS
 }
