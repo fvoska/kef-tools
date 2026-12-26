@@ -13,6 +13,14 @@ set -euo pipefail
 
 action="${1:-}"
 
+# Without the Omarchy shell (on a Mac) the CLI does all of it, with the Python
+# that has its packages (apps/macos/scripts/install-cli.sh).
+if [[ ${KEF_NOW_HOST:-} == node ]] || ! command -v omarchy-shell >/dev/null; then
+  python="${XDG_DATA_HOME:-$HOME/.local/share}/kef-now/python/bin/python3"
+  [[ -x $python ]] || python=python3
+  exec "$python" -I "$(dirname "$(readlink -f "$0")")/kef-now-cli" "$@"
+fi
+
 # Not -q: that also silences the answer this reads.
 call() { omarchy-shell kef-now "$1" 2>/dev/null || true; }
 

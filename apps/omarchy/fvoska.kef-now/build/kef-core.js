@@ -16011,6 +16011,9 @@ var Rx, Model, E, sel, controls, eqProfile, eqSlice, curves, fit, plan, session,
       RESTORE_WAITS_S = [1, 3, 10];
       VOLUME_CONFIRM_MS = 150;
       VOLUME_READS = 10;
+      function inDb(v) {
+        return typeof v === "number" ? " (" + v + " dB)" : "";
+      }
       KEEP_AWAKE = ["systemd-inhibit", "--what=idle:sleep", "--who=KEF Now", "--why=Measuring the room", "sleep", "3600"];
       FINAL = ["noNumpy", "noTools", "file", "rate", "helper"];
       FINAL_AT_START = FINAL.concat(["noDevice", "pcMuted", "playing", "rerouted", "play", "record"]);
@@ -16344,7 +16347,7 @@ var found, between;
               return Rx.concat(
                 found,
                 between.length > 0 ? log("warn", between.join(", ") + " can change what plays through the speaker; the sweeps go around it") : Rx.EMPTY,
-                log("info", "mic " + c.mic.label + " (" + c.mic.volumeDb + " dB), output " + c.output.label + " (" + c.output.volumeDb + " dB), calibration file " + (c.calFile || "none"))
+                log("info", "mic " + c.mic.label + inDb(c.mic.volumeDb) + ", output " + c.output.label + inDb(c.output.volumeDb) + ", calibration file " + (c.calFile || "none"))
               );
             }));
             input = now(function(s) {
@@ -17790,7 +17793,7 @@ var command;
   // core/index.js
   require_index = __commonJS({
     "core/index.js"(exports, module) {
-var Rx, timers2, Model, E, reducer, createStore, selectors, validate;
+var Rx, timers2, Model, E, reducer, createStore, defaultEffects, selectors, validate;
 
       init_timers_inject();
       Rx = (init_esm5(), __toCommonJS(esm5_exports));
@@ -17799,10 +17802,12 @@ var Rx, timers2, Model, E, reducer, createStore, selectors, validate;
       E = require_events().E;
       reducer = require_reducer();
       createStore = require_store().createStore;
+      defaultEffects = require_store().defaultEffects;
       selectors = require_selectors();
       validate = require_validate();
       module.exports = {
         createStore,
+        defaultEffects,
         E,
         reduce: reducer.reduce,
         initialState: reducer.initialState,

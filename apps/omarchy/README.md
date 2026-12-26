@@ -131,6 +131,11 @@ would show in the process list. Set it in Settings.
 The program needs the running plugin (it asks it over the shell's IPC, `omarchy-shell kef-now cli '["eq"]'`).
 `kef-now check` and `kef-now-measure` work without it.
 
+### Without the shell, on a Mac
+
+`make macos-cli` (needs Node and Python: `brew install node python`) puts the same command on a Mac. There each command runs the plugin's core by itself
+(`host/kef-now-host.js`), and sweeps go through PortAudio. See [`apps/macos/README.md`](../macos/README.md#eq-and-calibration-in-a-terminal).
+
 ## cliamp
 
 [cliamp](https://github.com/bjarneo/cliamp), the terminal music player, plays
