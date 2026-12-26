@@ -33,10 +33,9 @@ done
 (QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 \
   timeout 12 "$scene" -I "$here/stubs" "$tmp/dark/scroll.qml" >"$tmp/scroll.log" 2>&1 || echo "EXIT $?" >>"$tmp/scroll.log") &
 wait
-# "QString::arg … """: the Settings window's log hint, asked for before the stand-in has its texts.
 for theme in dark light; do
   grep -E '^qml: (SCENE|DONE)' "$tmp/$theme.log" | sed "s/^qml: /$theme: /" || true
-  if grep -vE '^qml: (SCENE|DONE)|^$|propagateSizeHints|XDG_RUNTIME_DIR|qmlscene is deprecated|QString::arg: Argument missing: "", ' "$tmp/$theme.log" | head -20 | grep .; then fail=1; fi
+  if grep -vE '^qml: (SCENE|DONE)|^$|propagateSizeHints|XDG_RUNTIME_DIR|qmlscene is deprecated' "$tmp/$theme.log" | head -20 | grep .; then fail=1; fi
   grep -q '^qml: DONE' "$tmp/$theme.log" || fail=1
 done
 sed -n 's/^qml: \(PASS\|FAIL\)/\1/p' "$tmp/scroll.log"

@@ -418,7 +418,6 @@
 
   "tune.phase.fans": "Slowing down the PC's fans",
   "tune.hint.fans": "Waiting until they are quiet.",
-  "fans.title": "PC fans",
   "fans.quiet": "Quiet fans during calibration",
   "fans.quietHint": "The fans you choose stop or slow down while the room is measured. They come back when it ends, or when the CPU reaches 80 °C.",
   "fans.notice": "Automatic fan control may not always come back correctly after a calibration. To be sure, shut down the computer and turn it on again.",
@@ -436,7 +435,7 @@
   "fans.backTitle": "PC fans are on automatic again",
   "fans.notBack": "These PC fans did not come back to their speed: %1",
   "fans.unknown": "KEF Now could not check that the PC fans came back",
-  "fans.problem.missing": "The PC's fans were not slowed down: the helper is not installed. Settings, PC fans says how.",
+  "fans.problem.missing": "The PC's fans were not slowed down: the helper is not installed. Under Quiet fans during calibration it says how.",
   "fans.problem.refused": "The PC's fans were not slowed down: the system did not allow it.",
   "fans.problem.none": "The PC's fans were not slowed down: none of the chosen ones turns under automatic control.",
   "fans.problem.noTemperature": "The PC's fans were not slowed down: the CPU's temperature is not known.",

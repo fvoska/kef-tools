@@ -27,7 +27,7 @@ Date: 2026-12-27. Approved by the owner that day.
 
 ## Settings
 
-A "Quiet fans during calibration" switch, off by default. Below it, one row per connector that reports a speed: its number, its RPM, a name the user can edit, and one of
+In the EQ window's Calibrate tab (first built in the Settings window; moved on the owner's request): a "Quiet fans during calibration" switch, off by default. Below it, one row per connector that reports a speed: its number, its RPM, a name the user can edit, and one of
 **Do not change** (default), **Minimum** (a power in percent, 30 at first) or **Off**. Connectors at 0 RPM are not listed, because a pump without a speed signal can be there.
 Without the helper, the section says how to install it. Without fans that can be controlled, it is not shown.
 
@@ -58,4 +58,4 @@ On the real PC, with the owner: one calibration, one stopped halfway, and one wh
 
 ## Left to the builder
 
-File names, how the rows look within the existing Settings window, and how much lower a speed may be before it counts as "not back".
+File names, how the rows look within the window, and how much lower a speed may be before it counts as "not back".

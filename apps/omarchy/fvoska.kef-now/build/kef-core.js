@@ -2,7 +2,7 @@
 
 var KefCore;
 KefCore = (() => {
-var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_typical, require_fit, require_session, require_tune, require_fans, require_profiles, require_ui, require_reducer, require_fans_view, require_plan, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_profiles2, require_eq_inputs, require_sub, require_fans2, require_tune_files, require_tune2, require_store, require_cli, require_index;
+var __create, __defProp, __getOwnPropDesc, __getOwnPropNames, __getProtoOf, __hasOwnProp, __esm, __commonJS, __export, __copyProps, __toESM, __toCommonJS, require_timers, import_timers, setTimeout, setInterval, clearTimeout, clearInterval, init_timers_inject, extendStatics, init_tslib_es6, init_isFunction, init_createErrorClass, UnsubscriptionError, init_UnsubscriptionError, init_arrRemove, Subscription, EMPTY_SUBSCRIPTION, init_Subscription, config, init_config, timeoutProvider, init_timeoutProvider, init_reportUnhandledError, init_noop, COMPLETE_NOTIFICATION, init_NotificationFactories, context, init_errorContext, Subscriber, _bind, ConsumerObserver, SafeSubscriber, EMPTY_OBSERVER, init_Subscriber, observable, init_observable, init_identity, init_pipe, Observable, init_Observable, init_lift, OperatorSubscriber, init_OperatorSubscriber, init_refCount, ConnectableObservable, init_ConnectableObservable, performanceTimestampProvider, init_performanceTimestampProvider, animationFrameProvider, init_animationFrameProvider, DEFAULT_ANIMATION_FRAMES, init_animationFrames, ObjectUnsubscribedError, init_ObjectUnsubscribedError, Subject, AnonymousSubject, init_Subject, BehaviorSubject, init_BehaviorSubject, dateTimestampProvider, init_dateTimestampProvider, ReplaySubject, init_ReplaySubject, AsyncSubject, init_AsyncSubject, Action, init_Action, intervalProvider, init_intervalProvider, AsyncAction, init_AsyncAction, nextHandle, resolved, activeHandles, Immediate, init_Immediate, setImmediate, clearImmediate, immediateProvider, init_immediateProvider, AsapAction, init_AsapAction, Scheduler, init_Scheduler, AsyncScheduler, init_AsyncScheduler, AsapScheduler, init_AsapScheduler, asapScheduler, asap, init_asap, asyncScheduler, async, init_async, QueueAction, init_QueueAction, QueueScheduler, init_QueueScheduler, queueScheduler, queue, init_queue, AnimationFrameAction, init_AnimationFrameAction, AnimationFrameScheduler, init_AnimationFrameScheduler, animationFrameScheduler, animationFrame, init_animationFrame, VirtualTimeScheduler, VirtualAction, init_VirtualTimeScheduler, EMPTY, init_empty, init_isScheduler, init_args, isArrayLike, init_isArrayLike, init_isPromise, init_isInteropObservable, init_isAsyncIterable, init_throwUnobservableError, iterator, init_iterator, init_isIterable, init_isReadableStreamLike, init_innerFrom, init_executeSchedule, init_observeOn, init_subscribeOn, init_scheduleObservable, init_schedulePromise, init_scheduleArray, init_scheduleIterable, init_scheduleAsyncIterable, init_scheduleReadableStreamLike, init_scheduled, init_from, init_of, init_throwError, NotificationKind, Notification, init_Notification, init_isObservable, EmptyError, init_EmptyError, init_lastValueFrom, init_firstValueFrom, ArgumentOutOfRangeError, init_ArgumentOutOfRangeError, NotFoundError, init_NotFoundError, SequenceError, init_SequenceError, init_isDate, TimeoutError, init_timeout, init_map, isArray, init_mapOneOrManyArgs, init_bindCallbackInternals, init_bindCallback, init_bindNodeCallback, isArray2, getPrototypeOf, objectProto, getKeys, init_argsArgArrayOrObject, init_createObject, init_combineLatest, init_mergeInternals, init_mergeMap, init_mergeAll, init_concatAll, init_concat, init_defer, DEFAULT_CONFIG, init_connectable, init_forkJoin, nodeEventEmitterMethods, eventTargetMethods, jqueryMethods, init_fromEvent, init_fromEventPattern, init_generate, init_iif, init_timer, init_interval, init_merge, NEVER, init_never, isArray3, init_argsOrArgArray, init_onErrorResumeNext, init_pairs, init_not, init_filter, init_partition, init_race, init_range, init_using, init_zip, init_types, init_audit, init_auditTime, init_buffer, init_bufferCount, init_bufferTime, init_bufferToggle, init_bufferWhen, init_catchError, init_scanInternals, init_reduce, arrReducer, init_toArray, init_joinAllInternals, init_combineLatestAll, combineAll, init_combineAll, init_combineLatest2, init_combineLatestWith, init_concatMap, init_concatMapTo, init_concat2, init_concatWith, init_fromSubscribable, DEFAULT_CONFIG2, init_connect, init_count, init_debounce, init_debounceTime, init_defaultIfEmpty, init_take, init_ignoreElements, init_mapTo, init_delayWhen, init_delay, init_dematerialize, init_distinct, init_distinctUntilChanged, init_distinctUntilKeyChanged, init_throwIfEmpty, init_elementAt, init_endWith, init_every, init_exhaustMap, init_exhaustAll, exhaust, init_exhaust, init_expand, init_finalize, init_find, init_findIndex, init_first, init_groupBy, init_isEmpty, init_takeLast, init_last, init_materialize, init_max, flatMap, init_flatMap, init_mergeMapTo, init_mergeScan, init_merge2, init_mergeWith, init_min, init_multicast, init_onErrorResumeNextWith, init_pairwise, init_pluck, init_publish, init_publishBehavior, init_publishLast, init_publishReplay, init_raceWith, init_repeat, init_repeatWhen, init_retry, init_retryWhen, init_sample, init_sampleTime, init_scan, init_sequenceEqual, init_share, init_shareReplay, init_single, init_skip, init_skipLast, init_skipUntil, init_skipWhile, init_startWith, init_switchMap, init_switchAll, init_switchMapTo, init_switchScan, init_takeUntil, init_takeWhile, init_tap, init_throttle, init_throttleTime, TimeInterval, init_timeInterval, init_timeoutWith, init_timestamp, init_window, init_windowCount, init_windowTime, init_windowToggle, init_windowWhen, init_withLatestFrom, init_zipAll, init_zip2, init_zipWith, esm5_exports, init_esm5, require_Model, require_events, require_validate, require_settings, require_speaker, require_cliamp, require_mass, require_roon, require_sender, require_cover, require_assumptions, require_assumptions2, require_assumptions3, require_sub_presets, require_profile, require_controls, require_eq, require_curves, require_typical, require_fit, require_session, require_tune, require_fans, require_profiles, require_ui, require_reducer, require_plan, require_fans_view, require_view, require_view2, require_selectors, require_settings2, require_describe, require_log, require_speaker_http, require_speaker2, require_writes, require_cliamp2, require_mass2, require_roon2, require_transport, require_cover2, require_keys, require_media_service, require_eq2, require_profiles2, require_eq_inputs, require_sub, require_fans2, require_tune_files, require_tune2, require_store, require_cli, require_index;
 
   __create = Object.create;
   __defProp = Object.defineProperty;
@@ -12068,90 +12068,6 @@ var value;
     }
   });
 
-  // core/tune/fans-view.js
-  require_fans_view = __commonJS({
-    "core/tune/fans-view.js"(exports, module) {
-var PROBLEMS;
-
-      init_timers_inject();
-      function t(key, args) {
-        return { key, args: args || [] };
-      }
-      PROBLEMS = ["missing", "refused", "none", "noTemperature", "hot", "time"];
-      function connector(id) {
-        return id.split(":")[1] || id;
-      }
-      function names(state, ids) {
-        return ids.map(function(id) {
-var c;
-
-          c = state.settings.fans.chosen[id];
-          return c && c.name !== "" ? c.name : "#" + connector(id);
-        }).join(", ");
-      }
-      function notBack(state, back) {
-var late;
-
-        if (!back || back.ok) return null;
-        late = back.slow.concat(back.full);
-        return late.length > 0 ? t("fans.notBack", [names(state, late)]) : t("fans.unknown");
-      }
-      function notice(state, back) {
-        return { title: notBack(state, back) || t("fans.backTitle"), body: t("fans.notice") };
-      }
-      function problemText(error) {
-        return PROBLEMS.indexOf(error) >= 0 ? t("fans.problem." + error) : t("fans.problem.other", [error]);
-      }
-      function lastView(state) {
-var last3, why;
-
-        last3 = state.fans.last;
-        if (!last3) return { note: null, problem: null };
-        why = last3.problem || last3.early;
-        return {
-          note: last3.held.length > 0 ? t("fans.notice") : null,
-          problem: notBack(state, last3.back) || (why !== "" ? problemText(why) : null)
-        };
-      }
-      function settingsView(state) {
-var f, chosen, rows;
-
-        f = state.fans;
-        chosen = state.settings.fans.chosen;
-        rows = f.list.map(function(x) {
-          return { id: x.id, rpm: x.rpm };
-        });
-        Object.keys(chosen).forEach(function(id) {
-          if (!rows.some(function(r) {
-            return r.id === id;
-          })) rows.push({ id, rpm: null });
-        });
-        rows.sort(function(a, b) {
-          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-        });
-        return {
-          shown: f.helper !== "" && (rows.length > 0 || f.helper === "missing"),
-          quiet: state.settings.fans.quiet,
-          helperText: f.helper === "missing" ? t("fans.install") : f.helper === "old" ? t("fans.reinstall") : null,
-          rows: rows.map(function(r) {
-var c;
-
-            c = chosen[r.id] || { name: "", mode: "keep", percent: 30 };
-            return {
-              id: r.id,
-              label: t("fans.connector", [connector(r.id)]),
-              speed: r.rpm === null ? t("fans.still") : t("fans.rpm", [r.rpm]),
-              name: c.name,
-              mode: c.mode,
-              percent: c.percent
-            };
-          })
-        };
-      }
-      module.exports = { notice, lastView, settingsView, PROBLEMS };
-    }
-  });
-
   // core/tune/plan.js
   require_plan = __commonJS({
     "core/tune/plan.js"(exports, module) {
@@ -12279,6 +12195,90 @@ var v, top;
         volumeCap,
         nextVolume
       };
+    }
+  });
+
+  // core/tune/fans-view.js
+  require_fans_view = __commonJS({
+    "core/tune/fans-view.js"(exports, module) {
+var PROBLEMS;
+
+      init_timers_inject();
+      function t(key, args) {
+        return { key, args: args || [] };
+      }
+      PROBLEMS = ["missing", "refused", "none", "noTemperature", "hot", "time"];
+      function connector(id) {
+        return id.split(":")[1] || id;
+      }
+      function names(state, ids) {
+        return ids.map(function(id) {
+var c;
+
+          c = state.settings.fans.chosen[id];
+          return c && c.name !== "" ? c.name : "#" + connector(id);
+        }).join(", ");
+      }
+      function notBack(state, back) {
+var late;
+
+        if (!back || back.ok) return null;
+        late = back.slow.concat(back.full);
+        return late.length > 0 ? t("fans.notBack", [names(state, late)]) : t("fans.unknown");
+      }
+      function notice(state, back) {
+        return { title: notBack(state, back) || t("fans.backTitle"), body: t("fans.notice") };
+      }
+      function problemText(error) {
+        return PROBLEMS.indexOf(error) >= 0 ? t("fans.problem." + error) : t("fans.problem.other", [error]);
+      }
+      function lastView(state) {
+var last3, why;
+
+        last3 = state.fans.last;
+        if (!last3) return { note: null, problem: null };
+        why = last3.problem || last3.early;
+        return {
+          note: last3.held.length > 0 ? t("fans.notice") : null,
+          problem: notBack(state, last3.back) || (why !== "" ? problemText(why) : null)
+        };
+      }
+      function settingsView(state) {
+var f, chosen, rows;
+
+        f = state.fans;
+        chosen = state.settings.fans.chosen;
+        rows = f.list.map(function(x) {
+          return { id: x.id, rpm: x.rpm };
+        });
+        Object.keys(chosen).forEach(function(id) {
+          if (!rows.some(function(r) {
+            return r.id === id;
+          })) rows.push({ id, rpm: null });
+        });
+        rows.sort(function(a, b) {
+          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+        });
+        return {
+          shown: f.helper !== "" && (rows.length > 0 || f.helper === "missing"),
+          quiet: state.settings.fans.quiet,
+          helperText: f.helper === "missing" ? t("fans.install") : f.helper === "old" ? t("fans.reinstall") : null,
+          rows: rows.map(function(r) {
+var c;
+
+            c = chosen[r.id] || { name: "", mode: "keep", percent: 30 };
+            return {
+              id: r.id,
+              label: t("fans.connector", [connector(r.id)]),
+              speed: r.rpm === null ? t("fans.still") : t("fans.rpm", [r.rpm]),
+              name: c.name,
+              mode: c.mode,
+              percent: c.percent
+            };
+          })
+        };
+      }
+      module.exports = { notice, lastView, settingsView, PROBLEMS };
     }
   });
 
@@ -12791,7 +12791,7 @@ var u, c, s, info, d, best, moved, hasSub;
             s.sub.inverted ? "tune.resultSubInverted" : "tune.resultSub",
             [s.sub.high > 0 ? s.sub.high + " Hz" : t("tune.everything"), s.sub.low, controls.number(best.levels.sub === void 0 ? s.sub.gain : best.levels.sub, 0)]
           ) : null,
-          fans: fansView.lastView(state),
+          fans: Object.assign({ settings: fansView.settingsView(state) }, fansView.lastView(state)),
           warning: moved ? t("tune.moved", [db1(s.moved)]) : null,
           canPutBack: ready && !u.run && !!s && !(fit.sameLevels(fit.levelsOf(values), fit.levelsOf(s.original)) && session.sameFixed(session.fixedOf(s.original), values))
         };
@@ -12976,11 +12976,10 @@ var ready, values, running, c;
   // core/selectors.js
   require_selectors = __commonJS({
     "core/selectors.js"(exports, module) {
-var Model, fansView, eqViews;
+var Model, eqViews;
 
       init_timers_inject();
       Model = require_Model();
-      fansView = require_fans_view();
       eqViews = require_view2();
       function connected(state) {
         return state.speaker.connection === "connected";
@@ -13528,7 +13527,6 @@ var name;
             )
           },
           logPath: String(e.logPath || ""),
-          fans: fansView.settingsView(state),
           roonHelper: String(e.roonHelper || "")
         };
       }
@@ -16217,7 +16215,7 @@ var r, e;
         );
         list$ = state$.pipe(
           Rx.map(function(s) {
-            return s.ui.settingsOpen;
+            return s.eq.open && s.tune.run === null;
           }),
           Rx.distinctUntilChanged(),
           Rx.switchMap(function(open) {

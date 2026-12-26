@@ -1,7 +1,6 @@
 // Derived facts: pure functions of the state, and the views QML reads.
 // QML never computes these rules itself.
 var Model = require("../Model.js")
-var fansView = require("./tune/fans-view.js")
 var eqViews = require("./eq/view.js")
 
 function connected(state) { return state.speaker.connection === "connected" }
@@ -489,7 +488,6 @@ function settingsView(state, env) {
         "roon.goneZone")
     },
     logPath: String(e.logPath || ""),
-    fans: fansView.settingsView(state),
     roonHelper: String(e.roonHelper || "")
   }
 }

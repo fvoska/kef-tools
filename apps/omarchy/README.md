@@ -114,7 +114,7 @@ chip the `nct6775` driver knows, and needs a small helper that runs as root:
 make omarchy-fans-install     # asks for your password; make omarchy-fans-uninstall removes it
 ```
 
-Then choose per fan in Settings, under PC fans: Do not change, Minimum (a power in percent) or Off. Everything is off until you do.
+Then turn on "Quiet fans during calibration" in the EQ window's Calibrate tab, and choose per fan: Do not change, Minimum (a power in percent) or Off. Everything is off until you do.
 A water cooler's pump can be on one of the connectors: leave it at Do not change.
 
 The fans come back when the calibration ends, stops or fails, when the shell dies, at a CPU temperature of 80 °C, and after
@@ -408,7 +408,7 @@ apps/omarchy/
     ├── Service.qml     ports (HTTP, processes, files, MPRIS, IPC) + the host of the store; IPC "kef-now"; makes the Settings and EQ windows
     ├── Panel.qml       bar icon + KeyboardPanel card (the player), IPC "fvoska.kef-now" (open, close, toggle, settings)
     ├── SettingsWindow.qml  the Settings window (FloatingWindow "KEF Now – Settings")
-    ├── EqWindow.qml    the EQ window (calibrate, controls, profiles); with LiveSweep.qml, FreqChart.qml, FilePicker.qml, WindowFocus.qml
+    ├── EqWindow.qml    the EQ window (calibrate, controls, profiles); with FanSettings.qml, LiveSweep.qml, FreqChart.qml, FilePicker.qml, WindowFocus.qml
     ├── assumptions.json  every value nobody has checked on the real speaker yet; ~/.config/kef-now/assumptions.json overrides it
     ├── core/           the logic, plain JS, no QML: events, reducer + slices/, selectors, effects/, store, validate, cli
     │   ├── eq/         the speaker's EQ block, its controls, KEF's subwoofer presets

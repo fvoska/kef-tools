@@ -124,7 +124,7 @@ test("settings.json: nonsense about a fan leaves that fan alone", () => {
     { quiet: true, chosen: { "nct6797:2": { name: "", mode: "min", percent: 30 } } })
 })
 
-test("the Settings section: what turns, and what was chosen", () => {
+test("the settings: what turns, and what was chosen", () => {
   const t = setup({ settings: { fans: { quiet: true, chosen } } })
   assert.equal(settingsView(t.state()).shown, false)
   t.send(E.FANS_LISTED, { answer: { ok: true, helper: "missing", fans: [] } })
@@ -136,16 +136,22 @@ test("the Settings section: what turns, and what was chosen", () => {
     ["nct6797:4", "keep", "fans.still"], ["nct6797:5", "keep", "fans.rpm"]])
 })
 
-test("the fans are looked at only while Settings is open", () => {
-  const t = setup()
+test("the fans are looked at only while the EQ window is open, and not during a run", () => {
+  const t = setup({ window: false })
   const lists = () => t.ports.callsTo("run").filter((c) => c.args[0][3] === "list").length
   t.wait(MINUTE)
   assert.equal(lists(), 0)
-  t.send(E.UI_SETTINGS_OPEN)
+  t.send(E.UI_EQ_OPEN)
   t.wait(10000)
-  const n = lists()
+  let n = lists()
   assert.ok(n >= 3, "asked " + n)
-  t.send(E.UI_SETTINGS_CLOSE)
+  t.send(E.UI_TUNE_MEASURE)
+  t.wait(8000)
+  assert.ok(t.tune().run)
+  assert.equal(lists(), n)
+  t.wait(5 * MINUTE)
+  t.send(E.UI_EQ_CLOSE)
+  n = lists()
   t.wait(MINUTE)
   assert.equal(lists(), n)
 })

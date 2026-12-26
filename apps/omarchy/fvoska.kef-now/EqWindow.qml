@@ -118,7 +118,7 @@ FloatingWindow {
     PanelKeyCatcher {
       id: keys
       anchors.fill: parent
-      blocked: calField.typing || targetField.typing || nameField.activeFocus || root.renaming !== ""
+      blocked: calField.typing || fanSettings.typing || targetField.typing || nameField.activeFocus || root.renaming !== ""
         || micDropdown.popupOpen || outputDropdown.popupOpen || targetDropdown.popupOpen || root.listOpen
       // Not while it measures: a stray key must not end a run.
       onCloseRequested: if (!root.run) root.requestClose()
@@ -387,6 +387,18 @@ FloatingWindow {
                 onReleased: function(v) { root.patch({ volume: Math.round(v) }) }
               }
               Caption { width: parent.width; text: root.tune ? root.tr(root.tune.volume.hint) : "" }
+
+              FanSettings {
+                id: fanSettings
+                width: parent.width
+                view: root.tune ? root.tune.fans.settings : null
+                foreground: root.foreground
+                dim: root.dim
+                urgent: root.urgent
+                fontFamily: root.fontFamily
+                onChanged: function(p) { root.send(root.ev.UI_SETTINGS_CHANGED, { patch: { fans: p } }) }
+                onTyped: keys.forceActiveFocus()
+              }
 
               PanelSeparator { width: parent.width; foreground: root.foreground }
 

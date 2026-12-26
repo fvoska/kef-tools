@@ -36,7 +36,7 @@ function lastView(state) {
   }
 }
 
-// The Settings section. A chosen fan that stands still now stays in the list.
+// The settings, in the Calibrate tab. A chosen fan that stands still now stays in the list.
 function settingsView(state) {
   var f = state.fans
   var chosen = state.settings.fans.chosen

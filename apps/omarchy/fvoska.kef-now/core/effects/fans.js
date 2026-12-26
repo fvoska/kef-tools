@@ -86,9 +86,9 @@ function fansEffect(event$, state$, ports, scheduler) {
       ports.notify(view.notice(pair[1], e))
       return Rx.of(e, log(e.ok ? "info" : "error", e.ok ? "automatic again, at their speed" : "not all back: " + JSON.stringify(r)))
     }))
-  // Their speeds, while the Settings window shows them.
+  // Their speeds, while the EQ window shows them (not during a run).
   var list$ = state$.pipe(
-    Rx.map(function (s) { return s.ui.settingsOpen }),
+    Rx.map(function (s) { return s.eq.open && s.tune.run === null }),
     Rx.distinctUntilChanged(),
     Rx.switchMap(function (open) { return open ? Rx.timer(0, LIST_EVERY_MS, scheduler) : Rx.EMPTY }),
     Rx.exhaustMap(function () { return ask("list", LIST_WAIT_MS) }),

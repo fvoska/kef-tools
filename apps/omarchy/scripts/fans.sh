@@ -42,6 +42,6 @@ echo nct6775 | install -D -o root -g root -m 644 /dev/stdin "$modules"
 echo "Installed. Fans that can be slowed down:"
 "$helper" list
 echo
-echo "Choose them in KEF Now's Settings, under PC fans."
+echo "Choose them in KEF Now's EQ window: Calibrate, Quiet fans during calibration."
 echo "Automatic fan control may not always come back correctly after a calibration."
 echo "To be sure, shut down the computer and turn it on again."
