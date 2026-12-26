@@ -2,6 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task.
 
+> **Done, and overtaken.** The subwoofer, live sweeps, the command line, the filter warning and sweeping both speakers together were added while it was
+> built, and names changed. The design and [`docs/eq-handoff.md`](../../eq-handoff.md) say how it is now.
+
 **Goal:** KEF's EQ controls, sweeps, a suggested best fit and saved profiles in one KEF Now window on Omarchy.
 
 **Architecture:** EQ state, prediction, fitting and the measuring order live in the plugin's RxJS core. A one-shot Python helper does sound and analysis. QML only draws views and sends events.

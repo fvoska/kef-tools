@@ -11821,6 +11821,7 @@ var score;
           dips: latest ? curves.dips(latest, wanted.db, at, state.assumptions.values.fitDipCapDb, 3) : [],
           // How far the last prediction was off; null without both.
           miss: result && result.predicted ? Math.round(curves.distance(result.db, result.predicted, at) * 10) / 10 : null,
+          missBig: !!result && !!result.predicted && curves.distance(result.db, result.predicted, at) > state.assumptions.values.predictionWarnDb,
           fixedChanged: !fixed && !result
         };
       }
@@ -16510,7 +16511,7 @@ var values, c, u, lines;
         if (c.dips.length > 0) lines.push(t("chart.dips", [c.dips.map(function(d) {
           return d.hz + " Hz (\u2212" + d.db + " dB)";
         }).join(", ")]));
-        if (c.miss !== null) lines.push(t("chart.miss", [c.miss.toFixed(1)]));
+        if (c.miss !== null) lines.push(t(c.missBig ? "chart.missBig" : "chart.miss", [c.miss.toFixed(1)]));
         return good(lines, { data: {
           target: session.target(state).id,
           before: c.before,

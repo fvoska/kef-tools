@@ -19,7 +19,9 @@ rm "$tmp/plugin/Service.qml"
 sed -E 's/property bool exited/property bool hasExited/; s/if \(exited \&\& outDone\)/if (hasExited \&\& outDone)/; s/\|\| exited\)/|| hasExited)/; s/proc\.exited = true/proc.hasExited = true/' \
   "$plugin/Service.qml" >"$tmp/plugin/Service.qml"
 echo 'var host = "127.0.0.2:80"' >"$tmp/config.js"
-scene=$(command -v qmlscene6 || ls /usr/lib/qt6/bin/qmlscene 2>/dev/null)
+# qmlscene goes away in newer Qt; its successor is qml.
+scene=$(command -v qmlscene6 qml6 || ls /usr/lib/qt6/bin/qmlscene /usr/lib/qt6/bin/qml 2>/dev/null)
+scene=${KEF_NOW_QML:-$(head -n 1 <<<"$scene")}
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 no_proxy='*' \
   timeout 55 "$scene" -I "$here/stubs" "$tmp/service.qml" >"$tmp/log" 2>&1 &
 service=$!

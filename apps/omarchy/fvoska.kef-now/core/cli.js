@@ -191,7 +191,7 @@ function room(state) {
     if (x) lines.push(x)
   })
   if (c.dips.length > 0) lines.push(t("chart.dips", [c.dips.map(function (d) { return d.hz + " Hz (−" + d.db + " dB)" }).join(", ")]))
-  if (c.miss !== null) lines.push(t("chart.miss", [c.miss.toFixed(1)]))
+  if (c.miss !== null) lines.push(t(c.missBig ? "chart.missBig" : "chart.miss", [c.miss.toFixed(1)]))
   return good(lines, { data: {
     target: session.target(state).id, before: c.before, now: c.now ? c.now.rms : null, dips: c.dips, predictionOff: c.miss, measuredAt: state.tune.session.at
   } })

@@ -24,7 +24,12 @@ fi
 
 pipewire >"$tmp/pipewire.log" 2>&1 & pids+=($!)
 for _ in $(seq 50); do pw-cli info 0 >/dev/null 2>&1 && break; sleep 0.1; done
-# Only what connects streams: the device parts want a login session.
+# Only what connects streams, never the real sound devices: those are the
+# session's. WirePlumber 0.4 by its policy part alone, 0.5 by its profile.
+mkdir -p "$tmp/config/wireplumber/wireplumber.conf.d"
+cat >"$tmp/config/wireplumber/wireplumber.conf.d/no-hardware.conf" <<'CONF'
+wireplumber.profiles = { main = { hardware.audio = disabled hardware.bluetooth = disabled hardware.video-capture = disabled } }
+CONF
 policy=()
 [ -f /usr/share/wireplumber/policy.conf ] && policy=(-c policy.conf)   # WirePlumber 0.4
 wireplumber "${policy[@]}" >"$tmp/wireplumber.log" 2>&1 & pids+=($!)

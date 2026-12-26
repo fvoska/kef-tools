@@ -626,7 +626,9 @@ FloatingWindow {
             Caption {
               visible: !!root.chart && root.chart.miss !== null
               width: parent.width
-              text: root.chart && root.chart.miss !== null ? strings.t("chart.miss").arg(root.chart.miss.toFixed(1)) : ""
+              text: root.chart && root.chart.miss !== null
+                ? strings.t(root.chart.missBig ? "chart.missBig" : "chart.miss").arg(root.chart.miss.toFixed(1)) : ""
+              color: root.chart && root.chart.missBig ? root.urgent : root.dim
             }
           }
 

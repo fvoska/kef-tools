@@ -5,7 +5,21 @@ not be checked is listed in
 [`assumptions.json`](../apps/omarchy/fvoska.kef-now/assumptions.json): what it
 is, why it is a guess, and how to tell. These steps check them in an order
 where a wrong guess costs the least. Stop at the first step that fails: the
-later ones build on it.
+later ones build on it. [Fixing what turns up](#fixing-what-turns-up) is at the end.
+
+## Before you start
+
+Keep a copy of your EQ, twice: in KEF Now, and in a file that does not depend on it.
+
+```bash
+kef-now eq --json > ~/kef-eq-before.json
+kef-now profile save "Before testing"
+```
+
+If the speaker is ever left on a strange setting: `kef-now calibrate stop`, then `kef-now profile apply "Before testing"`, or set it in KEF Connect from the
+file. (If `kef-now eq` does not work at all yet, take screenshots of KEF Connect's Expert mode.)
+
+Start with the speaker at a low volume. A sweep goes from deep bass to high treble; if it is ever unpleasant, press Stop or Ctrl+C.
 
 ## Changing an assumption
 
@@ -17,15 +31,17 @@ build and no restart:
 ```
 
 A name or value that does not fit is ignored; KEF Now's log and `check` say so.
-When a value has proved itself, move it into the plugin's `assumptions.json` (then
-`make omarchy-bundle`).
+When a value has proved itself, move it into the plugin's `assumptions.json`; see [Keeping what you
+learned](#4-keep-what-you-learned).
 
 ## 0. Install
 
 ```bash
+git fetch origin && git switch claude/busy-euler-3sp2hy
 sudo pacman -S --needed python-numpy
-make omarchy-install
+make omarchy-install       # links this checkout into the shell: also when KEF Now was installed before
 omarchy restart shell
+hyprctl reload             # the EQ window floats
 ```
 
 Connect the UMIK-1 to the PC. Set the PC's volume for the KEF output to 100% (over
@@ -84,6 +100,12 @@ agree, that an EQ change has settled when the sweep starts, that treble +3 dB re
 measures about +3 dB, and that desk and wall mode at 0 dB are the same as off.
 Your EQ comes back at the end, also after Ctrl+C.
 
+With EasyEffects running, check once that a sweep goes around it. During `kef-now measure`, in another terminal:
+
+```bash
+pw-link -l | grep -A1 '^kef-now-sweep'      # the KEF output, not easyeffects_sink
+```
+
 ## 5. Compare with REW, once
 
 In the window: pick the mic file, then **Measure once**. Measure the same place with REW, with the
@@ -114,11 +136,93 @@ First without the sub ("Calibrate the subwoofer too" off), then with it.
 - Try **Stop** halfway: your EQ must come back within a few seconds.
 - Try `omarchy restart shell` halfway: your EQ must come back once the shell is up.
 
-## What to send when something is wrong
+# Fixing what turns up
 
-- What `check` printed.
-- KEF Now's log (`kef-now log copy`, or Settings → Log → Copy): every EQ change, and every sweep with its level and noise.
-- **Copy as text** from the EQ window, or `kef-now curves > room.tsv`.
-- The recordings in `~/.local/state/kef-now/sweeps`. They can be analysed again with
-  other assumptions, without sweeping:
-  `kef-now-measure analyze ~/.local/state/kef-now/sweeps/*.wav`
+For working on the code on the PC that has the speaker, by hand or with Claude Code. The point of the order below: a real finding
+becomes a test first, so the fix stays fixed when the speaker is not there.
+
+## 1. Catch it
+
+| What | How |
+|---|---|
+| Everything KEF Now did: the speaker's raw EQ, each change and its answer, each sweep with level and noise | `kef-now log copy`, or `~/.local/state/kef-now/kef-now.log` |
+| What `check` says | `kef-now check --write 2>&1 \| tee ~/kef-check.txt` |
+| All curves | `kef-now curves > ~/room.tsv` |
+| The recordings (the newest 80), to analyse again without sweeping | `~/.local/state/kef-now/sweeps`, `kef-now-measure analyze FILE.wav [--cal FILE]` |
+| The sound system at that moment | `pw-dump > ~/pw.json`, `pw-link -l`, `wpctl status` |
+| The speaker's own answers | `python tools/probe.py kef:eqProfile/v2` (needs `KEF_IP` in `.env`) |
+| Errors in the windows | `journalctl --user -u omarchy-shell -n 100`, or the shell's own log. KEF Now's log does not have QML errors |
+| What the plugin answers a command | `omarchy-shell kef-now cli '["eq"]'` |
+
+## 2. Find the place
+
+Try the override file first: most of these are one value. The names are explained in `assumptions.json`. Paths are under `apps/omarchy/fvoska.kef-now/`.
+
+| What you see | Value to try | Code |
+|---|---|---|
+| "This speaker did not give an EQ KEF Now knows" | `eqPathV2`, `eqPathV1` | `core/eq/profile.js` `decode`. Find the real path with [`capture/capture-workflow.md`](capture/capture-workflow.md) |
+| A control is missing or shows a wrong value | | The field has another name or form: compare the log's "EQ (format 2): …" line with the lists at the top of `core/eq/profile.js` |
+| Every change fails with HTTP 400 or 500 | `eqDecimalFields`, `eqNullFields` (`check --write` tries them) | `encode`, `withDecimals` in `core/eq/profile.js` |
+| Every change fails with HTTP 401 | | The firmware wants signed requests over HTTPS (port 4430, KEF's own certificate). The shell cannot accept that certificate, so it needs a helper process; pykefcontrol's `_auth.py` and `_async/transport.py` (MIT) show how. All writes go through `core/speaker-http.js`; the volume would need it too |
+| "the speaker did not take X" | `eqRanges`; `eqConfirmMs` if it did take it | X is the field. If the speaker rounds or renames it, `has` in `core/eq/profile.js` compares too strictly |
+| The EQ changes when the input changes | | Newer firmware keeps an EQ per input. Calibrate on the one you listen to |
+| The mic or the output is not found | `micMatch`, `outputMatch` | `list_devices` in `bin/kef-now-measure` |
+| "no connection from … to kef-now-…" | | `wire`, `ports_of` in the helper. Take a `pw-dump` while it fails |
+| "Another app took over the sweep's sound" | | `wired_only`; `pw-link -l` during the sweep says who |
+| The mic does not hear the speaker | `sweepInput`, `inputSettleMs`, `sweepLevelsDb` | Is the PC's output volume up? Does music play through the KEF? |
+| Sweeps are often repeated | `sweepMinSnrDb`, `sweepSeconds` | The log has each one's distance to the background |
+| The result is right but no line is drawn while a sweep plays | | `pw-record` writes its file in big pieces: `Live` and `play_and_record` in the helper |
+| Treble +3 dB does not measure about +3 dB | `eqSettleMs` | Else the sound does not go to this speaker, or a filter is in between |
+| The deepest bass differs from sweep to sweep | `leadInMs` | |
+| Measured and predicted differ a lot | `testLevels` (add 0 or -2.5) | `core/tune/fit.js` |
+| The sub is said to be silent, too loud or too quiet when it is not | `subKnobDb`, `subFitHz` | `subCheck` in `core/effects/tune.js`, `core/tune/sub.js` |
+| Measured bass with the sub differs from the prediction | `subSweep` (`seconds`: 5) | `core/tune/sub.js` |
+| The window does not open, or a part looks broken | | The shell's components differ from `tests/qml/stubs`. The real ones are in `/usr/share/omarchy/shell/Ui`; correct the stubs to match, then the window |
+| "KEF Now does not answer" | | `omarchy-shell kef-now status` works? Then `cli()` in `Service.qml` |
+
+## 3. Change it
+
+Write the test first, from the real data:
+
+- **An EQ answer:** put the speaker's real block into `tests/core/eq-profile.test.js`, and into `plainEq` in `tests/helpers/fake-speaker.js` so that every
+  simulated calibration uses it. This is worth doing even when nothing is wrong.
+- **A sound graph:** save it as a fixture in `tests/fixtures/pipewire` (cut down to the fields the others have) and add a case to `Devices` in `tests/test_measure.py`.
+- **A recording that is analysed wrongly:** they are 1.3 MB each, so describe it instead: delay, noise, level, and build it with `room()` in `tests/test_measure.py`.
+- **How the speaker behaves** (rounds, refuses, is slow): an option of `fakeSpeaker`, as `limits` and `applyMs` are.
+
+Then the change. What has to happen before the running shell has it:
+
+| Changed | Then |
+|---|---|
+| `~/.config/kef-now/assumptions.json` | Nothing, it applies at once |
+| `bin/kef-now-measure`, `bin/kef-now-cli` | Nothing, the next run uses it |
+| `core/`, `Model.js`, the plugin's `assumptions.json` | `make omarchy-bundle && omarchy restart shell` |
+| `*.qml`, `i18n/en.json` | `omarchy restart shell` |
+| `hypr/*.lua` | `hyprctl reload` |
+
+`omarchy restart shell` stops a calibration (your EQ comes back at the next start). The last measurement is kept, so the chart is still there.
+
+The checks, from the repository's root:
+
+```bash
+make omarchy-test                                          # the core and the helpers: seconds, no speaker
+apps/omarchy/fvoska.kef-now/tests/measure-loopback.sh      # real sweeps in a private, silent PipeWire
+make omarchy-test-window                                   # the windows and Service.qml in Qt
+make omarchy-test-shell                                    # the bundle in the real Quickshell
+```
+
+`omarchy-test-window` needs port 80 on 127.0.0.2 for its pretend speaker: `sudo sysctl net.ipv4.ip_unprivileged_port_start=80` (until the next reboot).
+The loopback test keeps WirePlumber away from your real devices by its profile; that part could only be tried with WirePlumber 0.4, so stop any sweep and
+look at `wpctl status` after its first run.
+
+Then try it on the speaker again, from the step of this guide that failed.
+
+## 4. Keep what you learned
+
+- A value that proved itself goes into the plugin's `assumptions.json`. Say so in its `unsure`: "Confirmed on an LSX II LT, firmware 2.1.86, 2027-01-05". Take it out of your
+  override file, so that the shipped one is what you test.
+- What the speaker answered goes into [`api/paths/eq-profile.md`](api/paths/eq-profile.md) ("Response shape", "Last verified"), its status in
+  [`api/endpoints.md`](api/endpoints.md) from rumored to verified or broken, and the session into [`capture/findings.md`](capture/findings.md). Surprises go into
+  [`quirks.md`](quirks.md): first what was seen, then what it may mean.
+- Look through raw output before committing it: it can hold serial numbers, addresses and names of your devices.
+- When a step of this guide has passed, note it in [`eq-handoff.md`](eq-handoff.md), so that "not tested" stays true.

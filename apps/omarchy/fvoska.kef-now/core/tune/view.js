@@ -110,6 +110,7 @@ function chart(state, values) {
     dips: latest ? curves.dips(latest, wanted.db, at, state.assumptions.values.fitDipCapDb, 3) : [],
     // How far the last prediction was off; null without both.
     miss: result && result.predicted ? Math.round(curves.distance(result.db, result.predicted, at) * 10) / 10 : null,
+    missBig: !!result && !!result.predicted && curves.distance(result.db, result.predicted, at) > state.assumptions.values.predictionWarnDb,
     fixedChanged: !fixed && !result
   }
 }

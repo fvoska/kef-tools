@@ -73,6 +73,15 @@ test("after one sweep only, moving a control gives a rough prediction, named as 
   assert.ok(lift(v) > 1 && lift(v) < 3.2)
 })
 
+test("a prediction that was far off is pointed out", () => {
+  const s = measured({})
+  const off = (db) => {
+    s.results = [s.results[0], result("now", Object.assign({}, fit.NEUTRAL, { treble: 2 }), curves.FREQS.map((f) => (f > 1000 ? db : 0)), curves.zeros(), {})]
+    return eqView(state({ trebleAmount: 2 }, s)).chart.missBig
+  }
+  assert.deepEqual([off(1), off(8)], [false, true])
+})
+
 test("another crossover than at the measurement: nothing is predicted, and it says so", () => {
   const c = eqView(state({ subOutLPFreq: 90, trebleAmount: 1 }, measured({}))).chart
   assert.deepEqual(c.series.map((x) => x.id), ["before"])

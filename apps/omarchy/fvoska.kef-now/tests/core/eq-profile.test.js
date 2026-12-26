@@ -126,6 +126,15 @@ test("assumptions: every entry says what it is, why it is a guess and how to tel
   }
 })
 
+test("assumptions: every entry is used somewhere: changing one that is not would do nothing", () => {
+  const fs = require("node:fs")
+  const path = require("node:path")
+  const root = path.join(__dirname, "../..")
+  const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]))
+  const code = files(path.join(root, "core")).concat(path.join(root, "bin/kef-now-measure")).map((f) => fs.readFileSync(f, "utf8")).join("\n")
+  assert.deepEqual(Object.keys(assumptions.list).filter((name) => !new RegExp("\\b" + name + "\\b").test(code)), [])
+})
+
 test("assumptions: the user's file overrides by name; bad entries keep the default and are named", () => {
   const r = assumptions.merge(JSON.stringify({
     eqSettleMs: 500, micMatch: 3, nonsense: 1, testLevels: { desk: [-2, -4] }, eqNullFields: ["isCalibrated"], fitRangeHz: ["a"]

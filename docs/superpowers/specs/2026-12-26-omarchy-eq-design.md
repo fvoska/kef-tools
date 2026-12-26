@@ -1,7 +1,7 @@
 # KEF Now EQ window and room tuning (Omarchy)
 
 Date: 2026-12-26. Scope: `apps/omarchy/fvoska.kef-now`, plus docs. The macOS
-app is not changed; it comes later.
+app is not changed; it comes later. Where it stands: [`docs/eq-handoff.md`](../../eq-handoff.md).
 
 ## Why
 
@@ -35,8 +35,8 @@ Wizard (REW). It has research and no code. What still applies moves to
 ## Anti-goals
 
 - Leaving the speaker on a test setting. Cancel, an error, closing the window
-  or a lost connection puts the user's EQ back; after a crash the window
-  offers to.
+  or a lost connection puts the user's EQ back; after a crash the next start
+  does, unless the EQ was changed since.
 - Undoing a change made in KEF Connect by writing back an old copy.
 - Claiming a prediction is a measurement. The two are always labelled.
 - A loud surprise: the sweep level starts low, and there is a level check.
@@ -67,8 +67,8 @@ Where the parts run:
 ### EQ window
 
 - Opened from the card (E key or button) or
-  `omarchy-shell fvoska.kef-now eq`. Three tabs on the left (Controls, Tune,
-  Profiles), the chart on the right.
+  `omarchy-shell fvoska.kef-now eq`. Three tabs on the left (Calibrate, Controls,
+  Profiles), the pictures on the right.
 - Controls: desk mode and its level, wall mode and its level, treble, bass
   extension, phase correction, balance; number of subwoofers, KEF's presets for
   its own subs, wireless adapter, crossover (sub and speakers), level, polarity.
@@ -121,7 +121,7 @@ What it does:
 A run that can't finish puts the user's EQ back and says why.
 
 Afterwards the user can move every control and watch the predicted curve, sweep
-those settings ("Measure this"), and save them as a profile. The last
+those settings ("Measure once"), and save them as a profile. The last
 measurement is kept across shell restarts.
 
 Prediction: the effect of a setting is the difference in dB between its sweep
@@ -154,8 +154,8 @@ and the fit takes that list with a weight for each.
 
 ### Profiles
 
-Named; hold the EQ settings, the target, and the before, predicted and after
-curves. Apply writes the profile's settings. Kept in
+Named; hold the EQ settings, the target, and the measured curves before and
+after. Apply writes the profile's settings. Kept in
 `~/.config/kef-now/eq-profiles.json`.
 
 ### Assumptions
@@ -163,7 +163,7 @@ curves. Apply writes the profile's settings. Kept in
 `fvoska.kef-now/assumptions.json` lists every value that is a guess until
 tested: what it is, why it is a guess, and how to tell. A user file,
 `~/.config/kef-now/assumptions.json` (`{ "name": value }`), overrides any of
-them live. `kef-now-measure check` tests what can be tested against the
+them live. `kef-now check` tests what can be tested against the
 speaker and the mic and prints, for each, confirmed, wrong (with the line to
 put in the override file) or can't tell. Recordings are kept (newest sweeps
 only) so an analysis can be redone without sweeping again.

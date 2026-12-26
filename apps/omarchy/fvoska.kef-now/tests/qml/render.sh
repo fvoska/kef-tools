@@ -19,7 +19,9 @@ for theme in dark light; do
 done
 node "$here/scenes.js" "$tmp/dark/scenes.js"
 cp "$tmp/dark/scenes.js" "$tmp/light/"
-scene=$(command -v qmlscene6 || ls /usr/lib/qt6/bin/qmlscene 2>/dev/null)
+# qmlscene goes away in newer Qt; its successor is qml.
+scene=$(command -v qmlscene6 qml6 || ls /usr/lib/qt6/bin/qmlscene /usr/lib/qt6/bin/qml 2>/dev/null)
+scene=${KEF_NOW_QML:-$(head -n 1 <<<"$scene")}
 fail=0
 for theme in dark light; do
   (QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 \

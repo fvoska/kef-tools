@@ -52,8 +52,10 @@ python tools/watch.py player:volume
   shell plugin: bar icon, floating card, and volume hotkeys.
 - **[docs/room-tuning.md](docs/room-tuning.md)** — how KEF Now measures a
   room and fits KEF's EQ to it, and the pitfalls.
-- **[docs/eq-test-guide.md](docs/eq-test-guide.md)** — testing the EQ
-  window on the real speaker, and changing what was only assumed.
+- **[docs/eq-handoff.md](docs/eq-handoff.md)** — the EQ window and
+  calibration: what is done, what is only assumed, what was learned.
+- **[docs/eq-test-guide.md](docs/eq-test-guide.md)** — testing them on
+  the real speaker, and fixing what turns up.
 - **[docs/ideas/os-volume-sync.md](docs/ideas/os-volume-sync.md)** —
   parked idea: make the macOS/Windows volume slider drive the speaker's
   master volume over the network, in sync with the IR remote.

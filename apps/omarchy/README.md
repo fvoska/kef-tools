@@ -121,6 +121,8 @@ kef-now check --write --sound            # test the assumptions on the real spea
 kef-now find; kef-now config host 192.168.1.22; kef-now volume 30; kef-now input usb
 ```
 
+Closing the EQ window stops a calibration, also one that was started here.
+
 `--json` gives the answer for scripts, and the exit code says whether it worked. Only the Music Assistant token has no command: it
 would show in the process list. Set it in Settings.
 
@@ -375,21 +377,27 @@ apps/omarchy/
 ├── package.json, package-lock.json   build and test tools only (RxJS 7.8.2, esbuild, acorn, magic-string)
 └── fvoska.kef-now/
     ├── manifest.json   service + bar-widget
-    ├── Service.qml     ports (HTTP, processes, files, MPRIS, IPC) + the host of the store; IPC "kef-now"; makes the Settings window
+    ├── Service.qml     ports (HTTP, processes, files, MPRIS, IPC) + the host of the store; IPC "kef-now"; makes the Settings and EQ windows
     ├── Panel.qml       bar icon + KeyboardPanel card (the player), IPC "fvoska.kef-now" (open, close, toggle, settings)
     ├── SettingsWindow.qml  the Settings window (FloatingWindow "KEF Now – Settings")
-    ├── core/           the logic, plain JS, no QML: events, reducer + slices/, selectors, effects/, store, validate
+    ├── EqWindow.qml    the EQ window (calibrate, controls, profiles); with LiveSweep.qml, FreqChart.qml, FilePicker.qml, WindowFocus.qml
+    ├── assumptions.json  every value nobody has checked on the real speaker yet; ~/.config/kef-now/assumptions.json overrides it
+    ├── core/           the logic, plain JS, no QML: events, reducer + slices/, selectors, effects/, store, validate, cli
+    │   ├── eq/         the speaker's EQ block, its controls, KEF's subwoofer presets
+    │   └── tune/       curves, the subwoofer's part, the plan of sweeps, the best fit, what the window shows
     ├── build/kef-core.js   GENERATED from core/ + Model.js + RxJS by tools/bundle.mjs; committed; do not edit
     ├── tools/          bundle.mjs (esbuild), hoist-vars.mjs, timers-inject.mjs
     ├── Model.js        pure rules ported from KefKit: parser, sources, LED colours, transport rules, volume step, avahi parsing, cliamp resolver
     ├── i18n/en.json    strings (other languages fall back to English)
-    ├── bin/kef-now     hotkey helper
+    ├── bin/kef-now     hotkey helper; hands every other command to kef-now-cli
+    ├── bin/kef-now-cli   the command line: asks the plugin (core/cli.js), waits, prints
+    ├── bin/kef-now-measure  sound devices, mic files, one sweep (play, record, analyse), and `check` (Python + NumPy)
     ├── bin/kef-now-roon  Roon helper
     ├── bin/roon-mpris    a Roon zone as an MPRIS player; loads kef-now-roon
     ├── systemd/roon-mpris.service  runs it; linked with systemctl enable
     ├── hypr/bindings.lua  volume-key bindings, loaded by the block install.sh adds
-    ├── hypr/windows.lua   the Settings window floats, loaded by a second block install.sh adds
-    └── tests/          node --test (core/, model, bundle, lint), rx-shell.qml + rx-shell.sh, fake-cliamp-mpris.py
+    ├── hypr/windows.lua   the Settings and EQ windows float, loaded by a second block install.sh adds
+    └── tests/          node --test (core/, model, bundle, lint), test_*.py (helpers), measure-loopback.sh (real sweeps, virtual devices), qml/ (the windows and Service.qml in Qt), rx-shell.qml + rx-shell.sh, fake-cliamp-mpris.py
 ```
 
 ## How it works

@@ -5,7 +5,7 @@ of the pitfalls come from the research in the `rew-kef` repository (April 2026),
 which planned a separate web app around Room EQ Wizard and has no code. What changed since is at
 the end. Values that are still guesses are in
 [`assumptions.json`](../apps/omarchy/fvoska.kef-now/assumptions.json); testing them is
-in [`eq-test-guide.md`](eq-test-guide.md).
+in [`eq-test-guide.md`](eq-test-guide.md), and where it all stands in [`eq-handoff.md`](eq-handoff.md).
 
 ## The idea
 

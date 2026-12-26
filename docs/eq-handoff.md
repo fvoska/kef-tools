@@ -1,0 +1,109 @@
+# EQ window and calibration: where it stands
+
+Written 2026-12-26, at the end of the session that built it, for whoever goes on (a person or a Claude Code session on the
+owner's PC). Branch `claude/busy-euler-3sp2hy`.
+
+| Read | For |
+|---|---|
+| This file | What is done, what is only assumed, what was decided and why, what was learned the hard way |
+| [`eq-test-guide.md`](eq-test-guide.md) | Testing on the real speaker, step by step, and fixing what turns up |
+| [`room-tuning.md`](room-tuning.md) | How the measuring works and why |
+| [the design](superpowers/specs/2026-12-26-omarchy-eq-design.md) | What it should do |
+| [`apps/omarchy/README.md`](../apps/omarchy/README.md) | Using it, the command line, the files |
+
+## The one thing to know
+
+**None of it has met the real speaker, mic, subwoofer or an Omarchy desktop.** It was built in a cloud container. Start with
+`kef-now check`: it changes nothing and makes no sound.
+
+| | How it was tested |
+|---|---|
+| Calibration, sub, profiles, commands | The real core against a simulated speaker, room and sub (445 tests, `tests/core`) |
+| Sweeps, live curve, sound routes | Real `pw-play` / `pw-record` / PipeWire 1.0.5 with virtual devices (`tests/measure-loopback.sh`) |
+| EasyEffects | The real app, 7.1.6, in the container. Its sound graph is kept in `tests/fixtures/pipewire` |
+| Mic files | The owner's two real UMIK-1 files, `tests/fixtures/umik-1` |
+| `Service.qml`, the windows, `kef-now` | Real files in Qt 6.4's engine, with stand-ins for the shell's modules (`tests/qml`) |
+| KEF's sub presets | Every combination compared with pykefcontrol's own code: the same |
+
+Not tested at all: the speaker's answers to EQ reads and writes, Quickshell itself (its `Process`, `FileView`, IPC), the look with the shell's
+real components, WirePlumber 0.5, Hyprland's window rule, `notify-send`, `systemd-inhibit`, the file dialog.
+
+## Most likely to need a fix
+
+1. **How the speaker takes EQ writes.** The format is from pykefcontrol 1.0.2, tried by its author on an LS50 Wireless II only.
+2. **Writes over plain HTTP.** pykefcontrol says recent firmware refuses them (401) and wants signed HTTPS. On 2.1.86 the volume and
+   input take them; the EQ is unknown. If it is refused, signed writes have to be built (see the guide).
+3. **The shell's components.** Their properties were taken from how `SettingsWindow.qml` uses them.
+4. **Device names, the wake-up time of the USB input, sub crossovers**: all in `assumptions.json`.
+
+## Decided by the owner
+
+- KEF Now does the sweeps itself; REW is not used. (REW's API needs its paid Pro upgrade for sweeps.)
+- As automated as possible: one button, leave the room, come back to a calibrated speaker.
+- Works in the window and on the command line, all of it.
+- Any subwoofer; the owner has a PreSonus Sub8. KEF's own presets are in the controls.
+- Both speakers together for the bass and for single settings, each alone for the treble.
+- Each setting shows what it typically does and what it does in this room; every swept configuration can be seen.
+- Sweeps are drawn live.
+- A warning when EasyEffects or something similar changes the sound.
+- The mic files are committed for the tests; in the app the user picks their own.
+- What is only assumed must be easy to change after testing.
+- **Later:** several listening positions, with the choice between the best result at the main seat and the most even one across all.
+  macOS after Omarchy.
+
+## Rules the code keeps
+
+- **The user's EQ is never lost.** Before a test setting goes out, the user's EQ is saved to disk (`tune.restore` in
+  `calibration.json`). Stop, an error, a closed window, a lost speaker and a dead shell all lead back to it. Every one of these has a test.
+- **The best *measured* EQ wins**, never the best predicted one, and the user's own EQ takes part.
+- **A write changes only its own fields.** The speaker takes the EQ as one block, so each write reads it first. Else it would undo what
+  KEF Connect changed.
+- **No bare guesses.** A value nobody checked is an entry in `assumptions.json`. A test makes sure each entry is used.
+- **One set of rules.** Windows and commands send the same events (`core/events.js`); QML and the command line only show and ask.
+
+## Learned the hard way
+
+Sound on Linux:
+
+- EasyEffects takes *every* stream the session manager connects, also one with a target, and `node.dont-move` does not stop it. So sweeps start
+  unconnected (`--target 0`) and `kef-now-measure` links the ports itself, then checks the links.
+- `pw-dump` prints more than one JSON list when something changes while it reads. Parse them all.
+- A virtual source has only "monitor" ports.
+- New outputs often start at 40% volume (24 dB down). Outputs sleep after a few seconds and may swallow the first moment.
+- The KEF can be there twice, by cable and over AirPlay, with the same name.
+
+Measuring:
+
+- Real recordings lie 50 dB and more below full scale. The first version aligned levels by 24 dB at most and would have failed on the first
+  real sweep; the simulated room now sits at -58 dB.
+- With the mic 5 cm nearer to one speaker, both together cancel from about 3.4 kHz.
+- The 90° and 0° files of the same UMIK-1 differ by 6 dB at 20 kHz.
+- Correcting the model and sweeping again gained less than 0.1 dB in simulated rooms: one extra round is enough.
+
+Qt and the shell:
+
+- `Item` properties such as `y` cannot be declared again; the window would not load.
+- In QML an `id` wins over a property of the same name.
+- The shell's JS engine is far slower than node: working out a suggestion with a sub took 0.3 s there, 0.03 s in node.
+- The engine's other traps (`return x = f()`, no timers) are in [`quirks.md`](quirks.md) and `tests/lint.test.js`.
+
+KEF:
+
+- KEF's LSX II manual gives −6 to 0 dB for desk and wall mode and ±2 dB for treble; pykefcontrol, from KEF's app, −10 to 0 and ±3. The speaker's
+  own list is used when it gives one, test levels are scaled to fit, and a level it refuses is skipped.
+- The LSX manual says 170 Hz ± 1 octave for desk mode and about 300 Hz and below for wall mode. The other typical curves are guesses.
+- `subwooferOut` is on by default, also without a sub. The number of subs decides.
+
+## Open
+
+- Everything in "Most likely to need a fix".
+- Several listening positions: measurements are stored as a list of positions already, and `core/tune/fit.js` takes them with weights. Missing: the flow
+  for moving the mic, and the choice in the window and on the command line.
+- macOS: the core has no QML in it. It needs another way to play and record.
+- More crossovers around the best one; two subs in different places; the bass limiter at high volume.
+- The Music Assistant token can only be set in Settings (a command would show it in the process list).
+- `rew-kef` is unchanged. It had only planning notes; what still applies is in `room-tuning.md`.
+- KEF's, ManualsLib's and PreSonus's sites refuse automated readers. The LSX II LT manual, read by a person, could replace the guesses in `typicalEffects`
+  and `eqRanges`.
+- A cloud environment "KEF tools" was made for these two repositories (test tools installed at start, REW's site allowed). Its setup script has not
+  run in a fresh session yet.
