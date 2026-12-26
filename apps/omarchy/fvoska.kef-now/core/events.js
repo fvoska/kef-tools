@@ -72,7 +72,19 @@ var E = {
   COVER_LOADING: "cover/loading",             // { url } — a new cover is wanted
   COVER_LOADED: "cover/loaded",               // { url, file } — file is what the views show (file://...)
   COVER_FAILED: "cover/failed",               // { url, attempt } — attempt 1..3: a retry follows; 4: given up
-  COVER_CLEARED: "cover/cleared"              // no cover is wanted
+  COVER_CLEARED: "cover/cleared",             // no cover is wanted
+  ASSUMPTIONS_READ: "assumptions/read",       // { text } — the user's assumptions.json ("" if none)
+  // The speaker's EQ (effects/eq.js). values: EQ fields by their v2 names.
+  UI_EQ_OPEN: "ui/eqOpen",
+  UI_EQ_CLOSE: "ui/eqClose",
+  UI_EQ_SET: "ui/eqSet",                      // { values } — shown at once, written coalesced; ignored while calibrating
+  UI_EQ_RESET: "ui/eqReset",                  // back to the EQ from when the window opened
+  EQ_LOADING: "eq/loading",                   // the window opened, or another speaker or input: read it all again
+  EQ_READ: "eq/read",                         // { profile, writes } — writes: eq.writes when it was asked for
+  EQ_READ_FAILED: "eq/readFailed",            // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
+  EQ_RANGES: "eq/ranges",                     // { ranges } — what the speaker says each control accepts
+  EQ_WRITING: "eq/writing",                   // { values }
+  EQ_WRITTEN: "eq/written"                    // { ok, values, profile, text } — profile: what the speaker has now (null: unknown)
 }
 
 module.exports = { E: E }

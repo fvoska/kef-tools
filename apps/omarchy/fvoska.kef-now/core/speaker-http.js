@@ -15,7 +15,7 @@ function request(ports, host, method, path, body) {
   var req = { method: method, url: "http://" + host + ":80" + path, timeoutMs: TIMEOUT_MS, maxBytes: MAX_REPLY }
   if (body !== undefined) {
     req.headers = { "Content-Type": "application/json" }
-    req.body = JSON.stringify(body)
+    req.body = typeof body === "string" ? body : JSON.stringify(body)   // a string is JSON text already
   }
   return Rx.defer(function () { return ports.http(req) }).pipe(
     Rx.take(1),

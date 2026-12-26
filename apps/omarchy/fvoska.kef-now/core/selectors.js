@@ -532,7 +532,8 @@ function ipc(state) {
 
 // The streamed views (store.views$). The status is asked for, not streamed.
 function views(state, env) {
-  return { bar: barView(state), card: cardView(state), settings: settingsView(state, env) }
+  return { bar: barView(state), card: cardView(state), settings: settingsView(state, env),
+    eq: require("./eq/view.js").eqView(state) }
 }
 
 module.exports = {

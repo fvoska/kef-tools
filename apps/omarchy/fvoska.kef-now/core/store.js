@@ -5,7 +5,7 @@
 //
 // createStore(ports, { scheduler, effects }) →
 //   { dispatch(event), state$, views$, getState(), dispose() }
-// views$ gives { bar, card, settings } (selectors.views). A view that is the
+// views$ gives { bar, card, settings, eq } (selectors.views). A view that is the
 // same as before (JSON) keeps its old object, and views$ emits only when one
 // changed: QML re-assigns only what changed.
 // effects: (event$, state$, ports, scheduler) → Observable<Event>. To add
@@ -27,7 +27,8 @@ var defaultEffects = [
   require("./effects/transport.js").transportEffect,
   require("./effects/cover.js").coverEffect,
   require("./effects/keys.js").keysEffect,
-  require("./effects/media-service.js").mediaServiceEffect
+  require("./effects/media-service.js").mediaServiceEffect,
+  require("./effects/eq.js").eqEffect
 ]
 
 // Each subscriber has its own last views.
