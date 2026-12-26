@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Plays and records real sweeps with bin/kef-now-measure through PipeWire,
+# with virtual devices in place of the speaker and the mic. Runs its own
+# PipeWire in a private folder, so it is silent and touches nothing of the
+# session's. Needs pipewire, wireplumber, dbus and NumPy. Not run in CI.
+# From the repo root: apps/omarchy/fvoska.kef-now/tests/measure-loopback.sh
+set -u
+plugin=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+export XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" HOME="$tmp"
+export PIPEWIRE_RUNTIME_DIR="$tmp/run"
+mkdir -p -m 700 "$tmp/run" "$tmp/config/kef-now" "$tmp/state"
+# Short sweeps, through the user's override file.
+echo '{ "sweepSeconds": 2 }' >"$tmp/config/kef-now/assumptions.json"
+pids=()
+cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done; wait 2>/dev/null; rm -rf "$tmp"; }
+trap cleanup EXIT
+
+if [ -z "${KEF_NOW_LOOPBACK:-}" ]; then
+  KEF_NOW_LOOPBACK=1 dbus-run-session -- "$0" "$@"
+  exit $?
+fi
+
+pipewire >"$tmp/pipewire.log" 2>&1 & pids+=($!)
+for _ in $(seq 50); do pw-cli info 0 >/dev/null 2>&1 && break; sleep 0.1; done
+# Only what connects streams: the device parts want a login session.
+policy=()
+[ -f /usr/share/wireplumber/policy.conf ] && policy=(-c policy.conf)   # WirePlumber 0.4
+wireplumber "${policy[@]}" >"$tmp/wireplumber.log" 2>&1 & pids+=($!)
+sleep 1
+
+virtual() {
+  pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=$1 node.description=\"$2\" media.class=$3 object.linger=true audio.position=$4 adapter.auto-port-config={ mode=dsp monitor=true position=preserve } }" >/dev/null
+}
+virtual alsa_output.usb-KEF_LSX_II_LT "KEF LSX II LT" Audio/Sink "[ FL FR ]"
+virtual alsa_input.usb-miniDSP_Umik-1 "Umik-1  Gain: 18dB" Audio/Source/Virtual "[ MONO ]"
+for _ in $(seq 50); do
+  pw-link alsa_output.usb-KEF_LSX_II_LT:monitor_FL alsa_input.usb-miniDSP_Umik-1:input_MONO 2>/dev/null && break
+  sleep 0.1
+done
+
+m() { python3 -I "$plugin/bin/kef-now-measure" "$@"; }
+fail=0
+expect() {  # expect <name> <python condition on r> <json>
+  if python3 -c 'import json,sys; r=json.loads(sys.argv[1]); sys.exit(0 if eval(sys.argv[2]) else 1)' "$3" "$2" 2>/dev/null; then
+    echo "PASS $1"
+  else
+    echo "FAIL $1: $(printf '%s' "$3" | cut -c1-400)"; fail=1
+  fi
+}
+dev=$(m devices)
+expect "the mic and the speaker are found by name" '[d["label"][:6] for d in r["sources"] if d["match"]] == ["Umik-1"] and len([d for d in r["sinks"] if d["match"]]) == 1' "$dev"
+io=(--source alsa_input.usb-miniDSP_Umik-1 --sink alsa_output.usb-KEF_LSX_II_LT)
+left=$(m sweep "${io[@]}" --channel left --level -30 --label left)
+expect "the left channel comes back flat" 'r["ok"] and max(abs(x) for x in r["db"][10:235]) < 0.2' "$left"
+expect "at the level asked for" 'abs(r["peakDb"] + 30) < 0.5' "$left"
+expect "the kept recording gives the same" 'r["ok"] and max(abs(x) for x in r["db"][10:235]) < 0.2' "$(m analyze "$tmp"/state/kef-now/sweeps/*left.wav)"
+expect "the right channel is not wired: nothing heard" 'r.get("error") in ("silent", "notHeard")' "$(m sweep "${io[@]}" --channel right --level -30)"
+expect "never louder than the limit" 'abs(r["peakDb"] + 12) < 0.5' "$(m sweep "${io[@]}" --level 0 --label loud)"
+expect "an output that is gone is not replaced by another" 'r.get("error") == "noDevice"' "$(m sweep --source alsa_input.usb-miniDSP_Umik-1 --sink nope)"
+
+# Stopping the helper stops the sound.
+python3 -I "$plugin/bin/kef-now-measure" sweep "${io[@]}" >/dev/null & p=$!
+sleep 2; kill -TERM $p; wait $p 2>/dev/null; sleep 0.3
+if pgrep -f "^pw-(play|record) .*(KEF_LSX|Umik)" >/dev/null; then echo "FAIL a stopped sweep still plays"; fail=1; else echo "PASS a stopped sweep is silent"; fi
+exit $fail

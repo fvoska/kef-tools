@@ -1,0 +1,301 @@
+"""Tests for bin/kef-now-measure (no sound, no speaker): python3 -m unittest."""
+
+import contextlib
+import http.server
+import importlib.machinery
+import importlib.util
+import io
+import json
+import math
+import os
+import tempfile
+import threading
+import unittest
+from unittest import mock
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_path = os.path.join(HERE, "..", "bin", "kef-now-measure")
+_loader = importlib.machinery.SourceFileLoader("kef_now_measure", _path)
+_spec = importlib.util.spec_from_loader("kef_now_measure", _loader)
+measure = importlib.util.module_from_spec(_spec)
+_loader.exec_module(measure)
+
+A = measure.load_assumptions(os.devnull)[0]
+RATE = A["sampleRate"]
+
+
+def curve(freqs):
+    """The room's response in dB: a +8 dB mode at 60 Hz, a -6 dB dip at 300, a falling top."""
+    f = np.maximum(np.asarray(freqs, float), 1)
+    octaves = lambda c: np.log2(f / c)
+    return 8 * np.exp(-((octaves(60) * 4) ** 2)) - 6 * np.exp(-((octaves(300) * 3) ** 2)) - 4 / (1 + (5000 / f) ** 2)
+
+
+def room(sweep, delay=0.12, noise=0.0, gain=0.1, drift=0.0, slam=None, seed=1):
+    """What a mic in that room hears of `sweep`."""
+    rng = np.random.default_rng(seed)
+    total = int(delay * RATE) + len(sweep) + int(A["sweepTailSeconds"] * RATE)
+    size = 1 << math.ceil(math.log2(total * 2))
+    # Minimum phase, as a real speaker in a room nearly is: no sound before the sound.
+    log = np.log(10) / 20 * curve(np.fft.rfftfreq(size, 1 / RATE))
+    cepstrum = np.fft.irfft(log, size)
+    cepstrum[1 : size // 2] *= 2
+    cepstrum[size // 2 + 1 :] = 0
+    spectrum = np.fft.rfft(sweep, size) * np.exp(np.fft.rfft(cepstrum))
+    if drift:
+        # Read between samples of an 8 times finer copy.
+        x = np.interp(np.arange(size) * (1 + drift) * 8, np.arange(size * 8), np.fft.irfft(spectrum, size * 8) * 8)
+    else:
+        x = np.fft.irfft(spectrum, size)
+    y = np.roll(x, int(delay * RATE))[:total] * gain
+    y += rng.standard_normal(total) * noise
+    if slam is not None:
+        at = int(slam * RATE)
+        y[at : at + 4000] += rng.standard_normal(4000) * 0.2 * np.exp(-np.arange(4000) / 800)
+    return y
+
+
+def error(answer, low=30, high=18000):
+    """The largest difference to the true curve, level aside."""
+    band = [(d, t) for f, d, t in zip(measure.FREQS, answer["db"], curve(measure.FREQS)) if low <= f <= high]
+    diff = np.array([d - t for d, t in band])
+    return float(np.max(np.abs(diff - np.median(diff))))
+
+
+class Analysis(unittest.TestCase):
+    def setUp(self):
+        self.sweep = measure.make_sweep(A, -20)
+
+    def test_the_rooms_response_comes_back(self):
+        r = measure.analyze(room(self.sweep, noise=1e-5), self.sweep, A)
+        self.assertLess(error(r), 0.1)
+        self.assertEqual(r["delayMs"], 120)
+        self.assertGreater(r["snrDb"], 40)
+
+    def test_the_sweeps_level_does_not_matter(self):
+        quiet = measure.make_sweep(A, -34)
+        a = measure.analyze(room(self.sweep), self.sweep, A)["db"]
+        b = measure.analyze(room(quiet), quiet, A)["db"]
+        self.assertLess(max(abs(x - y) for x, y in zip(a[12:-12], b[12:-12])), 0.1)
+
+    def test_the_mic_and_the_speaker_have_their_own_clocks(self):
+        r = measure.analyze(room(self.sweep, drift=50e-6), self.sweep, A)
+        self.assertLess(error(r, high=12000), 0.6)
+
+    def test_noise_lowers_the_snr_and_a_slammed_door_too(self):
+        clean = measure.analyze(room(self.sweep, noise=1e-5), self.sweep, A)["snrDb"]
+        noisy = measure.analyze(room(self.sweep, noise=2e-3), self.sweep, A)["snrDb"]
+        slam = measure.analyze(room(self.sweep, noise=1e-5, slam=2.0), self.sweep, A)["snrDb"]
+        self.assertLess(noisy, clean - 20)
+        self.assertLess(slam, clean - 20)
+
+    def test_the_calibration_file_is_taken_off(self):
+        cal = {"points": [(20, 0.0), (1000, 0.0), (10000, 3.0), (20000, 3.0)]}
+        plain = measure.analyze(room(self.sweep), self.sweep, A)["db"]
+        corrected = measure.analyze(room(self.sweep), self.sweep, A, cal)["db"]
+        at = min(range(240), key=lambda i: abs(measure.FREQS[i] - 12000))
+        self.assertAlmostEqual(plain[at] - corrected[at], 3.0, places=1)
+        self.assertAlmostEqual(plain[60], corrected[60], places=1)
+
+    def assertProblem(self, code, recording):
+        with self.assertRaises(measure.Problem) as c:
+            measure.analyze(recording, self.sweep, A)
+        self.assertEqual(c.exception.answer["error"], code)
+
+    def test_a_bad_recording_is_refused(self):
+        y = room(self.sweep)
+        self.assertProblem("silent", y * 0)
+        self.assertProblem("clipped", np.clip(y * 50, -1, 1))
+        self.assertProblem("notHeard", np.random.default_rng(2).standard_normal(len(y)) * 0.01)
+        self.assertProblem("record", y[: len(self.sweep) // 2])
+
+    def test_too_late_to_analyse(self):
+        self.assertProblem("record", room(self.sweep, delay=1.2)[: len(self.sweep) + int(1.4 * RATE)])
+
+
+class Files(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def write(self, name, text, mode="w"):
+        path = os.path.join(self.dir.name, name)
+        with open(path, mode) as f:
+            f.write(text)
+        return path
+
+    def run_command(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            measure.main(list(argv))
+        return json.loads(out.getvalue())
+
+    def test_a_minidsp_file(self):
+        path = self.write("7001234_90deg.txt", '"Sens Factor =-1.378dB, SERNO: 7001234"\n10.054\t-5.2\n1000\t0.0\n20016.8\t2.31\n')
+        keep = os.path.join(self.dir.name, "mic")
+        r = self.run_command("cal", path, "--keep-in", keep)
+        self.assertEqual((r["serial"], r["sensitivity"], r["count"], r["up"]), ("7001234", -1.378, 3, True))
+        self.assertEqual(r["path"], os.path.join(os.path.realpath(keep), "7001234_90deg.txt"))
+        self.assertTrue(os.path.exists(r["path"]))
+        # Again, from the copy itself.
+        self.assertTrue(self.run_command("cal", r["path"], "--keep-in", keep)["ok"])
+
+    def test_other_layouts(self):
+        path = self.write("rew.txt", "* Measurement\r\n* Freq(Hz) SPL(dB) Phase\r\n20.0 70.5 12.1\r\n40.0, 71.0, 3\r\n")
+        self.assertEqual(measure.read_curve(path)[0], [(20.0, 70.5), (40.0, 71.0)])
+
+    def test_files_that_are_not_curves(self):
+        for name, text, mode in (("a.txt", "hello\n", "w"), ("b.txt", "100 1\n", "w"), ("c.wav", b"RIFF\0\0", "wb"), ("d", "", "w")):
+            self.assertEqual(self.run_command("cal", self.write(name, text, mode))["error"], "file", name)
+        self.assertEqual(self.run_command("target", "/nowhere/x.txt")["error"], "file")
+
+    def test_a_target_is_read_at_our_frequencies(self):
+        r = self.run_command("target", self.write("My house.txt", "20 6\n200 0\n20000 -6\n"))
+        self.assertEqual((r["name"], len(r["db"]), r["db"][0]), ("My house", 240, 6.0))
+        self.assertAlmostEqual(r["db"][int(24 * math.log2(100))], -3.0, delta=0.05)
+
+    def test_wav_files_survive_a_round_trip_and_an_unfinished_header(self):
+        x = np.linspace(-0.5, 0.5, 1000).reshape(-1, 2)
+        path = os.path.join(self.dir.name, "x.wav")
+        measure.write_wav(path, x, RATE)
+        y, rate = measure.read_wav(path)
+        self.assertEqual(rate, RATE)
+        self.assertLess(np.abs(x - y).max(), 1e-6)
+        with open(path, "r+b") as f:
+            f.seek(40)
+            f.write(b"\0\0\0\0")
+        self.assertEqual(len(measure.read_wav(path)[0]), 500)
+
+    def test_old_recordings_are_removed_and_kept_ones_can_be_analysed_again(self):
+        sweep = measure.make_sweep(A, -20)
+        with mock.patch.object(measure, "SWEEPS_DIR", os.path.join(self.dir.name, "sweeps")):
+            info = {"level": -20, "channel": "left", "sweep": {k: A[k] for k in ("sampleRate", "sweepSeconds", "sweepRangeHz")}}
+            for i in range(4):
+                last = measure.keep_recording(room(sweep), dict(A, keepRecordings=2), dict(info, label=f"n{i}"))
+            self.assertEqual(len(os.listdir(measure.SWEEPS_DIR)), 4)
+        r = self.run_command("analyze", last)
+        self.assertEqual(r["label"], "n3")
+        self.assertLess(error(r), 0.5)
+
+
+class Assumptions(unittest.TestCase):
+    def test_the_users_file_overrides_and_bad_entries_are_named(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump({"windowMs": 250, "micMatch": 5, "nope": 1, "testLevels": {"desk": [-3]}, "keepRecordings": True}, f)
+            f.flush()
+            a, problems = measure.load_assumptions(f.name)
+        self.assertEqual((a["windowMs"], a["micMatch"], a["testLevels"]["desk"], a["testLevels"]["wall"]), (250, "umik", [-3], [-5, -10]))
+        self.assertEqual(len(problems), 3)
+
+
+class Devices(unittest.TestCase):
+    def test_mics_and_outputs_are_found_by_name(self):
+        def node(kind, name, label):
+            return {"info": {"props": {"media.class": kind, "node.name": name, "node.description": label}}}
+        dump = [node("Audio/Source", "alsa_input.usb-miniDSP_Umik-1", "Umik-1 Mono"), node("Audio/Source", "webcam", "Webcam"),
+                node("Audio/Sink", "alsa_output.usb-KEF_LSX_II_LT", "KEF LSX II LT"), node("Stream/Output/Audio", "x", "x"), {"info": None}]
+        done = mock.Mock(stdout=json.dumps(dump).encode())
+        with mock.patch.object(measure.subprocess, "run", return_value=done), mock.patch.object(measure.shutil, "which", return_value="/x"):
+            r = measure.list_devices(A)
+        self.assertEqual([(d["label"], d["match"]) for d in r["sources"]], [("Umik-1 Mono", True), ("Webcam", False)])
+        self.assertEqual([d["match"] for d in r["sinks"]], [True])
+
+
+class FakeSpeaker(http.server.BaseHTTPRequestHandler):
+    """Takes an EQ write at once and applies it. refuse: decimals it wants."""
+    eq = {}
+    want_nulls = False
+    writes = []
+
+    def log_message(self, *args):
+        pass
+
+    def send(self, status, body):
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        path = measure.urllib.parse.parse_qs(measure.urllib.parse.urlparse(self.path).query)["path"][0]
+        if path == "kef:eqProfile/v2":
+            return self.send(200, [{"type": "kefEqProfileV2", "kefEqProfileV2": FakeSpeaker.eq}])
+        if path == "settings:/kef/play/physicalSource":
+            return self.send(200, [{"type": "kefPhysicalSource", "kefPhysicalSource": "usb"}])
+        if path.startswith("settings:/"):
+            return self.send(200, [{"type": "string_", "string_": "2.1.86"}])
+        self.send(500, {"error": "invalidPath"})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        fields = body["value"]["kefEqProfileV2"]
+        if FakeSpeaker.want_nulls and "isCalibrated" not in fields:
+            return self.send(400, "bad")
+        FakeSpeaker.writes.append(fields)
+        FakeSpeaker.eq = {k: v for k, v in fields.items() if v is not None}
+        self.send(200, True)
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        FakeSpeaker.eq = {"trebleAmount": 0.5, "deskMode": True, "deskModeSetting": -3, "odd": "kept"}
+        FakeSpeaker.writes = []
+        FakeSpeaker.want_nulls = False
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeSpeaker)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.host = f"127.0.0.1:{server.server_port}"
+
+    def run_check(self, *argv):
+        out = io.StringIO()
+        devices = {"ok": True, "sources": [{"name": "umik", "label": "UMIK-1", "match": True}], "sinks": [{"name": "kef", "label": "KEF", "match": True}]}
+        with mock.patch.object(measure, "list_devices", return_value=devices), contextlib.redirect_stdout(out), \
+                mock.patch.object(measure, "load_assumptions", return_value=(dict(A, eqSettleMs=1), [])):
+            code = measure.main(["check", "--host", self.host, *argv])
+        return code, out.getvalue()
+
+    def test_reading_changes_nothing(self):
+        code, text = self.run_check()
+        self.assertEqual((code, FakeSpeaker.writes), (0, []))
+        self.assertIn("Nothing to change.", text)
+
+    def test_a_change_is_tried_and_taken_back(self):
+        code, text = self.run_check("--write")
+        self.assertEqual(code, 0, text)
+        self.assertEqual([w["trebleAmount"] for w in FakeSpeaker.writes], [0.25, 0.5])
+        self.assertEqual(FakeSpeaker.eq, {"trebleAmount": 0.5, "deskMode": True, "deskModeSetting": -3, "odd": "kept"})
+
+    def test_the_way_that_works_is_printed(self):
+        FakeSpeaker.want_nulls = True
+        code, text = self.run_check("--write")
+        self.assertEqual(code, 1)
+        self.assertIn('"eqNullFields": [\n    "subwooferOutHotfix",\n    "isCalibrated"\n  ]', text)
+
+    def test_sweeps_find_a_desk_mode_that_is_not_flat_at_zero_and_the_eq_returns(self):
+        def sweep(a, source, sink, channel, level, cal, label):
+            eq = FakeSpeaker.eq
+            db = [0.0] * 240
+            for i, f in enumerate(measure.FREQS):
+                db[i] += eq["trebleAmount"] if f > 4000 else 0
+                db[i] -= 3 if eq["deskMode"] and 100 < f < 400 else 0
+            return {"ok": True, "db": db, "snrDb": 45 + level, "peakDb": level - 20, "delayMs": 100}
+        with mock.patch.object(measure, "run_sweep", side_effect=sweep):
+            code, text = self.run_check("--sound")
+        self.assertIn('"testLevels": {\n    "desk": [\n      0,', text)
+        self.assertIn("your EQ is back", text)
+        self.assertEqual(FakeSpeaker.eq["trebleAmount"], 0.5)
+        self.assertEqual(FakeSpeaker.eq["deskMode"], True)
+
+    def test_no_answer(self):
+        self.host = "127.0.0.1:9"
+        code, text = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("no answer", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
