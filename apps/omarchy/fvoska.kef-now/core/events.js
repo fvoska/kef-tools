@@ -84,7 +84,32 @@ var E = {
   EQ_READ_FAILED: "eq/readFailed",            // { missing, status, text } — missing: the speaker answered, and has no EQ path we know
   EQ_RANGES: "eq/ranges",                     // { ranges } — what the speaker says each control accepts
   EQ_WRITING: "eq/writing",                   // { values }
-  EQ_WRITTEN: "eq/written"                    // { ok, values, profile, text } — profile: what the speaker has now (null: unknown)
+  EQ_WRITTEN: "eq/written",                   // { ok, values, profile, text } — profile: what the speaker has now (null: unknown)
+  // Calibration (effects/tune.js runs it; effects/tune-files.js: files and devices).
+  // answer: one JSON line of bin/kef-now-measure, { ok, … } or { ok: false, error, text }.
+  TUNE_LOADED: "tune/loaded",                 // { text } — calibration.json ("" if none)
+  UI_TUNE_DEVICES: "ui/tuneDevices",          // look for mics and outputs again
+  TUNE_DEVICES: "tune/devices",               // { answer }
+  UI_TUNE_CAL_FILE: "ui/tuneCalFile",         // { path } — "" removes it
+  TUNE_CAL_FILE: "tune/calFile",              // { answer }
+  UI_TUNE_TARGET_FILE: "ui/tuneTargetFile",   // { path }
+  TUNE_TARGET_FILE: "tune/targetFile",        // { answer }
+  UI_TUNE_CALIBRATE: "ui/tuneCalibrate",      // the whole chain, unattended
+  UI_TUNE_MEASURE: "ui/tuneMeasure",          // sweep the EQ as it is now
+  UI_TUNE_GO: "ui/tuneGo",                    // skip the countdown
+  UI_TUNE_CANCEL: "ui/tuneCancel",
+  TUNE_STARTED: "tune/started",               // { kind } — calibrate | measure
+  TUNE_RESTORE: "tune/restore",               // { restore } — the user's EQ to put back, { values, tests }; null: nothing to put back
+  TUNE_PROGRESS: "tune/progress",             // { run } — fields to change in tune.run
+  TUNE_SESSION: "tune/session",               // { session } — a new or longer measurement
+  TUNE_ENDED: "tune/ended",                   // { failure, restored } — failure: null | { error, text, … }; restored: the user's EQ is back, or need not be
+  // Profiles (effects/profiles.js).
+  PROFILES_READ: "profiles/read",             // { text } — eq-profiles.json ("" if none)
+  PROFILE_ADDED: "profiles/added",            // { profile }
+  UI_PROFILE_SAVE: "ui/profileSave",          // { name } — the EQ as it is now
+  UI_PROFILE_APPLY: "ui/profileApply",        // { id }
+  UI_PROFILE_RENAME: "ui/profileRename",      // { id, name }
+  UI_PROFILE_DELETE: "ui/profileDelete"       // { id }
 }
 
 module.exports = { E: E }

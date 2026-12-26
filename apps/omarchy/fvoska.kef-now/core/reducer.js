@@ -11,6 +11,8 @@ var slices = [
   require("./slices/cover.js"),
   require("./slices/assumptions.js"),
   require("./slices/eq.js"),
+  require("./slices/tune.js"),
+  require("./slices/profiles.js"),
   require("./slices/ui.js")
 ]
 

@@ -1,7 +1,6 @@
 // The EQ: reading, writing the whole block safely, and what the window shows.
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const { TestScheduler } = require("rxjs/testing")
 const { E } = require("../../core/events.js")
 const { createStore } = require("../../core/store.js")
 const { speakerEffect } = require("../../core/effects/speaker.js")
@@ -9,23 +8,13 @@ const { eqEffect } = require("../../core/effects/eq.js")
 const sel = require("../../core/selectors.js")
 const { fakePorts } = require("../helpers/ports.js")
 const { fakeSpeaker } = require("../helpers/fake-speaker.js")
+const { clock } = require("../helpers/virtual-time.js")
 
 function setup(options) {
-  const scheduler = new TestScheduler(assert.deepEqual)
-  scheduler.maxFrames = Infinity
+  const { scheduler, wait } = clock()
   const speaker = fakeSpeaker(scheduler, options)
   const ports = fakePorts({ now: () => scheduler.now(), http: speaker.http })
   const store = createStore(ports, { scheduler: scheduler, effects: [speakerEffect, eqEffect] })
-  // Runs the clock `ms` further (a flush would never end: the queue polls on).
-  const wait = (ms) => {
-    const end = scheduler.now() + ms
-    while (scheduler.actions.length > 0 && scheduler.actions[0].delay <= end) {
-      const action = scheduler.actions.shift()
-      scheduler.frame = action.delay
-      action.execute(action.state, action.delay)
-    }
-    scheduler.frame = end
-  }
   const send = (type, payload) => store.dispatch(Object.assign({ type: type }, payload))
   send(E.SETTINGS_READ, { text: JSON.stringify({ host: "kef.local" }) })
   wait(100)

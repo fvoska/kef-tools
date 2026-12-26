@@ -28,7 +28,10 @@ var defaultEffects = [
   require("./effects/cover.js").coverEffect,
   require("./effects/keys.js").keysEffect,
   require("./effects/media-service.js").mediaServiceEffect,
-  require("./effects/eq.js").eqEffect
+  require("./effects/eq.js").eqEffect,
+  require("./effects/tune.js").tuneEffect,
+  require("./effects/tune-files.js").tuneFilesEffect,
+  require("./effects/profiles.js").profilesEffect
 ]
 
 // Each subscriber has its own last views.

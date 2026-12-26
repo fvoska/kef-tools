@@ -174,6 +174,15 @@
     "unsure": "Assumes desk and wall mode at 0 dB are the same as off, and that the steps are even.",
     "tell": "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds two sweeps."
   },
+  "targets": {
+    "value": {
+      "harman": [[20, 6.6], [40, 6.5], [60, 5.9], [80, 4.9], [105, 3.3], [140, 1.6], [200, 0.5], [300, 0.1], [500, 0.0], [1000, -0.1], [1500, -0.3], [2500, -1.2], [4000, -2.1], [6000, -2.3], [10000, -2.4], [20000, -2.4]],
+      "bk": [[20, 0], [200, 0], [20000, -6]]
+    },
+    "what": "The built-in targets, as [frequency, dB] points. Only their shape counts.",
+    "unsure": "Harman: 6.6 dB more bass below 105 Hz and 2.4 dB less treble above 2.5 kHz, from memory of the 2013 paper. B&K: flat to 200 Hz, then 3 dB less per decade, a simplified 1974 curve.",
+    "tell": "Compare with a published file. Or load your own target in the window."
+  },
   "fitRangeHz": {
     "value": [35, 16000],
     "what": "The range in which the response is matched to the target.",
@@ -193,10 +202,10 @@
     "tell": "Raise it if the suggestion uses many settings for little gain."
   },
   "refineRounds": {
-    "value": 2,
-    "what": "How often the suggestion is corrected and swept again.",
-    "unsure": "How much KEF's settings influence each other.",
-    "tell": "The result lists every round. 0 stops after the first."
+    "value": 1,
+    "what": "How often the suggestion is corrected with what was measured and swept again.",
+    "unsure": "How much KEF's settings influence each other. In simulated rooms it gained less than 0.1 dB.",
+    "tell": "The log has the measured error of every round. 0 stops after the first."
   },
   "predictionWarnDb": {
     "value": 2,

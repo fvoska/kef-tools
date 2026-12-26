@@ -49,6 +49,9 @@ function fakePorts(overrides) {
   ports.run = stream("run")
   ports.saveSettings = stream("saveSettings")
   ports.saveLog = stream("saveLog")
+  ports.saveTune = stream("saveTune")
+  ports.saveProfiles = stream("saveProfiles")
+  ports.notify = action("notify")
   ports.roon = { start: action("roon.start"), stop: action("roon.stop"), write: action("roon.write") }
   ports.cliamp = { command: action("cliamp.command") }
   ports.osd = action("osd")
@@ -57,7 +60,7 @@ function fakePorts(overrides) {
   ports.secretService = typeof o.secretService === "string" ? o.secretService : "kef-now"
   ports.paths = Object.assign({
     config: "/cfg/kef-now", state: "/state/kef-now", cache: "/tmp/cache",
-    roonHelper: "/plugin/bin/kef-now-roon", logPath: "/state/kef-now/kef-now.log"
+    roonHelper: "/plugin/bin/kef-now-roon", measureHelper: "/plugin/bin/kef-now-measure", logPath: "/state/kef-now/kef-now.log"
   }, o.paths)
   return ports
 }
