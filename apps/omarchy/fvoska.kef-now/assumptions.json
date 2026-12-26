@@ -169,6 +169,12 @@
     "unsure": "A guess at how long a passing noise lasts.",
     "tell": "The log lists every repeat."
   },
+  "togetherBelowHz": {
+    "value": 300,
+    "what": "Below this the response is swept with both speakers together, above it each one alone. The change is spread over an octave.",
+    "unsure": "Bass adds up as waves and is mostly the same in both channels, so it is heard together. With the mic a little nearer to one speaker, both together cancel in the treble (5 cm: from about 3.4 kHz) in a way that music does not.",
+    "tell": "Copy as text has both curves of neutral. They should part above this, not below."
+  },
   "typicalEffects": {
     "value": {
       "desk": { "hz": 170, "octaves": 1 },
@@ -214,7 +220,7 @@
     },
     "what": "The levels of each setting that are swept. Levels between them are worked out.",
     "unsure": "Assumes desk and wall mode at 0 dB are the same as off, and that the steps are even. Levels beyond what the speaker allows are scaled to fit.",
-    "tell": "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds two sweeps."
+    "tell": "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds one sweep."
   },
   "targets": {
     "value": {

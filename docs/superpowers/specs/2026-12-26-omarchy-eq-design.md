@@ -103,8 +103,10 @@ What it does:
 3. **Countdown** to leave the room.
 4. **Measure.** The user's own EQ, neutral (desk and wall off, treble 0, bass
    standard; everything else stays), then a few levels of each setting, and
-   neutral once more to see that nothing moved. Left and right separately. A
-   noisy or failed sweep is retried after a wait.
+   neutral once more to see that nothing moved. The response of an EQ is swept
+   with both speakers together (used for the bass) and each alone (used for the
+   treble); what one setting changes takes one sweep with both. A noisy or
+   failed sweep is retried after a wait.
 5. **Suggest.** The combination with the smallest error to the target between
    the fit limits; among near-equals, the one that changes least. The level is
    free (only the shape counts). Deep dips count only up to a cap, because no

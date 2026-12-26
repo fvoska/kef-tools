@@ -149,7 +149,7 @@
   "target.file": "%1 (your file)",
 
   "tune.start": "Calibrate",
-  "tune.startHint": "Calibrate: checks the sound first, then gives you time to leave. It sweeps the speaker with each KEF setting, picks what comes closest to the target, checks it with another sweep and saves it as a profile. About 5 minutes, 3 more with a subwoofer.",
+  "tune.startHint": "Calibrate: checks the sound first, then gives you time to leave. It sweeps the speaker with each KEF setting, picks what comes closest to the target, checks it with another sweep and saves it as a profile. About 5 minutes, 2 more with a subwoofer.",
   "tune.measure": "Measure once",
   "tune.measureHint": "Measure once: sweeps the EQ as it is now and changes nothing.",
   "tune.calFile": "Mic calibration file",
@@ -201,7 +201,7 @@
   "tune.what.now": "Your EQ",
   "tune.channel.left": "Left speaker",
   "tune.channel.right": "Right speaker",
-  "tune.channel.both": "Both speakers and the sub",
+  "tune.channel.both": "Both speakers together",
   "tune.left": "About %1 minutes left",
   "tune.leftOne": "About a minute left",
   "tune.result": "Calibrated: from %1 to %2 dB from the target. The new EQ is on and saved in Profiles.",

@@ -25,6 +25,17 @@ function average(list) {
   })
 }
 
+// What two speakers give for music: together in the bass, where they add up
+// as waves; each alone, by power, above it. The change is spread over the
+// octave around `hz`.
+function whole(together, left, right, hz) {
+  return FREQS.map(function (f, k) {
+    var alone = 10 * Math.log(Math.pow(10, left[k] / 10) + Math.pow(10, right[k] / 10)) / Math.LN10
+    var part = Math.min(Math.max(Math.log(f / hz) / Math.LN2 + 0.5, 0), 1)
+    return round(together[k] * (1 - part) + alone * part)
+  })
+}
+
 // Smoothed for the eye, over 1/perOctave octave. Never used for the fit.
 function smooth(c, perOctave) {
   var half = Math.max(0, Math.round(PER_OCTAVE / perOctave / 2))
@@ -109,6 +120,6 @@ function dips(c, target, at, cap, most) {
 }
 
 module.exports = {
-  FREQS: FREQS, POINTS: POINTS, isCurve: isCurve, add: add, subtract: subtract, zeros: zeros, average: average,
+  FREQS: FREQS, POINTS: POINTS, isCurve: isCurve, add: add, subtract: subtract, zeros: zeros, average: average, whole: whole,
   smooth: smooth, fromPoints: fromPoints, span: span, score: score, distance: distance, dips: dips
 }

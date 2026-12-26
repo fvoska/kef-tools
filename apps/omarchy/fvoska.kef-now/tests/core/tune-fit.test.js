@@ -132,8 +132,10 @@ test("the plan: desk mode at 0 dB is swept switched on when asked for", () => {
 test("the next sweep level: up to the wanted distance over the background, within both limits", () => {
   assert.equal(plan.nextLevel(-40, { snrDb: 25, peakDb: -50 }, A), -25)
   assert.equal(plan.nextLevel(-40, { snrDb: 5, peakDb: -60 }, A), -12)
-  assert.equal(plan.nextLevel(-40, { snrDb: 20, peakDb: -16 }, A), -30)
+  // With room for both speakers together, 6 dB louder than the one heard.
+  assert.equal(plan.nextLevel(-40, { snrDb: 20, peakDb: -22 }, A), -30)
   assert.equal(plan.nextLevel(-40, { snrDb: 70, peakDb: -30 }, A), -40)
+  assert.equal(plan.nextLevel(-40, { snrDb: 70, peakDb: -10 }, A), -42)
   assert.equal(plan.nextLevel(-40, { error: "notHeard" }, A), -30)
   assert.equal(plan.nextLevel(-20, { error: "clipped" }, A), -30)
 })
@@ -174,4 +176,26 @@ test("a setting that was not swept counts with its typical effect, and is named"
   near(c[Math.round(24 * Math.log2(340 / 20))], -3, 0.2)
   assert.ok(c[235] < -0.9)
   assert.equal(fit.predict(p, levels)[74], 0)
+})
+
+test("the whole response: both together in the bass, each side by power in the treble", () => {
+  const at = (f) => Math.round(24 * Math.log2(f / 20))
+  const c = curves.whole(flat.map(() => 6), flat, flat, 300)
+  assert.deepEqual([c[at(50)], c[at(200)], c[at(450)], c[at(5000)]], [6, 6, 3.01, 3.01])
+  near(c[at(300)], 4.5, 0.05)
+})
+
+test("where two speakers cancel at the mic, each alone does not, and a setting's effect is still exact", () => {
+  const hear = room({ apart: 0.15 })
+  const plain = { deskMode: false, wallMode: false, trebleAmount: 0, bassExtension: "standard" }
+  const k = Math.round(24 * Math.log2(3333 / 20))
+  // 5 cm: the first dip at 3.3 kHz is in the sweep with both, not in the response.
+  const both = hear(plain, "both")
+  assert.ok(both[k] < both[k - 40] - 20, both[k] + " " + both[k - 40])
+  const whole = curves.whole(both, hear(plain, "left"), hear(plain, "right"), 300)
+  assert.ok(Math.abs(whole[k] - whole[k - 12]) < 1)
+  const louder = Object.assign({}, plain, { trebleAmount: 3 })
+  const change = curves.subtract(hear(louder, "both"), both)
+  const alone = curves.subtract(hear(louder, "left"), hear(plain, "left"))
+  change.forEach((v, i) => near(v, alone[i], 0.03))
 })

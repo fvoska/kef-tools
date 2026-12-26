@@ -24,8 +24,14 @@ see whether it is true.
   speakers in the air, and the bass limiter can act at higher levels.
 - **The best measured result wins,** not the best predicted one. That includes the EQ
   the user had.
-- **Average power, not dB.** The mean of dB values treats a deep dip in one channel as if
-  half the sound were gone.
+- **Both speakers together for the bass, each alone for the treble** (parted around 300 Hz, `togetherBelowHz`). In the
+  bass the speakers and the sub add up as waves, and music is mostly the same in both channels: some room resonances that one
+  speaker excites are cancelled by the other, so sweeping them apart would correct what nobody hears. In the treble the same
+  sweep from both cancels at the mic as soon as it is a little nearer to one of them (5 cm: from about 3.4 kHz), which moves with
+  every centimetre and which music does not do. There each side is swept alone and their power is added.
+- **One sweep per setting,** with both speakers: KEF's EQ is the same for the two, so whatever cancels does so in the
+  neutral sweep too, and the difference is the setting's.
+- **Power, not dB.** The mean of dB values treats a deep dip in one channel as if half the sound were gone.
 - **Do not smooth before fitting.** The curves are smoothed for the eye only.
 - **Dips are capped.** A dip is mostly the room cancelling the speaker. EQ pushes more
   power into it and gains nothing, so it must not steer the fit. Moving the speaker or the seat helps.

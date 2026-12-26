@@ -80,12 +80,12 @@ the speaker's EQ controls, calibration and profiles, and a chart of the room.
   measured, what it does in your room. Changes apply at once. Changes made in KEF Connect show within 3 s.
   "Undo changes" goes back to the EQ from when the window opened.
 - **Calibrate:** one button, then leave the room, or watch the curve grow as the mic hears each sweep. It wakes the
-  speaker if needed, finds a good level with quiet sweeps, counts down, sweeps each KEF setting left and
-  right, picks the combination nearest the target, checks it with another sweep, keeps what *measured* best (which can
+  speaker if needed, finds a good level with quiet sweeps, counts down, sweeps both speakers
+  with each KEF setting, picks the combination nearest the target, checks it with another sweep, keeps what *measured* best (which can
   be the EQ you had), saves it as a profile and sends a notification. About 5 minutes.
   A noisy sweep is done again. Stop, an error or a closed window puts your EQ back.
 - **Subwoofer:** any brand. With "Calibrate the subwoofer too" it also finds the crossover, the
-  sub's level and its polarity (3 minutes more). On the sub itself: low-pass at the highest frequency or off, polarity
+  sub's level and its polarity (2 minutes more). On the sub itself: low-pass at the highest frequency or off, polarity
   normal, volume in the middle.
 - **Measure once:** sweeps the EQ as it is and changes nothing. After it, moving a control already shows a rough
   prediction.

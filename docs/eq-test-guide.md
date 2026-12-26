@@ -95,7 +95,7 @@ agree within a dB or so from 40 Hz to 15 kHz; the level does not matter.
 ## 6. Calibrate
 
 Press **Calibrate** and stay until the countdown. Leave, and come back at the
-notification (about 5 minutes, 8 with the sub). Or stay very quiet and watch: the curve grows with each
+notification (about 5 minutes, 7 with the sub). Or stay very quiet and watch: the curve grows with each
 sweep.
 
 First without the sub ("Calibrate the subwoofer too" off), then with it.

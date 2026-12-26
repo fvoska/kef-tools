@@ -2,7 +2,13 @@
 var fit = require("./fit.js")
 var controls = require("../eq/controls.js")
 
-var CHANNELS = ["left", "right"]
+// How a state is swept. The response needs both speakers together (the bass)
+// and each alone (the treble): core/tune/curves.js whole(). What one setting
+// changes needs only one sweep with both: KEF's EQ is the same for the two, so
+// where they cancel at the mic they do so in both sweeps, and the difference is
+// the setting's.
+var WHOLE = ["both", "left", "right"]
+function channels(kind) { return kind === "axis" || kind === "again" ? ["both"] : WHOLE }
 
 // Test levels the speaker's range [from, to, step] allows: when one is beyond
 // it, all are scaled down to fit, so that they stay spread out.
@@ -24,7 +30,7 @@ function neutralLevels(original, subLevel) {
   return mine
 }
 
-// original: the user's EQ values. Each state is swept on both channels:
+// original: the user's EQ values. The states to sweep:
 //   before   the user's own EQ (left out when it is neutral already)
 //   neutral
 //   axis     one level of one setting
@@ -85,10 +91,11 @@ function nextLevel(level, heard, a) {
   if (heard.error === "clipped") return level - 10
   if (heard.error) return Math.min(level + 10, highest)
   var more = heard.snrDb === null ? 0 : a.sweepTargetSnrDb - heard.snrDb
-  return Math.round(Math.min(level + Math.max(more, 0), level + a.micPeakMaxDb - heard.peakDb, highest))
+  // Both speakers together are up to 6 dB louder than the one that was heard.
+  return Math.round(Math.min(level + Math.max(more, 0), level + a.micPeakMaxDb - 6 - heard.peakDb, highest))
 }
 
 module.exports = {
-  CHANNELS: CHANNELS, within: within, states: states, neutralLevels: neutralLevels, valuesFor: valuesFor,
+  channels: channels, within: within, states: states, neutralLevels: neutralLevels, valuesFor: valuesFor,
   crossovers: crossovers, crossoverValues: crossoverValues, nextLevel: nextLevel
 }

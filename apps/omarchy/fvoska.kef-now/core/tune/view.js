@@ -296,6 +296,8 @@ function liveView(state) {
     // Nothing to go by yet: around the target.
     if (offset === null) offset = line.db.reduce(function (sum, v, k) { return sum + s.wanted.db[k] - v }, 0) / line.db.length
   }
+  // One speaker is about 3 dB under the two together.
+  if (s.offset !== null && line && line.channel !== "both") offset += 3
   return {
     on: true,
     target: s.target, ghosts: s.ghosts, reference: s.reference,

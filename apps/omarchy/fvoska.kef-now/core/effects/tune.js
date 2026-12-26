@@ -5,7 +5,7 @@
 //              what is wrong shows now, while the user is still there
 //   countdown  time to leave
 //   subs       the crossovers: three bass sweeps each (core/tune/sub.js)
-//   sweeps     core/tune/plan.js: each EQ state, left and right
+//   sweeps     core/tune/plan.js: each EQ state
 //   verify     the suggestion is swept; what the prediction missed corrects the
 //              model for the next round
 //   finish     the EQ that measured best stays on (it can be the user's own)
@@ -198,15 +198,18 @@ function tuneEffect(event$, state$, ports, scheduler) {
       return Rx.concat(progress({ channel: o.channel }), attempt(0))
     }
 
-    // Left and right of the EQ as it is → take(the average).
+    // The response of the EQ as it is → take(db, together): together is what
+    // the sweep with both speakers gave.
     function response(c, label, take) {
-      var heard = []
+      var heard = {}
       return Rx.concat(
-        seq(plan.CHANNELS.map(function (channel) {
-          return record(c, { channel: channel, label: label }, function (r) { heard.push(r.db) })
+        seq(plan.channels("whole").map(function (channel) {
+          return record(c, { channel: channel, label: label }, function (r) { heard[channel] = r.db })
         })),
-        then(function () { take(curves.average(heard)) }))
+        then(function () { take(curves.whole(heard.both, heard.left, heard.right, c.a.togetherBelowHz), heard.both) }))
     }
+    // Only both speakers together → take(db).
+    function together(c, label, take) { return record(c, { channel: "both", label: label }, function (r) { take(r.db) }) }
 
     // Part i of the run starts; it is done with heard(…).
     function part(c, i, phase) { return then(function () { c.part = i; return progress({ phase: phase, part: i }) }) }
@@ -266,7 +269,8 @@ function tuneEffect(event$, state$, ports, scheduler) {
         .concat(states.map(function (x) { return { what: whatOf(x), rms: null, done: false } }))
         .concat([{ what: { kind: "suggestion" }, rms: null, done: false }])
       c.step = 0
-      c.total = c.crossovers.length * 3 + (states.length + 1) * plan.CHANNELS.length
+      c.total = c.crossovers.length * 3 + states.concat([{ kind: "suggestion" }])
+        .reduce(function (sum, x) { return sum + plan.channels(x.kind).length }, 0)
       return progress({ parts: c.parts, step: 0, total: c.total })
     }
 
@@ -414,7 +418,9 @@ function tuneEffect(event$, state$, ports, scheduler) {
       var states = plan.states(c.a.testLevels, c.original, c.ranges, c.subFields || null)
       var position = { name: "main", levels: {}, neutral: null, effects: {}, correction: null }
       if (c.subEffects) position.effects.sub = c.subEffects
-      var again = null
+      // Both speakers together at neutral: what the settings are compared with.
+      var ground = null
+      var moved = 0
       var results = []
       function one(state, i) {
         var label = state.kind === "axis" ? state.axis + " " + state.level : state.kind
@@ -422,22 +428,35 @@ function tuneEffect(event$, state$, ports, scheduler) {
         var skipped = false
         function refused(text) {
           skipped = true
-          c.step += plan.CHANNELS.length
+          c.step += plan.channels(state.kind).length
           return Rx.concat(log("warn", "the speaker does not take " + label + " (" + text + "); left out"), progress({ step: c.step, retry: 0 }))
         }
         var db = null
+        var change = null
+        function take(whole, both) {
+          if (plan.channels(state.kind).length > 1) {
+            db = whole
+            if (state.kind === "neutral") ground = both
+            return
+          }
+          change = curves.subtract(whole, ground)
+          db = curves.add(position.neutral, change)
+        }
         return Rx.concat(
           part(c, c.crossovers.length + i, "sweep"),
           put(c, values, state.kind === "axis" ? refused : undefined),
-          then(function () { return skipped ? Rx.EMPTY : response(c, label, function (x) { db = x }) }),
+          then(function () {
+            if (skipped) return Rx.EMPTY
+            return plan.channels(state.kind).length > 1 ? response(c, label, take) : together(c, label, take)
+          }),
           now(function (s) {
             if (skipped) return Rx.EMPTY
             var r = result(c, s, whatOf(state), state.levels, values, db, null)
             results.push(r)
             if (state.kind === "neutral") { position.neutral = db; position.levels = state.levels }
-            else if (state.kind === "again") again = db
+            else if (state.kind === "again") moved = curves.distance(change, curves.zeros(), session.range(s))
             else if (state.kind === "axis") {
-              (position.effects[state.axis] = position.effects[state.axis] || []).push({ level: state.level, db: curves.subtract(db, position.neutral) })
+              (position.effects[state.axis] = position.effects[state.axis] || []).push({ level: state.level, db: change })
             }
             return heard(c, db, r.rms)
           }))
@@ -447,7 +466,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
         now(function (s) {
           var x = newSession(c, s)
           x.positions = [position]
-          x.moved = Math.round(curves.distance(position.neutral, again, session.range(s)) * 100) / 100
+          x.moved = Math.round(moved * 100) / 100
           x.results = results
           c.session = x
           return Rx.concat(
@@ -474,7 +493,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
           var i = c.parts.length - 1
           if (n > 1) {
             c.parts = c.parts.concat([{ what: { kind: "suggestion" }, rms: null, done: false }])
-            c.total += plan.CHANNELS.length
+            c.total += plan.channels("suggestion").length
             i++
           }
           return Rx.concat(
@@ -532,7 +551,7 @@ function tuneEffect(event$, state$, ports, scheduler) {
       c.step = 0
       var db = null
       return Rx.concat(
-        progress({ parts: c.parts, step: 0, total: plan.CHANNELS.length }),
+        progress({ parts: c.parts, step: 0, total: plan.channels("now").length }),
         part(c, 0, "sweep"),
         response(c, "now", function (x) { db = x }),
         now(function (s) {

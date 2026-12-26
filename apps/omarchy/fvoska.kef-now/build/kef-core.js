@@ -10094,6 +10094,12 @@ var last3;
           unsure: "A guess at how long a passing noise lasts.",
           tell: "The log lists every repeat."
         },
+        togetherBelowHz: {
+          value: 300,
+          what: "Below this the response is swept with both speakers together, above it each one alone. The change is spread over an octave.",
+          unsure: "Bass adds up as waves and is mostly the same in both channels, so it is heard together. With the mic a little nearer to one speaker, both together cancel in the treble (5 cm: from about 3.4 kHz) in a way that music does not.",
+          tell: "Copy as text has both curves of neutral. They should part above this, not below."
+        },
         typicalEffects: {
           value: {
             desk: { hz: 170, octaves: 1 },
@@ -10139,7 +10145,7 @@ var last3;
           },
           what: "The levels of each setting that are swept. Levels between them are worked out.",
           unsure: "Assumes desk and wall mode at 0 dB are the same as off, and that the steps are even. Levels beyond what the speaker allows are scaled to fit.",
-          tell: "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds two sweeps."
+          tell: "If measured and predicted differ, add levels, such as 0 or -2.5. Each level adds one sweep."
         },
         targets: {
           value: {
@@ -10838,6 +10844,15 @@ var sum;
           return round(10 * Math.log(sum / list.length) / Math.LN10);
         });
       }
+      function whole(together, left, right, hz) {
+        return FREQS.map(function(f, k) {
+var alone, part;
+
+          alone = 10 * Math.log(Math.pow(10, left[k] / 10) + Math.pow(10, right[k] / 10)) / Math.LN10;
+          part = Math.min(Math.max(Math.log(f / hz) / Math.LN2 + 0.5, 0), 1);
+          return round(together[k] * (1 - part) + alone * part);
+        });
+      }
       function smooth(c, perOctave) {
 var half;
 
@@ -10933,6 +10948,7 @@ var s, offset, out, worst, inside, k, under;
         subtract,
         zeros,
         average,
+        whole,
         smooth,
         fromPoints,
         span,
@@ -12009,6 +12025,7 @@ var r, s, line, offset;
             return sum + s.wanted.db[k] - v;
           }, 0) / line.db.length;
         }
+        if (s.offset !== null && line && line.channel !== "both") offset += 3;
         return {
           on: true,
           target: s.target,
@@ -14767,12 +14784,15 @@ var patch;
   // core/tune/plan.js
   require_plan = __commonJS({
     "core/tune/plan.js"(exports, module) {
-var fit, controls, CHANNELS;
+var fit, controls, WHOLE;
 
       init_timers_inject();
       fit = require_fit();
       controls = require_controls();
-      CHANNELS = ["left", "right"];
+      WHOLE = ["both", "left", "right"];
+      function channels(kind) {
+        return kind === "axis" || kind === "again" ? ["both"] : WHOLE;
+      }
       function within(levels, range2) {
 var numbers, by, out;
 
@@ -14863,10 +14883,10 @@ var highest, more;
         if (heard.error === "clipped") return level - 10;
         if (heard.error) return Math.min(level + 10, highest);
         more = heard.snrDb === null ? 0 : a.sweepTargetSnrDb - heard.snrDb;
-        return Math.round(Math.min(level + Math.max(more, 0), level + a.micPeakMaxDb - heard.peakDb, highest));
+        return Math.round(Math.min(level + Math.max(more, 0), level + a.micPeakMaxDb - 6 - heard.peakDb, highest));
       }
       module.exports = {
-        CHANNELS,
+        channels,
         within,
         states,
         neutralLevels,
@@ -15419,17 +15439,22 @@ var changed;
           function response(c, label, take2) {
 var heard2;
 
-            heard2 = [];
+            heard2 = {};
             return Rx.concat(
-              seq(plan.CHANNELS.map(function(channel) {
+              seq(plan.channels("whole").map(function(channel) {
                 return record(c, { channel, label }, function(r) {
-                  heard2.push(r.db);
+                  heard2[channel] = r.db;
                 });
               })),
               then(function() {
-                take2(curves.average(heard2));
+                take2(curves.whole(heard2.both, heard2.left, heard2.right, c.a.togetherBelowHz), heard2.both);
               })
             );
+          }
+          function together(c, label, take2) {
+            return record(c, { channel: "both", label }, function(r) {
+              take2(r.db);
+            });
           }
           function part(c, i, phase) {
             return then(function() {
@@ -15513,7 +15538,9 @@ var states;
               return { what: whatOf(x), rms: null, done: false };
             })).concat([{ what: { kind: "suggestion" }, rms: null, done: false }]);
             c.step = 0;
-            c.total = c.crossovers.length * 3 + (states.length + 1) * plan.CHANNELS.length;
+            c.total = c.crossovers.length * 3 + states.concat([{ kind: "suggestion" }]).reduce(function(sum, x) {
+              return sum + plan.channels(x.kind).length;
+            }, 0);
             return progress({ parts: c.parts, step: 0, total: c.total });
           }
           function level(c) {
@@ -15709,32 +15736,42 @@ var target;
             };
           }
           function sweeps(c) {
-var states, position, again, results;
+var states, position, ground, moved, results;
 
             states = plan.states(c.a.testLevels, c.original, c.ranges, c.subFields || null);
             position = { name: "main", levels: {}, neutral: null, effects: {}, correction: null };
             if (c.subEffects) position.effects.sub = c.subEffects;
-            again = null;
+            ground = null;
+            moved = 0;
             results = [];
             function one(state, i) {
-var label, values, skipped, db;
+var label, values, skipped, db, change;
 
               label = state.kind === "axis" ? state.axis + " " + state.level : state.kind;
               values = plan.valuesFor(state, c.original, c.subFields);
               skipped = false;
               function refused(text) {
                 skipped = true;
-                c.step += plan.CHANNELS.length;
+                c.step += plan.channels(state.kind).length;
                 return Rx.concat(log("warn", "the speaker does not take " + label + " (" + text + "); left out"), progress({ step: c.step, retry: 0 }));
               }
               db = null;
+              change = null;
+              function take2(whole, both) {
+                if (plan.channels(state.kind).length > 1) {
+                  db = whole;
+                  if (state.kind === "neutral") ground = both;
+                  return;
+                }
+                change = curves.subtract(whole, ground);
+                db = curves.add(position.neutral, change);
+              }
               return Rx.concat(
                 part(c, c.crossovers.length + i, "sweep"),
                 put(c, values, state.kind === "axis" ? refused : void 0),
                 then(function() {
-                  return skipped ? Rx.EMPTY : response(c, label, function(x) {
-                    db = x;
-                  });
+                  if (skipped) return Rx.EMPTY;
+                  return plan.channels(state.kind).length > 1 ? response(c, label, take2) : together(c, label, take2);
                 }),
                 now(function(s) {
 var r;
@@ -15745,9 +15782,9 @@ var r;
                   if (state.kind === "neutral") {
                     position.neutral = db;
                     position.levels = state.levels;
-                  } else if (state.kind === "again") again = db;
+                  } else if (state.kind === "again") moved = curves.distance(change, curves.zeros(), session.range(s));
                   else if (state.kind === "axis") {
-                    (position.effects[state.axis] = position.effects[state.axis] || []).push({ level: state.level, db: curves.subtract(db, position.neutral) });
+                    (position.effects[state.axis] = position.effects[state.axis] || []).push({ level: state.level, db: change });
                   }
                   return heard(c, db, r.rms);
                 })
@@ -15760,7 +15797,7 @@ var x;
 
                 x = newSession(c, s);
                 x.positions = [position];
-                x.moved = Math.round(curves.distance(position.neutral, again, session.range(s)) * 100) / 100;
+                x.moved = Math.round(moved * 100) / 100;
                 x.results = results;
                 c.session = x;
                 return Rx.concat(
@@ -15792,7 +15829,7 @@ var x, best, suggestion, line, values, tried, predicted, i;
                 i = c.parts.length - 1;
                 if (n > 1) {
                   c.parts = c.parts.concat([{ what: { kind: "suggestion" }, rms: null, done: false }]);
-                  c.total += plan.CHANNELS.length;
+                  c.total += plan.channels("suggestion").length;
                   i++;
                 }
                 return Rx.concat(
@@ -15863,7 +15900,7 @@ var db;
             c.step = 0;
             db = null;
             return Rx.concat(
-              progress({ parts: c.parts, step: 0, total: plan.CHANNELS.length }),
+              progress({ parts: c.parts, step: 0, total: plan.channels("now").length }),
               part(c, 0, "sweep"),
               response(c, "now", function(x) {
                 db = x;
