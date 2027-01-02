@@ -104,3 +104,13 @@ captured) or **rumored / claimed** (came from a community source, not
 yet exercised against this speaker). Every claim must say which.
 Speculating about *why* the speaker behaves a certain way before doing a
 clean reproduction is how folklore gets cemented into docs.
+
+## License
+
+kef-tools, KEF Now included, is free for noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). You can use, change and share
+it for any noncommercial purpose. Commercial use needs permission:
+[filip@voska.tech](mailto:filip@voska.tech).
+
+The source is public, but this is not an open-source licence. Parts made by
+others keep their own licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
